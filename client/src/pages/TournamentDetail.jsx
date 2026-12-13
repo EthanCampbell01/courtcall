@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { api } from '../utils/api';
+import { api, peek } from '../utils/api';
+import Skeleton from '../components/Skeleton';
 import BackButton from '../components/BackButton';
 import Tag from '../components/Tag';
 import Countdown from '../components/Countdown';
@@ -13,33 +14,32 @@ export default function TournamentDetail() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [tournament, setTournament] = useState(null);
-  const [predictions, setPredictions] = useState({});
+  const toPredMap = (preds) => Object.fromEntries((preds || []).map(p => [p.match_id, p]));
+  const [tournament, setTournament] = useState(() => peek(`/tournaments/${id}`) || null);
+  const [predictions, setPredictions] = useState(() => toPredMap(peek(`/predictions/${user.id}/${id}`)));
   const [activeEvent, setActiveEvent] = useState(0);
   const [activeRound, setActiveRound] = useState(0);
   const [viewMode, setViewMode] = useState('list');
   const [drawPickerOpen, setDrawPickerOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !peek(`/tournaments/${id}`));
 
   // Re-fetch whenever we navigate to this page (location.key changes on every navigation)
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
+    if (!peek(`/tournaments/${id}`)) setLoading(true); // otherwise keep showing what we have while refreshing
     Promise.all([
       api.getTournament(id),
       api.getTournamentPredictions(user.id, id),
     ]).then(([t, preds]) => {
       if (cancelled) return;
       setTournament(t);
-      const predMap = {};
-      preds.forEach(p => { predMap[p.match_id] = p; });
-      setPredictions(predMap);
+      setPredictions(toPredMap(preds));
     }).catch(err => { if (!cancelled) console.error(err); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [id, user.id, location.key]);
 
-  if (loading) return <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading draw...</div>;
+  if (loading || !tournament) return <Skeleton rows={5} label="Loading draw" />;
   if (!tournament) return <div>Tournament not found</div>;
 
   const events = tournament.events || [];

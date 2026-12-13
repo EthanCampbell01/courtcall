@@ -1,5 +1,12 @@
 const BASE = '/api';
 
+// Last successful response for each GET path, kept for this tab only.
+// Pages read it with peek() to paint straight away while they refetch.
+const cache = new Map();
+export const peek = (path) => cache.get(path);
+const clearCache = () => cache.clear();
+if (typeof window !== 'undefined') window.addEventListener('courtcall:signed-out', clearCache);
+
 async function request(path, options = {}) {
   const headers = { ...options.headers };
   if (options.method && options.method !== 'GET') {
@@ -21,6 +28,9 @@ async function request(path, options = {}) {
     throw new Error(res.ok ? 'Invalid response from server' : `Server error (${res.status})`);
   }
   if (!res.ok) throw new Error(data.error || 'Request failed');
+  const method = (options.method || 'GET').toUpperCase();
+  if (method === 'GET') cache.set(path, data);
+  else clearCache(); // any change can affect any list; refetches repopulate it
   return data;
 }
 

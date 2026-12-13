@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
 const path = require('path');
 const { getDb } = require('./db');
 const { SCORING, scoreMatch, validatePredictedScore, setsInScore } = require('./scoring');
@@ -19,6 +20,7 @@ const BUY_IN_ENABLED = process.env.ENABLE_BUY_IN === 'true';
 
 app.set('trust proxy', 1); // Railway terminates TLS in front of us
 app.disable('x-powered-by');
+app.use(compression()); // gzip/brotli for HTML, JS, CSS and JSON
 
 // Security headers on every response.
 app.use((_req, res, next) => {
@@ -29,10 +31,12 @@ app.use((_req, res, next) => {
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' data: https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "img-src 'self' data: https:",
     "connect-src 'self'",
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -53,7 +57,18 @@ app.use((err, _req, res, next) => {
   next(err);
 });
 
-app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), { index: false }));
+// Vite fingerprints everything in /assets, so those files can be cached for a year.
+// Everything else (index.html, sw.js, manifest) must be rechecked so updates land.
+app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
+  index: false,
+  setHeaders(res, filePath) {
+    if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  },
+}));
 
 // ─── Boot: init DB if missing, then migrate ───────────────────────────
 (function boot() {
@@ -1051,6 +1066,7 @@ app.all('/api/*', (_req, res) => res.status(404).json({ error: 'API endpoint not
 
 // ─── SPA FALLBACK ─────────────────────────────────────────────────────
 app.get('*', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.sendFile(path.join(__dirname, '..', 'client', 'dist', 'index.html'), (err) => {
     if (err) res.status(404).send('Client not built. Run npm run build.');
   });

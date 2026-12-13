@@ -206,3 +206,18 @@ test('clearing a round deadline is allowed', async () => {
   await client(ctx.base).patch(`/api/admin/rounds/${roundId}`, { prediction_deadline: null }, admin);
   assert.equal(ctx.db.prepare('SELECT prediction_deadline d FROM rounds WHERE id = ?').get(roundId).d, null);
 });
+
+test('JSON responses are compressed for clients that accept it', async () => {
+  const { matches } = await seedDraw(ctx.base, { deadline: future(), matches: Array.from({ length: 30 }, (_, i) => ({ player1_name: `Long Player Name ${i}a`, player2_name: `Long Player Name ${i}b` })) });
+  const tid = ctx.db.prepare('SELECT e.tournament_id t FROM matches m JOIN rounds r ON m.round_id=r.id JOIN events e ON r.event_id=e.id WHERE m.id = ?').get(matches[0].id).t;
+  const res = await fetch(`${ctx.base}/api/tournaments/${tid}`, { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(res.headers.get('content-encoding'), 'gzip');
+});
+
+test('security headers allow only same-origin fonts, scripts and workers', async () => {
+  const res = await fetch(`${ctx.base}/api/health`);
+  const csp = res.headers.get('content-security-policy');
+  assert.match(csp, /font-src 'self'/);
+  assert.match(csp, /worker-src 'self'/);
+  assert.doesNotMatch(csp, /googleapis/);
+});

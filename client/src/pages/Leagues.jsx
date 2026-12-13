@@ -1,19 +1,20 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { api } from '../utils/api';
+import { api, peek } from '../utils/api';
+import Skeleton from '../components/Skeleton';
 
 export default function Leagues() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [leagues, setLeagues] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [leagues, setLeagues] = useState(() => peek(`/leagues/user/${user.id}`) || []);
+  const [loading, setLoading] = useState(() => !peek(`/leagues/user/${user.id}`));
 
   useEffect(() => {
     api.getUserLeagues(user.id).then(setLeagues).catch(console.error).finally(() => setLoading(false));
   }, [user.id]);
 
-  if (loading) return <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading...</div>;
+  if (loading) return <Skeleton rows={3} label="Loading leagues" />;
 
   return (
     <div>
