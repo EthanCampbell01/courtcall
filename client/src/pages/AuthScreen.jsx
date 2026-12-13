@@ -81,8 +81,8 @@ export default function AuthScreen() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Username</label>
-              <input value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20).toLowerCase())} placeholder="e.g. ciaran_tennis" style={inputStyle} autoCapitalize="off" autoCorrect="off" autoComplete="username" />
+              <label htmlFor="auth-username" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Username</label>
+              <input id="auth-username" value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20).toLowerCase())} placeholder="e.g. ciaran_tennis" style={inputStyle} autoCapitalize="off" autoCorrect="off" autoComplete="username" />
               {mode === 'register' && username.length > 0 && username.length < 3 && (
                 <div style={{ fontSize: 11, color: 'var(--orange)', marginTop: 4 }}>Min 3 characters</div>
               )}
@@ -90,8 +90,8 @@ export default function AuthScreen() {
 
             {mode === 'register' && (
               <div>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Display Name</label>
-                <input value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="e.g. Ciaran" style={inputStyle} />
+                <label htmlFor="auth-display-name" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Display Name</label>
+                <input id="auth-display-name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="e.g. Ciaran" style={inputStyle} />
               </div>
             )}
 
@@ -116,8 +116,8 @@ export default function AuthScreen() {
             )}
 
             <div>
-              <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>PIN (4+ digits)</label>
-              <input type="password" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="••••" style={{ ...inputStyle, letterSpacing: 8, textAlign: 'center', fontSize: 22, fontFamily: 'var(--mono)' }} maxLength={8} inputMode="numeric" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+              <label htmlFor="auth-pin" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>PIN (4+ digits)</label>
+              <input id="auth-pin" type="password" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="••••" style={{ ...inputStyle, letterSpacing: 8, textAlign: 'center', fontSize: 22, fontFamily: 'var(--mono)' }} maxLength={8} inputMode="numeric" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
             </div>
           </div>
 

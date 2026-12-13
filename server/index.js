@@ -191,7 +191,8 @@ app.post('/api/auth/register', (req, res) => {
   }
 
   createSession(res, req, id);
-  res.json({ id, username: cleanUsername, display_name: cleanDisplayName, avatar: userAvatar });
+  const created = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  res.json({ ...publicUser(created), is_admin: isAdminUser(created) });
 });
 
 app.post('/api/auth/login', (req, res) => {
@@ -212,7 +213,7 @@ app.post('/api/auth/login', (req, res) => {
   if (check.needsUpgrade) db.prepare('UPDATE users SET pin_hash = ? WHERE id = ?').run(hashPin(pin), user.id);
 
   createSession(res, req, user.id);
-  res.json(publicUser(user));
+  res.json({ ...publicUser(user), is_admin: isAdminUser(user) });
 });
 
 app.post('/api/auth/logout', (req, res) => {

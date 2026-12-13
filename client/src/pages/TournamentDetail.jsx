@@ -298,8 +298,12 @@ export default function TournamentDetail() {
                         <div style={{ background: 'var(--orange-glow)', borderRadius: 8, padding: '4px 10px' }}>
                           <span style={{ fontSize: 11, color: 'var(--orange)', fontWeight: 600 }}>Predict</span>
                         </div>
+                      ) : match.is_predictable === false ? (
+                        <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>
+                          {/bye/i.test(`${match.player1_name} ${match.player2_name}`) ? 'Bye' : 'Awaiting players'}
+                        </span>
                       ) : (
-                        <span style={{ fontSize: 14, color: 'var(--text-dim)' }}>🔒</span>
+                        <span role="img" aria-label="Picks locked" style={{ fontSize: 14, color: 'var(--text-dim)' }}>🔒</span>
                       )}
                     </div>
                   </div>

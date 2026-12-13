@@ -72,6 +72,8 @@ export default function PredictionForm({ showToast }) {
     return validatePredictedScore(scoreString, { winnerIsPlayer1: winner === match.player1_name, sets });
   }, [scoreString, match, winner, sets]);
 
+  const canSave = !!winner && !scoreError;
+
   const isUpset = match && (
     (winner === match.player2_name && match.player1_seed && (!match.player2_seed || match.player2_seed > match.player1_seed)) ||
     (winner === match.player1_name && match.player2_seed && (!match.player1_seed || match.player1_seed > match.player2_seed))
@@ -270,11 +272,11 @@ export default function PredictionForm({ showToast }) {
         </div>
       )}
 
-      <button onClick={() => setShowConfirm(true)} disabled={!winner || saving || !!scoreError} style={{
-        width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: winner ? 'pointer' : 'default',
-        background: winner ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
-        color: winner ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700,
-        boxShadow: winner ? '0 4px 20px var(--accent-glow)' : 'none', opacity: saving ? 0.6 : 1,
+      <button onClick={() => setShowConfirm(true)} disabled={!canSave || saving} style={{
+        width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
+        background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+        color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700,
+        boxShadow: canSave ? '0 4px 20px var(--accent-glow)' : 'none', opacity: saving ? 0.6 : 1,
       }}>
         {saving ? 'Saving...' : isEdit ? 'Update Prediction 🎾' : 'Lock It In 🎾'}
       </button>

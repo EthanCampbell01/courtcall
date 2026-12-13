@@ -277,7 +277,7 @@ export default function LeagueDetail() {
                       )}
                       <span style={{ color: 'var(--text-dim)' }}> · {a.event_code} {a.round_name}</span>
                     </div>
-                    {a.is_scored && (
+                    {!!a.is_scored && (
                       <div style={{
                         fontSize: 11, marginTop: 4, marginLeft: 24, fontFamily: 'var(--mono)',
                         color: won ? 'var(--accent)' : 'var(--red)',
