@@ -53,7 +53,7 @@ export default function TournamentDetail() {
 
   // Calculate prediction progress across all rounds
   const allMatches = rounds.flatMap(r => r.matches);
-  const predictableMatches = allMatches.filter(m => m.player1_name !== 'TBD' && m.player2_name !== 'TBD');
+  const predictableMatches = allMatches.filter(m => m.is_predictable !== false && m.player1_name !== 'TBD' && m.player2_name !== 'TBD');
   const predictedCount = predictableMatches.filter(m => predictions[m.id]).length;
   const progressPct = predictableMatches.length > 0 ? Math.round((predictedCount / predictableMatches.length) * 100) : 0;
 
@@ -204,7 +204,7 @@ export default function TournamentDetail() {
               rounds={rounds}
               predictions={predictions}
               onSelectMatch={(match) => {
-                const isPlayable = match.status === 'upcoming' && match.player1_name !== 'TBD' && !deadlinePassed;
+                const isPlayable = match.status === 'upcoming' && match.is_predictable !== false && !match.is_locked && !deadlinePassed;
                 if (isPlayable) navigate(`/predict/${id}/${match.id}`);
               }}
             />
@@ -214,7 +214,7 @@ export default function TournamentDetail() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {matches.map((match, i) => {
               const pred = predictions[match.id];
-              const isLocked = match.status !== 'upcoming' || deadlinePassed;
+              const isLocked = match.status !== 'upcoming' || deadlinePassed || !!match.is_locked || match.is_predictable === false;
               const isCompleted = match.status === 'completed';
               const p1Won = isCompleted && match.winner_name === match.player1_name;
               const p2Won = isCompleted && match.winner_name === match.player2_name;

@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
 import Tag from '../components/Tag';
+import { validatePredictedScore } from '../utils/score';
 
 const SCORING = { correctWinner: 10, correctSets: 5, correctScore: 15, upsetBonus: 8, perfectMatch: 10 };
 
@@ -66,6 +67,11 @@ export default function PredictionForm({ showToast }) {
     return parts.join(' ');
   }, [scores, sets]);
 
+  const scoreError = useMemo(() => {
+    if (!scoreString || !match || !winner) return null;
+    return validatePredictedScore(scoreString, { winnerIsPlayer1: winner === match.player1_name, sets });
+  }, [scoreString, match, winner, sets]);
+
   const isUpset = match && (
     (winner === match.player2_name && match.player1_seed && (!match.player2_seed || match.player2_seed > match.player1_seed)) ||
     (winner === match.player1_name && match.player2_seed && (!match.player1_seed || match.player1_seed > match.player2_seed))
@@ -76,51 +82,11 @@ export default function PredictionForm({ showToast }) {
   const handleSave = async () => {
     if (!winner) return;
 
-    // Validate scores if entered
-    if (scoreString) {
-      const setScores = scoreString.trim().split(/\s+/);
-      for (const s of setScores) {
-        // Strip tiebreak marker e.g. 7-6(5) → 7-6
-        const clean = s.replace(/\(\d+\)$/, '');
-        const parts = clean.split('-');
-        if (parts.length !== 2) {
-          showToast('Invalid score format — use e.g. 6-3 6-4 or 7-6(5) 6-3');
-          setShowConfirm(false);
-          return;
-        }
-        const [a, b] = parts.map(Number);
-        if (isNaN(a) || isNaN(b) || a < 0 || b < 0 || a > 7 || b > 7) {
-          showToast('Invalid score — games must be 0-7');
-          setShowConfirm(false);
-          return;
-        }
-        // At least one player must have 6+ games, and scores like 7-7 are impossible
-        const maxGames = Math.max(a, b);
-        const minGames = Math.min(a, b);
-        if (maxGames < 6) {
-          showToast('Invalid score — winner needs at least 6 games per set');
-          setShowConfirm(false);
-          return;
-        }
-        if (a === 7 && b === 7) {
-          showToast('Invalid score — 7-7 is not a valid set score');
-          setShowConfirm(false);
-          return;
-        }
-        // If winner has exactly 6, loser must have 4 or fewer (not 5, 6)
-        // Exception: 7-5, 7-6 are valid
-        if (maxGames === 6 && minGames > 4) {
-          showToast('Invalid score — if winner has 6, loser must have 4 or fewer (use 7-5 or 7-6 otherwise)');
-          setShowConfirm(false);
-          return;
-        }
-      }
-    }
+    if (scoreError) { showToast(scoreError); setShowConfirm(false); return; }
 
     setSaving(true);
     try {
       await api.submitPrediction({
-        user_id: user.id,
         match_id: matchId,
         predicted_winner: winner,
         predicted_sets: sets,
@@ -145,7 +111,7 @@ export default function PredictionForm({ showToast }) {
   if (loading) return <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading...</div>;
   if (!match) return <div>Match not found</div>;
 
-  if (match.player1_name === 'TBD' || match.player2_name === 'TBD') {
+  if (match.is_predictable === false || match.player1_name === 'TBD' || match.player2_name === 'TBD') {
     return (
       <div>
         <BackButton to={`/tournament/${tournamentId}`} label="Back to draw" />
@@ -154,6 +120,21 @@ export default function PredictionForm({ showToast }) {
           <div style={{ fontSize: 16, fontWeight: 600 }}>Match not ready yet</div>
           <div style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 4 }}>
             Both players need to be confirmed before you can predict.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (match.is_locked) {
+    return (
+      <div>
+        <BackButton to={`/tournament/${tournamentId}`} label="Back to draw" />
+        <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
+          <div style={{ fontSize: 50, marginBottom: 16 }}>🔒</div>
+          <div style={{ fontSize: 16, fontWeight: 600 }}>Picks are locked</div>
+          <div style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 4 }}>
+            This match has started or its deadline has passed.
           </div>
         </div>
       </div>
@@ -258,7 +239,8 @@ export default function PredictionForm({ showToast }) {
                 <span key={sIdx} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   {sIdx > 0 && <span style={{ color: 'var(--text-dim)', width: 8 }}>–</span>}
                   <input
-                    type="number" min="0" max="7" inputMode="numeric"
+                    type="number" min="0" max={sIdx === 2 ? 30 : 7} inputMode="numeric"
+                    aria-label={`${pName}, set ${sIdx + 1} games`}
                     value={scores[sIdx][pIdx]}
                     onChange={e => updateScore(sIdx, pIdx, e.target.value)}
                     style={inputStyle} placeholder="-"
@@ -267,6 +249,14 @@ export default function PredictionForm({ showToast }) {
               ))}
             </div>
           ))}
+          {sets === 3 && (
+            <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 10 }}>
+              Third set a match tiebreak? Enter it as 10-8.
+            </div>
+          )}
+          {scoreError && (
+            <div role="alert" style={{ fontSize: 12, color: 'var(--red)', marginTop: 10 }}>{scoreError}</div>
+          )}
         </div>
       </div>
 
@@ -280,7 +270,7 @@ export default function PredictionForm({ showToast }) {
         </div>
       )}
 
-      <button onClick={() => setShowConfirm(true)} disabled={!winner || saving} style={{
+      <button onClick={() => setShowConfirm(true)} disabled={!winner || saving || !!scoreError} style={{
         width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: winner ? 'pointer' : 'default',
         background: winner ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
         color: winner ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700,

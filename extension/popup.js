@@ -9,9 +9,25 @@ const content = document.getElementById('content');
 
 // Load saved server URL
 let serverUrl = 'http://localhost:3001';
-chrome.storage.local.get(['courtcall_server'], (result) => {
+let adminKey = '';
+chrome.storage.local.get(['courtcall_server', 'courtcall_admin_key'], (result) => {
   if (result.courtcall_server) serverUrl = result.courtcall_server;
+  if (result.courtcall_admin_key) adminKey = result.courtcall_admin_key;
 });
+
+// Every admin call carries the key set in Settings (the server's ADMIN_KEY).
+const adminHeaders = () => ({ 'Content-Type': 'application/json', 'x-admin-key': adminKey });
+
+async function adminPost(path, body) {
+  if (!adminKey) throw new Error('Add your admin key in Settings first');
+  const res = await fetch(`${serverUrl}${path}`, { method: 'POST', headers: adminHeaders(), body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 403) throw new Error('Admin key rejected. Check it matches ADMIN_KEY on the server.');
+  if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+  return data;
+}
+
+const escapeAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 // ─── Initialize ─────────────────────────────────────────────────────
 async function init() {
@@ -194,15 +210,11 @@ function showDrawPage(data) {
     try {
       // Step 1: Ensure event exists
       const eventCode = inferEventCode(eventName);
-      await fetch(`${serverUrl}/api/admin/events`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tournament_id: tournamentId,
-          code: eventCode,
-          name: eventName || eventCode,
-          draw_size: Math.pow(2, Math.ceil(Math.log2(data.matches.length * 2))),
-        }),
+      await adminPost('/api/admin/events', {
+        tournament_id: tournamentId,
+        code: eventCode,
+        name: eventName || eventCode,
+        draw_size: Math.pow(2, Math.ceil(Math.log2(data.matches.length * 2))),
       });
 
       // Step 2: Get the tournament to find the event + round IDs
@@ -220,17 +232,12 @@ function showDrawPage(data) {
         const roundOrder = event.rounds ? event.rounds.length + 1 : 1;
         const deadline = new Date();
         deadline.setDate(deadline.getDate() + 7);
-        const roundRes = await fetch(`${serverUrl}/api/admin/rounds`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            event_id: event.id,
-            name: roundName,
-            round_order: roundOrder,
-            prediction_deadline: deadline.toISOString(),
-          }),
+        round = await adminPost('/api/admin/rounds', {
+          event_id: event.id,
+          name: roundName,
+          round_order: roundOrder,
+          prediction_deadline: deadline.toISOString(),
         });
-        round = await roundRes.json();
       }
 
       const roundId = round.id;
@@ -238,7 +245,7 @@ function showDrawPage(data) {
       // Step 4: Send matches
       const matchesRes = await fetch(`${serverUrl}/api/admin/matches`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: adminHeaders(),
         body: JSON.stringify({
           round_id: roundId,
           matches: data.matches.map((m) => ({
@@ -249,7 +256,8 @@ function showDrawPage(data) {
           })),
         }),
       });
-      const matchResult = await matchesRes.json();
+      const matchResult = await matchesRes.json().catch(() => ({}));
+      if (!matchesRes.ok) throw new Error(matchResult.error || `Server error (${matchesRes.status})`);
 
       // Step 5: If any matches have results, submit them
       const completedMatches = data.matches.filter((m) => m.score && m.winner_name);
@@ -263,7 +271,7 @@ function showDrawPage(data) {
       `;
       btn.textContent = '✅ Done!';
     } catch (err) {
-      resultDiv.innerHTML = `<div class="status error">❌ ${err.message}</div>`;
+      resultDiv.innerHTML = `<div class="status error">❌ ${escapeAttr(err.message)}</div>`;
       btn.disabled = false;
       btn.textContent = `🎾 Import ${data.matches.length} matches to CourtCall`;
     }
@@ -306,7 +314,9 @@ function settingsHtml() {
   return `
     <div class="settings">
       <label>CourtCall Server URL</label>
-      <input id="server-url" value="${serverUrl}" placeholder="http://localhost:3001" style="font-size: 12px; margin-top: 4px;" />
+      <input id="server-url" value="${escapeAttr(serverUrl)}" placeholder="http://localhost:3001" style="font-size: 12px; margin-top: 4px;" />
+      <label style="margin-top: 8px; display: block;">Admin key</label>
+      <input id="admin-key" type="password" value="${escapeAttr(adminKey)}" placeholder="Same as ADMIN_KEY on the server" style="font-size: 12px; margin-top: 4px;" />
     </div>
   `;
 }
@@ -317,6 +327,13 @@ function bindSettings() {
     input.addEventListener('change', () => {
       serverUrl = input.value.trim().replace(/\/+$/, '');
       chrome.storage.local.set({ courtcall_server: serverUrl });
+    });
+  }
+  const keyInput = document.getElementById('admin-key');
+  if (keyInput) {
+    keyInput.addEventListener('change', () => {
+      adminKey = keyInput.value.trim();
+      chrome.storage.local.set({ courtcall_admin_key: adminKey });
     });
   }
 }

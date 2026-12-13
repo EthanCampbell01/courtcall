@@ -15,6 +15,7 @@ export default function LeagueDetail() {
   const [h2hTarget, setH2hTarget] = useState(null);
   const [tab, setTab] = useState('leaderboard');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
     Promise.all([
@@ -30,7 +31,7 @@ export default function LeagueDetail() {
           fetch(`/api/reactions/${predIds}`).then(r => r.json()).then(setReactions).catch(() => {});
         }
       }
-    }).catch(console.error).finally(() => setLoading(false));
+    }).catch(err => setLoadError(err.message)).finally(() => setLoading(false));
   }, [id]);
 
   const handleReact = async (predictionId, emoji) => {
@@ -84,9 +85,19 @@ export default function LeagueDetail() {
       .catch(console.error);
   }, [h2hTarget, user.id, league?.tournament_id]);
 
+  if (loadError && !league) return (
+    <div>
+      <BackButton to="/leagues" label="Leagues" />
+      <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: 40, marginBottom: 12 }}>🔒</div>
+        <div style={{ fontSize: 15, fontWeight: 600 }}>{loadError}</div>
+      </div>
+    </div>
+  );
   if (loading || !league) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>Loading...</div>;
 
   const pot = league.buy_in * (league.members?.length || 0);
+  const joinUrl = `${window.location.origin}/leagues/join?code=${league.invite_code}`;
   const medals = ['🥇', '🥈', '🥉'];
 
   const tabStyle = (active) => ({
@@ -103,7 +114,8 @@ export default function LeagueDetail() {
       <div style={{ marginBottom: 16 }}>
         <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 4px' }}>{league.name}</h2>
         <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-          {league.tournament_name || 'All tournaments'} · £{league.buy_in} buy-in · Pot: £{pot}
+          {league.tournament_name || 'All tournaments'} · {league.members?.length || 0} {league.members?.length === 1 ? 'player' : 'players'}
+          {league.buy_in > 0 && <> · £{league.buy_in} buy-in · Pot: £{pot}</>}
         </div>
       </div>
 
@@ -129,7 +141,7 @@ export default function LeagueDetail() {
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             onClick={() => {
-              const msg = `🎾 Join my CourtCall league "${league.name}"!\n\nCode: ${league.invite_code}\nBuy-in: £${league.buy_in}\n\nDownload the app and enter the code to join.`;
+              const msg = `🎾 Join my CourtCall league "${league.name}"!\n\n${joinUrl}\n\nOr enter code ${league.invite_code} in the app.`;
               window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             }}
             style={{
@@ -141,7 +153,7 @@ export default function LeagueDetail() {
           </button>
           <button
             onClick={() => {
-              const msg = `🎾 Join my CourtCall league "${league.name}"! Code: ${league.invite_code} (£${league.buy_in} buy-in)`;
+              const msg = `🎾 Join my CourtCall league "${league.name}"! ${joinUrl}`;
               if (navigator.share) {
                 navigator.share({ title: 'Join CourtCall', text: msg });
               } else {
@@ -203,7 +215,7 @@ export default function LeagueDetail() {
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span style={{ fontSize: 20, width: 30, textAlign: 'center' }}>
-                    {i < 3 ? medals[i] : <span style={{ fontSize: 14, color: 'var(--text-dim)', fontFamily: 'var(--mono)' }}>{i + 1}</span>}
+                    {(m.rank ?? i + 1) <= 3 && m.total_points > 0 ? medals[(m.rank ?? i + 1) - 1] : <span style={{ fontSize: 14, color: 'var(--text-dim)', fontFamily: 'var(--mono)' }}>{m.rank ?? i + 1}</span>}
                   </span>
                   <span style={{ fontSize: 22 }}>{m.avatar}</span>
                   <div>
@@ -251,9 +263,18 @@ export default function LeagueDetail() {
                       <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>predicted</span>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 24 }}>
-                      <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{a.predicted_winner}</span>
-                      {' '}to beat{' '}
-                      {a.predicted_winner === a.player1_name ? a.player2_name : a.player1_name}
+                      {a.is_hidden ? (
+                        <>
+                          {a.player1_name} v {a.player2_name}
+                          <span style={{ color: 'var(--text-dim)' }}> · pick revealed when play starts 🔒</span>
+                        </>
+                      ) : (
+                        <>
+                          <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{a.predicted_winner}</span>
+                          {' '}to beat{' '}
+                          {a.predicted_winner === a.player1_name ? a.player2_name : a.player1_name}
+                        </>
+                      )}
                       <span style={{ color: 'var(--text-dim)' }}> · {a.event_code} {a.round_name}</span>
                     </div>
                     {a.is_scored && (
@@ -264,7 +285,7 @@ export default function LeagueDetail() {
                         {won ? `✅ +${a.points_earned} pts` : '❌ Wrong'}
                       </div>
                     )}
-                    <div style={{ marginLeft: 24 }}>
+                    {!a.is_hidden && <div style={{ marginLeft: 24 }}>
                       <ReactionBar
                         predictionId={a.id}
                         reactions={reactions[a.id] || []}
@@ -272,7 +293,7 @@ export default function LeagueDetail() {
                         onReact={handleReact}
                         onRemove={handleRemoveReaction}
                       />
-                    </div>
+                    </div>}
                   </div>
                 );
               })}
