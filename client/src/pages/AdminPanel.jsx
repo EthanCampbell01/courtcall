@@ -479,7 +479,6 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
   const [selectedMatch, setSelectedMatch] = useState('');
   const [winnerName, setWinnerName] = useState('');
   const [score, setScore] = useState('');
-  const [setsPlayed, setSetsPlayed] = useState('2');
   const [resultType, setResultType] = useState('normal');
   const [saving, setSaving] = useState(false);
 
@@ -489,7 +488,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
     for (const ev of tournamentDetail.events) {
       for (const rd of ev.rounds) {
         for (const m of rd.matches) {
-          if (m.status !== 'completed') {
+          if (!/^(tbd|bye)$/i.test(m.player1_name) && !/^(tbd|bye)$/i.test(m.player2_name)) {
             allMatches.push({ ...m, roundName: rd.name, eventCode: ev.code });
           }
         }
@@ -498,6 +497,36 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
   }
 
   const currentMatch = allMatches.find(m => m.id === selectedMatch);
+  const isCorrection = currentMatch?.status === 'completed';
+
+  const selectMatch = (id) => {
+    setSelectedMatch(id);
+    const m = allMatches.find(x => x.id === id);
+    if (m?.status === 'completed') {
+      // Prefill so a correction starts from what's saved
+      setWinnerName(m.winner_name || '');
+      const sc = m.score || '';
+      if (/w\/o/i.test(sc)) { setResultType('walkover'); setScore(''); }
+      else if (/^bye$/i.test(sc)) { setResultType('bye'); setScore(''); }
+      else if (/ret/i.test(sc)) { setResultType('retirement'); setScore(sc.replace(/\s*ret\.?$/i, '')); }
+      else { setResultType('normal'); setScore(sc); }
+    } else {
+      setWinnerName(''); setScore(''); setResultType('normal');
+    }
+  };
+
+  const handleUndo = async () => {
+    if (!currentMatch) return;
+    if (!window.confirm(`Clear the result for ${currentMatch.player1_name} v ${currentMatch.player2_name}? Points for this match are removed until you enter it again.`)) return;
+    setSaving(true);
+    try {
+      await api.removeResult(currentMatch.id);
+      showToast('Result cleared');
+      setSelectedMatch(''); setWinnerName(''); setScore(''); setResultType('normal');
+      onResultSaved?.();
+    } catch (err) { showToast('Error: ' + err.message); }
+    setSaving(false);
+  };
 
   const handleSubmit = async () => {
     if (!selectedMatch || !winnerName) return;
@@ -507,7 +536,6 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
         match_id: selectedMatch,
         winner_name: winnerName,
         score: score || null,
-        sets_played: resultType === 'normal' ? (parseInt(setsPlayed) || null) : null,
         result_type: resultType,
       });
       showToast(`Result saved! ${result.scored} predictions scored`);
@@ -535,11 +563,18 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
       {allMatches.length > 0 && (
         <div style={{ marginBottom: 14 }}>
           <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Match</label>
-          <select value={selectedMatch} onChange={e => { setSelectedMatch(e.target.value); setWinnerName(''); }} style={selectStyle}>
+          <select value={selectedMatch} onChange={e => selectMatch(e.target.value)} style={selectStyle}>
             <option value="">Select match...</option>
-            {allMatches.map(m => (
-              <option key={m.id} value={m.id}>{m.eventCode} {m.roundName}: {m.player1_name} vs {m.player2_name}</option>
-            ))}
+            <optgroup label="Waiting for a result">
+              {allMatches.filter(m => m.status !== 'completed').map(m => (
+                <option key={m.id} value={m.id}>{m.eventCode} {m.roundName}: {m.player1_name} vs {m.player2_name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Correct a result">
+              {allMatches.filter(m => m.status === 'completed').map(m => (
+                <option key={m.id} value={m.id}>{m.eventCode} {m.roundName}: {m.player1_name} vs {m.player2_name} ({m.score || 'done'})</option>
+              ))}
+            </optgroup>
           </select>
         </div>
       )}
@@ -580,14 +615,8 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
             <>
               <div style={{ marginBottom: 14 }}>
                 <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Score</label>
-                <input value={score} onChange={e => setScore(e.target.value)} placeholder="6-3 6-4" style={inputStyle} />
-              </div>
-              <div style={{ marginBottom: 14 }}>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Sets Played</label>
-                <select value={setsPlayed} onChange={e => setSetsPlayed(e.target.value)} style={selectStyle}>
-                  <option value="2">2 (straight sets)</option>
-                  <option value="3">3</option>
-                </select>
+                <input value={score} onChange={e => setScore(e.target.value)} placeholder="6-3 6-4 or 6-3 3-6 10-8" style={inputStyle} />
+                <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6 }}>Sets played is worked out from the score.</div>
               </div>
             </>
           )}
@@ -609,10 +638,70 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
             width: '100%', padding: 14, borderRadius: 12, border: 'none', cursor: 'pointer',
             background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 14, opacity: saving ? 0.6 : 1,
           }}>
-            Save Result & Score Predictions
+            {isCorrection ? 'Update Result & Rescore' : 'Save Result & Score Predictions'}
           </button>
+          {isCorrection && (
+            <button onClick={handleUndo} disabled={saving} style={{
+              width: '100%', padding: 12, borderRadius: 12, marginTop: 8, cursor: 'pointer',
+              background: 'transparent', border: '1px solid var(--red)', color: 'var(--red)', fontWeight: 600, fontSize: 13,
+            }}>
+              Clear this result
+            </button>
+          )}
         </>
       )}
+
+      {tournamentDetail?.events?.length > 0 && (
+        <RoundDeadlines key={tournamentDetail.id} tournamentDetail={tournamentDetail} showToast={showToast} onSaved={onResultSaved} />
+      )}
+    </div>
+  );
+}
+
+// ISO instant → "YYYY-MM-DDTHH:MM" in UK time, for a datetime-local input.
+function toUkLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).format(d).replace(' ', 'T');
+}
+
+function RoundDeadlines({ tournamentDetail, showToast, onSaved }) {
+  const rounds = tournamentDetail.events.flatMap(ev => ev.rounds.map(r => ({ ...r, eventCode: ev.code })));
+  const [values, setValues] = useState(() => Object.fromEntries(rounds.map(r => [r.id, toUkLocalInput(r.prediction_deadline)])));
+  const [savingId, setSavingId] = useState(null);
+
+  const save = async (roundId) => {
+    setSavingId(roundId);
+    try {
+      // Sent without a timezone: the server reads it as UK time.
+      await api.setRoundDeadline(roundId, values[roundId] || null);
+      showToast(values[roundId] ? 'Deadline saved' : 'Deadline removed: picks lock at each match start');
+      onSaved?.();
+    } catch (err) { showToast('Error: ' + err.message); }
+    setSavingId(null);
+  };
+
+  return (
+    <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)' }}>
+      <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Round deadlines</h3>
+      <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
+        UK time. Picks lock at the deadline or each match's start time, whichever is first. Leave blank to lock at start times only.
+      </p>
+      {rounds.map(r => (
+        <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <label htmlFor={`deadline-${r.id}`} style={{ fontSize: 12, width: 110, color: 'var(--text-muted)' }}>{r.eventCode} {r.name}</label>
+          <input id={`deadline-${r.id}`} type="datetime-local" value={values[r.id] || ''}
+            onChange={e => setValues(v => ({ ...v, [r.id]: e.target.value }))}
+            style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, colorScheme: 'dark' }} />
+          <button onClick={() => save(r.id)} disabled={savingId === r.id} style={{
+            padding: '8px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
+            background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
+          }}>Save</button>
+        </div>
+      ))}
     </div>
   );
 }

@@ -178,3 +178,31 @@ test('entering a result scores picks, matching exact scores either way round and
   const p = ctx.db.prepare('SELECT points_earned FROM predictions WHERE user_id = ?').get(user.id);
   assert.equal(p.points_earned, 10 + 5 + 15 + 10);
 });
+
+test('clearing a result reopens the match and unscores its picks', async () => {
+  const { c, user } = await registerUser(ctx.base, 'undoer');
+  const { matches } = await seedDraw(ctx.base, { deadline: future(), matches: [{ player1_name: 'Lou', player2_name: 'Max' }] });
+  await c.post('/api/predictions', { match_id: matches[0].id, predicted_winner: 'Lou', predicted_sets: 2 });
+  const adminClient = client(ctx.base);
+  await adminClient.post('/api/admin/results', { match_id: matches[0].id, winner_name: 'Lou', score: '6-1 6-1' }, admin);
+  const res = await adminClient.del(`/api/admin/results/${matches[0].id}`, {}, admin);
+  assert.equal(res.status, 200);
+  const m = ctx.db.prepare('SELECT status, winner_name FROM matches WHERE id = ?').get(matches[0].id);
+  assert.deepEqual({ ...m }, { status: 'upcoming', winner_name: null });
+  const p = ctx.db.prepare('SELECT is_scored, points_earned FROM predictions WHERE user_id = ?').get(user.id);
+  assert.deepEqual({ ...p }, { is_scored: 0, points_earned: 0 });
+});
+
+test('a round deadline entered without a timezone is read as UK time', async () => {
+  const { roundId } = await seedDraw(ctx.base, { deadline: future(), matches: [{ player1_name: 'Ned', player2_name: 'Ola' }] });
+  const res = await client(ctx.base).patch(`/api/admin/rounds/${roundId}`, { prediction_deadline: '2027-07-05T10:00' }, admin);
+  assert.equal(res.status, 200);
+  const r = ctx.db.prepare('SELECT prediction_deadline d FROM rounds WHERE id = ?').get(roundId);
+  assert.equal(r.d, '2027-07-05T09:00:00.000Z'); // 10:00 BST
+});
+
+test('clearing a round deadline is allowed', async () => {
+  const { roundId } = await seedDraw(ctx.base, { deadline: future(), matches: [{ player1_name: 'Pia', player2_name: 'Quin' }] });
+  await client(ctx.base).patch(`/api/admin/rounds/${roundId}`, { prediction_deadline: null }, admin);
+  assert.equal(ctx.db.prepare('SELECT prediction_deadline d FROM rounds WHERE id = ?').get(roundId).d, null);
+});
