@@ -196,49 +196,26 @@ async function importPlaywazeData(circuitId, leagueData) {
     circuitId
   );
 
-  // Create event
+  // Merge fixtures in place so re-imports never delete anyone's picks.
+  const { mergeEventDraw } = require('./draw-merge');
   const eventId = `${tournamentId}-team`;
-  db.prepare('INSERT OR REPLACE INTO events (id, tournament_id, code, name, draw_size) VALUES (?, ?, ?, ?, ?)')
-    .run(eventId, tournamentId, 'TEAM', 'Team Matches', leagueData.fixtures.length);
-
-  // Create single round for all fixtures
   const roundId = `${eventId}-fixtures`;
   const deadline = new Date();
   deadline.setDate(deadline.getDate() + 7);
+  const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24);
 
-  db.prepare(`
-    INSERT OR REPLACE INTO rounds (id, event_id, name, round_order, prediction_deadline)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(roundId, eventId, 'Fixtures', 1, deadline.toISOString());
-
-  // Clear existing matches for this round
-  const existingMatches = db.prepare('SELECT id FROM matches WHERE round_id = ?').all(roundId);
-  for (const m of existingMatches) {
-    db.prepare('DELETE FROM predictions WHERE match_id = ?').run(m.id);
-  }
-  db.prepare('DELETE FROM matches WHERE round_id = ?').run(roundId);
-
-  // Insert fixtures as matches
-  let imported = 0;
-  for (let i = 0; i < leagueData.fixtures.length; i++) {
-    const f = leagueData.fixtures[i];
-    const matchId = nanoid(12);
-
-    db.prepare(`
-      INSERT INTO matches (id, round_id, player1_name, player1_seed, player2_name, player2_seed,
-        status, winner_name, score, match_order)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      matchId, roundId,
-      f.team1, null,
-      f.team2, null,
-      f.status || 'upcoming',
-      f.winner || null,
-      f.score || null,
-      i + 1
-    );
-    imported++;
-  }
+  mergeEventDraw(db, {
+    tournamentId, eventId, eventName: 'Team Matches', eventCode: 'TEAM', drawSize: leagueData.fixtures.length,
+    rounds: [{
+      id: roundId, name: 'Fixtures', order: 1, deadline: deadline.toISOString(),
+      matches: leagueData.fixtures.map((f, i) => ({
+        id: `${roundId}-${slug(f.team1)}-${slug(f.team2)}-${slug(f.date) || i + 1}`,
+        player1_name: f.team1, player2_name: f.team2,
+        status: f.status || 'upcoming', winner_name: f.winner || null, score: f.score || null, order: i + 1,
+      })),
+    }],
+  });
+  const imported = leagueData.fixtures.length;
 
   return { tournamentId, imported };
 }

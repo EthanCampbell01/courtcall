@@ -2,7 +2,7 @@ const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
 
-const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'courtcall.db');
+const { DB_PATH } = require('./db');
 
 // --fresh flag deletes existing database and starts clean
 if (process.argv.includes('--fresh') || process.argv.includes('-f')) {

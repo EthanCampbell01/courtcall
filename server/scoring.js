@@ -7,123 +7,172 @@ const SCORING = {
   perfectMatch: 10,
 };
 
+const SPECIAL_RESULT = /w\/o|walkover|bye|ret/i;
+
+/**
+ * Parse "6-3 7-6(5) 10-8" into [[6,3],[7,6],[10,8]]. Tiebreak points are dropped,
+ * commas and extra spaces ignored. Returns null for anything unparseable.
+ */
+function parseScore(score) {
+  if (!score || SPECIAL_RESULT.test(score)) return null;
+  const sets = String(score).replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const set of sets) {
+    const m = set.replace(/\(\d+\)/g, '').match(/^(\d{1,2})[-–](\d{1,2})$/);
+    if (!m) return null;
+    out.push([Number(m[1]), Number(m[2])]);
+  }
+  return out.length ? out : null;
+}
+
+function setsInScore(score) {
+  const parsed = parseScore(score);
+  return parsed ? parsed.length : null;
+}
+
+/** Which side (0 = first number, 1 = second) won the majority of sets. */
+function scoreWinnerSide(parsed) {
+  let a = 0, b = 0;
+  for (const [x, y] of parsed) { if (x > y) a++; else if (y > x) b++; }
+  if (a === b) return null;
+  return a > b ? 0 : 1;
+}
+
+/**
+ * Two scorelines are equal if they match set-for-set, read either way round.
+ * "3-6 4-6" (player 1's view) equals "6-3 6-4" (winner's view).
+ */
+function scoresEqual(a, b) {
+  const pa = parseScore(a), pb = parseScore(b);
+  if (!pa || !pb || pa.length !== pb.length) return false;
+  const same = pa.every(([x, y], i) => x === pb[i][0] && y === pb[i][1]);
+  const flipped = pa.every(([x, y], i) => x === pb[i][1] && y === pb[i][0]);
+  return same || flipped;
+}
+
+/**
+ * Check a predicted scoreline, written from player 1's side, is a real tennis
+ * score that agrees with the predicted winner and set count. Returns an error
+ * message, or null if it's fine.
+ */
+function validatePredictedScore(score, { winnerIsPlayer1, sets }) {
+  const parsed = parseScore(score);
+  if (!parsed) return 'Score must look like 6-3 6-4, 7-6(5) 6-3 or 6-3 3-6 10-8';
+  for (let i = 0; i < parsed.length; i++) {
+    const [x, y] = parsed[i];
+    const hi = Math.max(x, y), lo = Math.min(x, y);
+    const isDecider = i === parsed.length - 1 && i === 2;
+    const matchTiebreak = isDecider && hi >= 10 && hi - lo >= 2 && (hi === 10 || hi - lo === 2);
+    const normalSet = (hi === 6 && lo <= 4) || (hi === 7 && (lo === 5 || lo === 6));
+    if (!normalSet && !matchTiebreak) return `Set ${i + 1} (${x}-${y}) isn't a valid set score`;
+  }
+  if (sets && parsed.length !== Number(sets)) return `You picked ${sets} sets but the score has ${parsed.length}`;
+  const side = scoreWinnerSide(parsed);
+  if (side === null) return 'The score needs a clear winner';
+  const sets1 = parsed.filter(([x, y]) => x > y).length, sets2 = parsed.length - sets1;
+  if (Math.max(sets1, sets2) !== 2) return 'Best of three: the winner takes exactly two sets';
+  if ((side === 0) !== winnerIsPlayer1) return "The score has the other player winning";
+  return null;
+}
+
 /**
  * Calculate points for a single prediction against an actual result.
- *
- * @param {Object} prediction - { predicted_winner, predicted_sets, predicted_score }
- * @param {Object} result - { winner_name, sets_played, score, player1_seed, player2_seed, player1_name, player2_name }
- * @returns {Object} { total, breakdown }
+ * @returns {{ total: number, breakdown: object }}
  */
 function scorePrediction(prediction, result) {
-  const breakdown = {
-    winner: 0,
-    sets: 0,
-    score: 0,
-    upset: 0,
-    perfect: 0,
-  };
-
+  const breakdown = { winner: 0, sets: 0, score: 0, upset: 0, perfect: 0 };
   if (!result.winner_name) return { total: 0, breakdown };
 
-  // Check if this is a walkover/bye/retirement — only award winner points
-  const isSpecialResult = result.score && /w\/o|bye|ret\./i.test(result.score);
-
-  // 1. Correct winner
   const winnerCorrect = prediction.predicted_winner === result.winner_name;
-  if (winnerCorrect) {
-    breakdown.winner = SCORING.correctWinner;
-  }
+  if (winnerCorrect) breakdown.winner = SCORING.correctWinner;
 
-  // For walkovers/byes/retirements: only winner points apply (you can't predict a walkover score)
+  // Walkovers, byes and retirements: only winner (and upset) points.
+  const isSpecialResult = result.score && SPECIAL_RESULT.test(result.score);
   if (isSpecialResult) {
-    // Still award upset bonus if applicable
-    if (winnerCorrect && isUpset(result)) {
-      breakdown.upset = SCORING.upsetBonus;
-    }
-    const total = Object.values(breakdown).reduce((a, b) => a + b, 0);
-    return { total, breakdown };
+    if (winnerCorrect && isUpset(result)) breakdown.upset = SCORING.upsetBonus;
+    return { total: sum(breakdown), breakdown };
   }
 
-  // 2. Correct number of sets — coerce both to number since DB may return integer but prediction may be string
-  const setsCorrect = prediction.predicted_sets != null && Number(prediction.predicted_sets) === Number(result.sets_played);
-  if (setsCorrect) {
-    breakdown.sets = SCORING.correctSets;
-  }
+  const actualSets = result.sets_played != null ? Number(result.sets_played) : setsInScore(result.score);
+  const setsCorrect = prediction.predicted_sets != null && actualSets != null
+    && Number(prediction.predicted_sets) === actualSets;
+  if (setsCorrect) breakdown.sets = SCORING.correctSets;
 
-  // 3. Correct exact score (only if winner is also correct — you shouldn't get
-  //    score points for predicting the right scoreline with the wrong winner)
-  const scoreCorrect = winnerCorrect && prediction.predicted_score &&
-    normalizeScore(prediction.predicted_score) === normalizeScore(result.score);
-  if (scoreCorrect) {
-    breakdown.score = SCORING.correctScore;
-  }
+  // Exact score only counts alongside the right winner.
+  const scoreCorrect = winnerCorrect && !!prediction.predicted_score && scoresEqual(prediction.predicted_score, result.score);
+  if (scoreCorrect) breakdown.score = SCORING.correctScore;
 
-  // 4. Upset bonus — winner was the lower seed (or unseeded beating a seed)
-  if (winnerCorrect && isUpset(result)) {
-    breakdown.upset = SCORING.upsetBonus;
-  }
+  if (winnerCorrect && isUpset(result)) breakdown.upset = SCORING.upsetBonus;
+  if (winnerCorrect && setsCorrect && scoreCorrect) breakdown.perfect = SCORING.perfectMatch;
 
-  // 5. Perfect match bonus
-  if (winnerCorrect && setsCorrect && scoreCorrect) {
-    breakdown.perfect = SCORING.perfectMatch;
-  }
-
-  const total = Object.values(breakdown).reduce((a, b) => a + b, 0);
-  return { total, breakdown };
+  return { total: sum(breakdown), breakdown };
 }
 
-/**
- * Determine if a match result was an upset.
- * An upset occurs when:
- * - The winner had a higher seed number than the loser (e.g. [4] beats [1])
- * - The winner was unseeded and the loser was seeded
- */
+const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+
+/** Unseeded beats seeded, or the higher seed number wins. */
 function isUpset(result) {
-  const winnerSeed = result.winner_name === result.player1_name
-    ? result.player1_seed : result.player2_seed;
-  const loserSeed = result.winner_name === result.player1_name
-    ? result.player2_seed : result.player1_seed;
-
-  if (!loserSeed) return false; // Loser wasn't seeded, not an upset
-  if (!winnerSeed) return true; // Unseeded beat a seed
-  return winnerSeed > loserSeed; // Higher seed number = lower ranked
+  const p1Won = result.winner_name === result.player1_name;
+  const winnerSeed = p1Won ? result.player1_seed : result.player2_seed;
+  const loserSeed = p1Won ? result.player2_seed : result.player1_seed;
+  if (!loserSeed) return false;
+  if (!winnerSeed) return true;
+  return Number(winnerSeed) > Number(loserSeed);
 }
 
-/**
- * Normalize score string for comparison.
- * "6-3 6-4" and "6-3, 6-4" and "6-3 6-4 " should all match.
- */
+/** Kept for callers that compared normalised strings directly. */
 function normalizeScore(score) {
-  if (!score) return '';
-  // Normalise each set: sort games so "4-6" and "6-4" are distinct (winner first),
-  // but keep tiebreak markers so 6-7(5) != 6-7(8) — different tiebreaks aren't equal.
-  return score
-    .replace(/,/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  const parsed = parseScore(score);
+  return parsed ? parsed.map(([a, b]) => `${a}-${b}`).join(' ') : String(score || '').trim().toLowerCase();
 }
 
-/**
- * Score all predictions for a completed match.
- * Returns array of { predictionId, userId, points, breakdown }
- */
 function scoreMatchPredictions(predictions, matchResult) {
   return predictions.map(pred => {
     const { total, breakdown } = scorePrediction(pred, matchResult);
-    return {
-      predictionId: pred.id,
-      userId: pred.user_id,
-      points: total,
-      breakdown,
-    };
+    return { predictionId: pred.id, userId: pred.user_id, points: total, breakdown };
   });
+}
+
+/**
+ * Score every prediction for a completed match and roll the tournament status
+ * forward. Safe to call repeatedly (e.g. when a result is corrected).
+ */
+function scoreMatch(db, matchId) {
+  const match = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId);
+  if (!match || match.status !== 'completed' || !match.winner_name) return [];
+  const preds = db.prepare('SELECT * FROM predictions WHERE match_id = ?').all(matchId);
+  const results = scoreMatchPredictions(preds, match);
+  const update = db.prepare('UPDATE predictions SET points_earned = ?, is_scored = 1 WHERE id = ?');
+  db.transaction(() => { for (const r of results) update.run(r.points, r.predictionId); })();
+  updateTournamentStatus(db, matchId);
+  return results;
+}
+
+function updateTournamentStatus(db, matchId) {
+  const t = db.prepare(`
+    SELECT e.tournament_id AS id FROM matches m
+    JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id WHERE m.id = ?
+  `).get(matchId);
+  if (!t) return;
+  const remaining = db.prepare(`
+    SELECT COUNT(*) AS c FROM matches m
+    JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id
+    WHERE e.tournament_id = ? AND m.status != 'completed'
+      AND UPPER(m.player1_name) NOT IN ('TBD','BYE') AND UPPER(m.player2_name) NOT IN ('TBD','BYE')
+  `).get(t.id);
+  if (remaining.c === 0) db.prepare("UPDATE tournaments SET status = 'completed' WHERE id = ?").run(t.id);
+  else db.prepare("UPDATE tournaments SET status = 'active' WHERE id = ? AND status = 'upcoming'").run(t.id);
 }
 
 module.exports = {
   SCORING,
   scorePrediction,
   scoreMatchPredictions,
+  scoreMatch,
   isUpset,
   normalizeScore,
+  parseScore,
+  setsInScore,
+  scoresEqual,
+  validatePredictedScore,
 };

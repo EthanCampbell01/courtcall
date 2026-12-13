@@ -295,8 +295,6 @@ async function importDrawToDb(tournamentId, eventName, matches) {
   const eventId = `${tournamentId}-${eventCode}`.toLowerCase().replace(/[^a-z0-9-]/g, '');
 
   // Create/update event
-  db.prepare(`INSERT OR REPLACE INTO events (id, tournament_id, code, name, draw_size) VALUES (?, ?, ?, ?, ?)`)
-    .run(eventId, tournamentId, eventCode, eventName || eventCode, matches.length * 2);
 
   // Check if we already have the same number of matches — skip if no change
   const existingRounds = db.prepare('SELECT id FROM rounds WHERE event_id = ?').all(eventId);
@@ -317,68 +315,32 @@ async function importDrawToDb(tournamentId, eventName, matches) {
     return existingMatchCount;
   }
 
-  // Wrap the entire delete+insert in a transaction so a failed scrape
-  // never leaves the DB in a half-deleted state
+  // Merge in place: picks survive re-imports and newly completed matches are scored.
+  const { mergeEventDraw } = require('./draw-merge');
   const rounds = inferRounds(matches.length);
-  let totalImported = 0;
-
-  const importAll = db.transaction(() => {
-    // Clear existing data — delete predictions first (FK constraint)
-    for (const r of existingRounds) {
-      const matchIds = db.prepare('SELECT id FROM matches WHERE round_id = ?').all(r.id);
-      for (const m of matchIds) {
-        db.prepare('DELETE FROM predictions WHERE match_id = ?').run(m.id);
-      }
-      db.prepare('DELETE FROM matches WHERE round_id = ?').run(r.id);
+  let matchIdx = 0;
+  const draw = rounds.map((round, r) => {
+    const roundId = `${eventId}-r${r + 1}`;
+    const deadline = new Date();
+    deadline.setDate(deadline.getDate() + (r * 2) + 1);
+    deadline.setHours(23, 59, 0, 0);
+    const roundMatches = [];
+    for (let m = 0; m < round.count && matchIdx < matches.length; m++) {
+      const match = matches[matchIdx++];
+      roundMatches.push({
+        id: `${roundId}-m${m + 1}`,
+        player1_name: match.player1_name, player1_seed: match.player1_seed,
+        player2_name: match.player2_name, player2_seed: match.player2_seed,
+        status: match.status || 'upcoming', winner_name: match.winner_name, score: match.score,
+        sets_played: match.sets_played, order: m + 1,
+      });
     }
-    db.prepare('DELETE FROM rounds WHERE event_id = ?').run(eventId);
-
-    let matchIdx = 0;
-    const insertPred = db.prepare('UPDATE predictions SET points_earned = ?, is_scored = 1 WHERE id = ?');
-
-    for (let r = 0; r < rounds.length; r++) {
-      const roundId = `${eventId}-r${r + 1}`;
-      const deadline = new Date();
-      deadline.setDate(deadline.getDate() + (r * 2) + 1);
-      deadline.setHours(23, 59, 0, 0);
-
-      db.prepare(`INSERT INTO rounds (id, event_id, name, round_order, prediction_deadline) VALUES (?, ?, ?, ?, ?)`)
-        .run(roundId, eventId, rounds[r].name, r + 1, deadline.toISOString());
-
-      for (let m = 0; m < rounds[r].count && matchIdx < matches.length; m++) {
-        const match = matches[matchIdx++];
-        const matchId = nanoid(12);
-
-        db.prepare(`
-          INSERT INTO matches (id, round_id, player1_name, player1_seed, player2_name, player2_seed,
-            status, winner_name, score, sets_played, match_order)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(
-          matchId, roundId, match.player1_name, match.player1_seed || null,
-          match.player2_name, match.player2_seed || null,
-          match.status || 'upcoming', match.winner_name || null,
-          match.score || null, match.sets_played || null, m + 1
-        );
-        totalImported++;
-
-        // Auto-score any existing predictions for newly-completed matches
-        if (match.status === 'completed' && match.winner_name) {
-          const fullMatch = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId);
-          if (!fullMatch) continue;
-          const preds = db.prepare('SELECT * FROM predictions WHERE match_id = ?').all(matchId);
-          if (preds.length > 0) {
-            const results = scoreMatchPredictions(preds, fullMatch);
-            for (const res of results) {
-              insertPred.run(res.points, res.predictionId);
-            }
-          }
-        }
-      }
-    }
+    // The deadline only applies when the round is first created; re-imports keep it.
+    return { id: roundId, name: round.name, order: r + 1, deadline: deadline.toISOString(), matches: roundMatches };
   });
 
-  importAll();
-  return totalImported;
+  mergeEventDraw(db, { tournamentId, eventId, eventName: eventName || eventCode, eventCode, drawSize: matches.length * 2, rounds: draw });
+  return matches.length;
 }
 
 // ─── Full Tournament Scrape ─────────────────────────────────────────
