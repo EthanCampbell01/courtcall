@@ -8,7 +8,12 @@ async function request(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, {
     ...options,
     headers,
+    credentials: 'same-origin',
   });
+  // Session expired or never existed: tell the app to show the sign-in screen.
+  if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) {
+    window.dispatchEvent(new Event('courtcall:signed-out'));
+  }
   let data;
   try {
     data = await res.json();
@@ -25,6 +30,8 @@ export const api = {
     request('/auth/register', { method: 'POST', body: JSON.stringify({ username, display_name, pin, avatar }) }),
   login: (username, pin) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, pin }) }),
+  me: () => request('/auth/me'),
+  logout: () => request('/auth/logout', { method: 'POST', body: '{}' }),
 
   // Tournaments
   getTournaments: (circuitId) => request(`/tournaments${circuitId ? `?circuit=${circuitId}` : ''}`),
@@ -72,6 +79,10 @@ export const api = {
     const user = getStoredUser();
     return request('/admin/results', { method: 'POST', body: JSON.stringify({ ...data, user_id: user?.id }) });
   },
+  removeResult: (matchId) =>
+    request(`/admin/results/${matchId}`, { method: 'DELETE', body: '{}' }),
+  setRoundDeadline: (roundId, prediction_deadline) =>
+    request(`/admin/rounds/${roundId}`, { method: 'PATCH', body: JSON.stringify({ prediction_deadline }) }),
   setMatchTime: (matchId, scheduled_time) => {
     const user = getStoredUser();
     return request(`/admin/matches/${matchId}`, { method: 'PATCH', body: JSON.stringify({ scheduled_time, user_id: user?.id }) });

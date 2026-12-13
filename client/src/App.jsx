@@ -16,6 +16,7 @@ import Onboarding from './pages/Onboarding';
 import ScoringModal from './components/ScoringModal';
 import Toast from './components/Toast';
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { api } from './utils/api';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -38,8 +39,7 @@ export default function App() {
   useEffect(() => {
     if (!user) { setCheckingOnboarding(false); setNeedsOnboarding(false); return; }
     setCheckingOnboarding(true);
-    fetch(`/api/circuits/user/${user.id}`)
-      .then(r => r.json())
+    api.getUserCircuits(user.id)
       .then(circuits => {
         setNeedsOnboarding(!circuits || circuits.length === 0);
         setCheckingOnboarding(false);
@@ -82,7 +82,7 @@ export default function App() {
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button onClick={() => setShowScoring(true)} style={{
+            <button onClick={() => setShowScoring(true)} aria-label="How scoring works" style={{
               background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 8,
               padding: '5px 10px', color: 'var(--text-dim)', fontSize: 11, cursor: 'pointer',
               transition: 'all 0.2s',
@@ -90,7 +90,7 @@ export default function App() {
               ℹ️
             </button>
             <div style={{ position: 'relative' }}>
-              <button onClick={() => setShowUserMenu(!showUserMenu)} style={{
+              <button onClick={() => setShowUserMenu(!showUserMenu)} aria-label="Account menu" aria-expanded={showUserMenu} style={{
                 background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
                 cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px 6px 12px',
                 transition: 'all 0.2s',
@@ -107,6 +107,7 @@ export default function App() {
                     padding: 6, minWidth: 160, zIndex: 21,
                     boxShadow: '0 12px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03)',
                   }}>
+                    {user.is_admin && (<>
                     <button onClick={() => { setShowUserMenu(false); navigate('/admin'); }} style={{
                       width: '100%', padding: '10px 12px', background: 'none', border: 'none',
                       color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
@@ -115,6 +116,7 @@ export default function App() {
                       ⚙️ Admin Panel
                     </button>
                     <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
+                    </>)}
                     <button onClick={() => { setShowUserMenu(false); logout(); }} style={{
                       width: '100%', padding: '10px 12px', background: 'none', border: 'none',
                       color: 'var(--red)', fontSize: 13, fontWeight: 500, cursor: 'pointer',

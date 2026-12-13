@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
@@ -7,7 +7,8 @@ import BackButton from '../components/BackButton';
 export default function JoinLeague({ showToast }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [code, setCode] = useState('');
+  const [searchParams] = useSearchParams();
+  const [code, setCode] = useState(() => (searchParams.get('code') || '').toUpperCase().slice(0, 8));
   const [saving, setSaving] = useState(false);
 
   const handleJoin = async () => {
@@ -17,7 +18,14 @@ export default function JoinLeague({ showToast }) {
       const result = await api.joinLeague(code, user.id);
       showToast('Joined league! 🎉');
       navigate(`/leagues/${result.league.id}`);
-    } catch (err) { showToast(err.message); }
+    } catch (err) {
+      // Already a member: just take them there.
+      if (/already in this league/i.test(err.message)) {
+        showToast("You're already in this league");
+      } else {
+        showToast(err.message);
+      }
+    }
     setSaving(false);
   };
 

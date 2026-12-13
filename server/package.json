@@ -10,7 +10,8 @@
     "migrate": "node migrate-circuits.js",
     "scrape": "node scraper-auto.js",
     "scrape:tournament": "node scraper-auto.js --tournament",
-    "scrape:daemon": "node scraper-auto.js --daemon"
+    "scrape:daemon": "node scraper-auto.js --daemon",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.0.0",
