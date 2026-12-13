@@ -11,48 +11,47 @@ Built for Irish tennis tournaments (Tennis Ireland) and British university tenni
 cd server && npm install
 cd ../client && npm install
 
-# 2. Set up database with demo data
-cd ../server && node setup-db.js
+# 2. Start the server (creates the database on first run, serves API + built frontend)
+cd ../server && ADMIN_KEY=$(openssl rand -hex 24) npm run dev
 
-# 3. Start the server (serves API + static frontend)
-npm run dev
-
-# 4. In another terminal, start the frontend dev server
+# 3. In another terminal, start the frontend dev server
 cd ../client && npm run dev
 ```
 
 Open `http://localhost:5173` — the Vite dev server proxies API calls to the Express server on port 3001.
 
-### Demo login
-- **Username:** `demo` | **PIN:** `0000`
-- **League invite code:** `TENNIS`
-- **Admin:** First user to register gets admin access
+The first account you register is an admin. Add more admins with `ADMIN_USERS=name1,name2`
+or from the Admin Panel.
+
+### Tests
+
+```bash
+cd server && npm test
+```
+
+## Configuration
+
+| Variable | Required | What it does |
+| --- | --- | --- |
+| `ADMIN_KEY` | Yes in production | Long random string (`openssl rand -hex 24`). Lets the Chrome extension and scripts call admin endpoints via the `x-admin-key` header, and unlocks the full `/status` page (`/status?key=...`). Keys under 16 characters, and the old default key, are ignored. |
+| `ADMIN_USERS` | No | Comma-separated usernames that are always admins. |
+| `DB_PATH` | No | Where the SQLite file lives. Defaults to the Railway volume if one is attached, otherwise `server/courtcall.db`. |
+| `DISABLE_SCRAPER` | No | `true` stops the background tournamentsoftware scraper. |
+| `ENABLE_BUY_IN` | No | Leave unset. Paid-entry leagues are off by default because they sit close to gambling regulation. |
 
 ## Deploy to Railway (recommended)
 
-Railway is the easiest — one push and you're live for ~$5/month.
+1. Create a project from the GitHub repo. Railway builds the Dockerfile, which builds the frontend and serves it from Express.
+2. **Attach a volume** to the service (any mount path). The server finds it through `RAILWAY_VOLUME_MOUNT_PATH` and, on first boot, copies the existing database onto it. Without a volume every redeploy wipes the database.
+3. Set `ADMIN_KEY`, then paste the same value into the Chrome extension's Settings.
+4. Generate a domain under **Settings → Networking**.
 
-### Step 1: Push to GitHub
-```bash
-git init
-git add -A
-git commit -m "initial commit"
-gh repo create courtcall --public --push
-```
+Health check path: `/api/health`.
 
-### Step 2: Connect Railway
-1. Go to [railway.app](https://railway.app) and sign in with GitHub
-2. Click **New Project → Deploy from GitHub repo**
-3. Select your `courtcall` repo
-4. Railway auto-detects the Dockerfile. Click **Deploy**.
-5. Once built, go to **Settings → Networking → Generate Domain** to get your public URL
-6. Add environment variable: `ADMIN_KEY` = (your secret key for admin access)
+### Upgrading from the April 2026 build
 
-### Step 3: Build the frontend
-Railway runs the Dockerfile which builds the Vite frontend into `client/dist/` and the Express server serves it statically. No separate frontend deploy needed.
-
-### Step 4: Initialise the database
-Railway's first deploy runs `node setup-db.js` automatically via the Dockerfile's CMD. Your demo data will be ready.
+- Everyone signs in once more with their PIN. Their picks are safe; old PIN hashes are upgraded automatically.
+- If `ADMIN_KEY` was never set on Railway, the default key in the old code let anyone act as admin. Set a new key and check the Admin Panel's user list for unexpected admins.
 
 ## Deploy to Render (alternative)
 
