@@ -1,7 +1,7 @@
 {
   "name": "courtcall-server",
   "version": "1.0.1",
-  "description": "CourtCall backend — Irish tennis predictions",
+  "description": "CourtCall backend \u2014 Irish tennis predictions",
   "main": "index.js",
   "scripts": {
     "dev": "node --watch index.js",
@@ -11,9 +11,11 @@
     "scrape": "node scraper-auto.js",
     "scrape:tournament": "node scraper-auto.js --tournament",
     "scrape:daemon": "node scraper-auto.js --daemon",
-    "test": "node --test --test-concurrency=1 test/*.test.js"
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "restore": "node scripts/restore.js"
   },
   "dependencies": {
+    "aws4": "^1.13.2",
     "better-sqlite3": "^11.0.0",
     "compression": "^1.8.2",
     "cors": "^2.8.5",

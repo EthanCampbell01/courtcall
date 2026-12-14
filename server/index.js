@@ -2,12 +2,13 @@ const express = require('express');
 const cors = require('cors');
 const compression = require('compression');
 const path = require('path');
+const fs = require('fs');
 const { getDb } = require('./db');
 const { SCORING, scoreMatch, validatePredictedScore, setsInScore } = require('./scoring');
 const { isLocked, isPredictable, parseLocalTime } = require('./locking');
 const {
   hashPin, verifyPin, ensureSessionTable, createSession, destroySession,
-  attachUser, requireUser, requireSelf, adminAuth, hasAdminKey, isAdminUser, configuredAdminKey,
+  attachUser, requireUser, endOtherSessions, endAllSessions, requirePinChange, requireSelf, adminAuth, hasAdminKey, isAdminUser, configuredAdminKey,
   isRateLimited, recordFailure, clearFailures,
 } = require('./auth');
 const { nanoid } = require('nanoid');
@@ -80,9 +81,14 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
   }
   try {
     const db = getDb();
+    if (process.env.NODE_ENV !== 'test') require('./backup').bootBackup(db); // something to roll back to
     const cols = db.prepare("PRAGMA table_info(users)").all().map(c => c.name);
     if (cols.length && !cols.includes('is_admin')) {
       db.exec("ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0");
+    }
+    // Set when an admin resets a forgotten PIN: the next sign-in must choose a new one
+    if (cols.length && !cols.includes('must_change_pin')) {
+      db.exec("ALTER TABLE users ADD COLUMN must_change_pin INTEGER DEFAULT 0");
     }
     db.exec("CREATE INDEX IF NOT EXISTS idx_matches_status ON matches(status)");
     db.exec(`CREATE TABLE IF NOT EXISTS discovered_tournaments (
@@ -148,6 +154,7 @@ if (!configuredAdminKey()) {
 }
 
 app.use(attachUser);
+app.use(requirePinChange);
 
 function generateInviteCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -156,7 +163,7 @@ function generateInviteCode() {
   return code;
 }
 
-const publicUser = (u) => ({ id: u.id, username: u.username, display_name: u.display_name, avatar: u.avatar });
+const publicUser = (u) => ({ id: u.id, username: u.username, display_name: u.display_name, avatar: u.avatar, must_change_pin: !!u.must_change_pin });
 const str = (v) => (typeof v === 'string' ? v : '');
 
 // ─── AUTH ROUTES ──────────────────────────────────────────────────────
@@ -218,6 +225,27 @@ app.post('/api/auth/login', (req, res) => {
 app.post('/api/auth/logout', (req, res) => {
   destroySession(req, res);
   res.json({ success: true });
+});
+
+// Change your PIN (also how a one-time PIN from an admin is replaced).
+// Your other devices are signed out; this one stays signed in.
+app.post('/api/auth/change-pin', requireUser, (req, res) => {
+  const current = str(req.body.current_pin), next = str(req.body.new_pin);
+  if (isRateLimited(req, req.user.username)) {
+    return res.status(429).json({ error: 'Too many attempts. Wait 15 minutes and try again.' });
+  }
+  const db = getDb();
+  const row = db.prepare('SELECT pin_hash FROM users WHERE id = ?').get(req.user.id);
+  if (!verifyPin(current, row.pin_hash).ok) {
+    recordFailure(req, req.user.username);
+    return res.status(401).json({ error: 'Your current PIN is wrong' });
+  }
+  if (!/^\d{4,8}$/.test(next)) return res.status(400).json({ error: 'New PIN must be 4 to 8 digits' });
+  if (next === current) return res.status(400).json({ error: 'Pick a PIN that is different from the old one' });
+  clearFailures(req, req.user.username);
+  db.prepare('UPDATE users SET pin_hash = ?, must_change_pin = 0 WHERE id = ?').run(hashPin(next), req.user.id);
+  endOtherSessions(req, req.user.id);
+  res.json({ success: true, must_change_pin: false });
 });
 
 app.get('/api/auth/me', requireUser, (req, res) => {
@@ -708,6 +736,41 @@ app.get('/api/admin/users', adminAuth, (_req, res) => {
   }));
 });
 
+// ─── Backups ──────────────────────────────────────────────────────────
+app.get('/api/admin/backups', adminAuth, (_req, res) => {
+  const backup = require('./backup');
+  res.json({ backups: backup.listBackups(), offsite: backup.offsiteConfigured(), status: backup.getStatus(getDb()) });
+});
+
+app.post('/api/admin/backups', adminAuth, async (_req, res, next) => {
+  try {
+    const made = await require('./backup').runBackup(getDb(), 'manual');
+    res.json({ name: made.name, bytes: made.bytes });
+  } catch (e) { next(e); }
+});
+
+app.get('/api/admin/backups/:name', adminAuth, (req, res) => {
+  const backup = require('./backup');
+  let file;
+  try { file = backup.resolveBackup(backup.backupDir(), req.params.name); }
+  catch { return res.status(400).json({ error: 'Not a valid backup name' }); }
+  if (!require('fs').existsSync(file)) return res.status(404).json({ error: 'Backup not found' });
+  res.download(file, req.params.name);
+});
+
+// Forgotten PIN: a one-time 6-digit PIN for the admin to pass on. The player is
+// signed out everywhere and must choose a new PIN when they next sign in.
+app.post('/api/admin/users/:id/reset-pin', adminAuth, (req, res) => {
+  const db = getDb();
+  const user = db.prepare('SELECT id, username FROM users WHERE id = ?').get(req.params.id);
+  if (!user) return res.status(404).json({ error: 'Player not found' });
+  const temp = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+  db.prepare('UPDATE users SET pin_hash = ?, must_change_pin = 1 WHERE id = ?').run(hashPin(temp), user.id);
+  endAllSessions(user.id);
+  console.log(`🔑 PIN reset for ${user.username} by ${req.user ? req.user.username : 'admin key'}`);
+  res.json({ username: user.username, temp_pin: temp });
+});
+
 app.post('/api/admin/users/:id/set-admin', adminAuth, (req, res) => {
   getDb().prepare('UPDATE users SET is_admin = ? WHERE id = ?').run(req.body.admin ? 1 : 0, req.params.id);
   res.json({ success: true });
@@ -1085,6 +1148,7 @@ const { addScraperRoutes, startScheduledScraper } = require('./scraper');
 addScraperRoutes(app, adminAuth);
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') startScheduledScraper();
 if (!IS_TEST) notifications.startReminderLoop();
+if (!IS_TEST) require('./backup').startBackupSchedule(getDb());
 // First deploy: quietly import the last three seasons so ratings have history
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') require('./history').scheduleFirstRunImport();
 
@@ -1204,11 +1268,63 @@ ${detail}
 app.all('/api/*', (_req, res) => res.status(404).json({ error: 'API endpoint not found' }));
 
 // ─── SPA FALLBACK ─────────────────────────────────────────────────────
-app.get('*', (_req, res) => {
+// Link previews: WhatsApp, iMessage and the rest read these tags without
+// running any JavaScript, so the server writes them into the page. An invite
+// link previews as "Join <league> on CourtCall", a draw link as the tournament.
+const htmlEscape = (v) => String(v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+let indexCache = { file: null, mtime: 0, html: '' };
+function readIndexHtml() {
+  const file = path.join(process.env.CLIENT_DIST || path.join(__dirname, '..', 'client', 'dist'), 'index.html');
+  const mtime = fs.statSync(file).mtimeMs; // throws if the client isn't built
+  if (indexCache.file !== file || indexCache.mtime !== mtime) indexCache = { file, mtime, html: fs.readFileSync(file, 'utf8') };
+  return indexCache.html;
+}
+
+function previewFor(req) {
+  const fallback = {
+    title: 'CourtCall: tennis predictions',
+    description: 'Call the results of Irish and UK club tennis tournaments. Underdogs pay more. Beat your mates.',
+  };
+  try {
+    const db = getDb();
+    if (req.path === '/leagues/join' && typeof req.query.code === 'string') {
+      const league = db.prepare(`SELECT l.name, (SELECT COUNT(*) FROM league_members m WHERE m.league_id = l.id) AS players
+        FROM leagues l WHERE l.invite_code = ?`).get(req.query.code.toUpperCase().slice(0, 12));
+      if (league) return {
+        title: `Join ${league.name} on CourtCall`,
+        description: `${league.players} ${league.players === 1 ? 'player is' : 'players are'} calling the tennis. Make your picks, back the underdogs and top the table.`,
+      };
+    }
+    const t = req.path.match(/^\/tournament\/([^/]+)$/);
+    if (t) {
+      const row = db.prepare('SELECT name, club, dates FROM tournaments WHERE id = ?').get(t[1]);
+      if (row) return {
+        title: `${row.name} on CourtCall`,
+        description: `${[row.club, row.dates].filter(Boolean).join(' · ')}. Pick the winners: underdogs pay more.`,
+      };
+    }
+  } catch { /* fall back to the default preview */ }
+  return fallback;
+}
+
+app.get('*', (req, res) => {
+  let html;
+  try { html = readIndexHtml(); } catch { return res.status(404).send('Client not built. Run npm run build.'); }
+  const origin = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const p = previewFor(req);
+  const tags = [
+    ['property', 'og:site_name', 'CourtCall'],
+    ['property', 'og:type', 'website'],
+    ['property', 'og:title', p.title],
+    ['property', 'og:description', p.description],
+    ['property', 'og:url', origin + req.originalUrl],
+    ['property', 'og:image', `${origin}/og-image.png`],
+    ['property', 'og:image:width', '1200'],
+    ['property', 'og:image:height', '630'],
+    ['name', 'twitter:card', 'summary_large_image'],
+  ].map(([attr, key, value]) => `<meta ${attr}="${key}" content="${htmlEscape(value)}" />`).join('\n  ');
   res.setHeader('Cache-Control', 'no-cache');
-  res.sendFile(path.join(__dirname, '..', 'client', 'dist', 'index.html'), (err) => {
-    if (err) res.status(404).send('Client not built. Run npm run build.');
-  });
+  res.type('html').send(html.replace('</head>', `  ${tags}\n</head>`));
 });
 
 // ─── GLOBAL ERROR HANDLER ─────────────────────────────────────────────

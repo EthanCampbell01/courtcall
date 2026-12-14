@@ -61,6 +61,25 @@ function destroySession(req, res) {
   res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
 }
 
+// After a PIN change: every session for this user ends except the one making the change.
+function endOtherSessions(req, userId) {
+  const token = readCookie(req, SESSION_COOKIE);
+  getDb().prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(userId, token ? sha256(token) : '');
+}
+
+function endAllSessions(userId) {
+  getDb().prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+}
+
+// Someone signed in with a one-time PIN from an admin may only choose a new PIN.
+const PIN_CHANGE_ALLOWED = new Set(['/api/auth/change-pin', '/api/auth/logout', '/api/auth/me', '/api/auth/session']);
+function requirePinChange(req, res, next) {
+  if (req.user?.must_change_pin && req.path.startsWith('/api/') && !PIN_CHANGE_ALLOWED.has(req.path)) {
+    return res.status(403).json({ error: 'Choose a new PIN first.', must_change_pin: true });
+  }
+  next();
+}
+
 function readCookie(req, name) {
   const header = req.headers.cookie || '';
   for (const part of header.split(';')) {
@@ -76,7 +95,7 @@ function attachUser(req, _res, next) {
   const token = readCookie(req, SESSION_COOKIE);
   if (token) {
     const row = getDb().prepare(`
-      SELECT u.id, u.username, u.display_name, u.avatar, u.is_admin, u.created_at
+      SELECT u.id, u.username, u.display_name, u.avatar, u.is_admin, u.created_at, u.must_change_pin
       FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.expires_at > ?
     `).get(sha256(token), new Date().toISOString());
@@ -166,6 +185,7 @@ function clearFailures(req, username) {
 }
 
 module.exports = {
+  endOtherSessions, endAllSessions, requirePinChange,
   hashPin, verifyPin,
   ensureSessionTable, createSession, destroySession, attachUser, requireUser, requireSelf,
   adminAuth, hasAdminKey, isAdminUser, configuredAdminKey, LEGACY_DEFAULT_ADMIN_KEY,

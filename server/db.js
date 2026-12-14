@@ -36,6 +36,14 @@ if (DB_PATH !== LEGACY_DB_PATH && !fs.existsSync(DB_PATH) && fs.existsSync(LEGAC
   }
 }
 
+// RESTORE_BACKUP=<backup file name>: swap that backup in before anything opens the database.
+try {
+  const r = require('./backup').restoreIfRequested({ dbPath: DB_PATH });
+  if (r.restored) console.log(`♻️  Restored database from ${r.from} (previous copy kept beside it)`);
+} catch (e) {
+  console.error('❌ Restore failed, starting with the current database:', e.message);
+}
+
 let db;
 
 function getDb() {

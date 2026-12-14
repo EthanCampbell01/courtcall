@@ -17,6 +17,11 @@ async function request(path, options = {}) {
     headers,
     credentials: 'same-origin',
   });
+  // Signed in with a one-time PIN from an admin: the app asks for a new PIN first.
+  if (res.status === 403 && !path.startsWith('/auth/')) {
+    const peekBody = await res.clone().json().catch(() => null);
+    if (peekBody?.must_change_pin) window.dispatchEvent(new Event('courtcall:must-change-pin'));
+  }
   // Session expired or never existed: tell the app to show the sign-in screen.
   if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/auth/register')) {
     window.dispatchEvent(new Event('courtcall:signed-out'));
@@ -47,6 +52,11 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, pin }) }),
   me: () => request('/auth/me'),
   session: () => request('/auth/session'),
+  changePin: (current_pin, new_pin) =>
+    request('/auth/change-pin', { method: 'POST', body: JSON.stringify({ current_pin, new_pin }) }),
+  resetPin: (userId) => request(`/admin/users/${userId}/reset-pin`, { method: 'POST', body: '{}' }),
+  listBackups: () => request('/admin/backups'),
+  makeBackup: () => request('/admin/backups', { method: 'POST', body: '{}' }),
   logout: () => request('/auth/logout', { method: 'POST', body: '{}' }),
 
   // Tournaments
