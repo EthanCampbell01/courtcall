@@ -80,7 +80,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <BackButton to={`/tournament/${tournamentId}`} label="Back to draw" />
-        {showRun && <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--mono)', marginTop: -6 }}>{run.total} to pick</span>}
+        {!!showRun && <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--mono)', marginTop: -6 }}>{run.total} to pick</span>}
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
         {cup ? 'Cup tie · knockout' : 'Team tie · 6 rubbers'}
@@ -119,8 +119,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
         })}
       </div>
 
-      {!cup && pick && pick !== DRAW && (
-        <>
+      {!cup && !!pick && pick !== DRAW && <>
           <div id="tie-score-label" style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, marginBottom: 8 }}>
             Rubbers to {pick}
           </div>
@@ -140,8 +139,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
               );
             })}
           </div>
-        </>
-      )}
+        </>}
 
       <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 20 }}>
         {cup ? (
@@ -153,7 +151,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
             {' · '}both <strong style={{ color: 'var(--text)' }}>+{BOTH_BONUS}</strong> bonus
           </>
         )}
-        {odds && odds.basis === 'none' && <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 4 }}>No results between these teams yet, so they start even.</div>}
+        {!!odds && odds.basis === 'none' && <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 4 }}>No results between these teams yet, so they start even.</div>}
       </div>
 
       <FormGuide matchId={match.id} />
@@ -162,7 +160,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
         position: 'sticky', bottom: 0, zIndex: 5, margin: '0 -20px', padding: '10px 20px calc(10px + var(--safe-bottom))',
         background: 'linear-gradient(to top, var(--bg) 75%, rgba(8,11,16,0))',
       }}>
-        {pick && (
+        {!!pick && (
           <div aria-live="polite" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 8, fontSize: 13 }}>
             <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {pick === DRAW ? 'A draw' : cup ? `${pick} through` : `${pick} to win`}{!cup && score ? ` · ${scoreWords(score)}` : ''}
@@ -171,7 +169,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
           </div>
         )}
         <div style={{ display: 'flex', gap: 8 }}>
-          {showRun && (
+          {!!showRun && (
             <button type="button" onClick={() => { tap(); run.advance({ skip: true }); }} style={{
               minHeight: 52, padding: '0 16px', borderRadius: 14, border: '1px solid var(--border)', background: 'var(--card)',
               color: 'var(--text-muted)', fontSize: 14, fontWeight: 600, cursor: 'pointer',

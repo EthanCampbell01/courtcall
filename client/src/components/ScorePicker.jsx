@@ -113,7 +113,7 @@ export default function ScorePicker({ format, winner, winnerIsPlayer1, sets, onS
     return (
       <div>
         <Row label={`${winnerShort} wins it`} options={options} value={rows[0]} onPick={v => choose(0, v)} columns={5} />
-        {anyChosen && <ClearLink onClick={clear} />}
+        {!!anyChosen && <ClearLink onClick={clear} />}
       </div>
     );
   }
@@ -146,7 +146,7 @@ export default function ScorePicker({ format, winner, winnerIsPlayer1, sets, onS
           <Row label="Set 3" options={decider === 'tiebreak' ? TIEBREAK : WON} value={rows[2]} onPick={v => choose(2, v)} columns={decider === 'tiebreak' ? 4 : 4} />
         </>
       )}
-      {anyChosen && <ClearLink onClick={clear} />}
+      {!!anyChosen && <ClearLink onClick={clear} />}
     </div>
   );
 }
@@ -160,7 +160,7 @@ function Row({ label, options, value, onPick, lost, columns = 4 }) {
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 6, display: 'flex', gap: 6, alignItems: 'baseline' }}>
-        {label}{lost && <span style={{ color: 'var(--orange)', fontWeight: 500 }}>· dropped</span>}
+        {label}{!!lost && <span style={{ color: 'var(--orange)', fontWeight: 500 }}>· dropped</span>}
       </div>
       <div role="radiogroup" aria-label={label} style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 6 }}>
         {options.map(o => {

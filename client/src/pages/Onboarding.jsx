@@ -158,7 +158,7 @@ export default function Onboarding({ onComplete }) {
             <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--card)' }} className="pulse" />
           </div>
         )}
-        {step === 0 && invite && (() => {
+        {step === 0 && !!invite && (() => {
           const suggested = circuits.filter(c => (invite.circuits || []).includes(c.id));
           const shown = suggested.length ? suggested : circuits;
           const toggle = (id) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
@@ -189,7 +189,7 @@ export default function Onboarding({ onComplete }) {
                   );
                 })}
               </div>
-              {leagueError && <div role="alert" style={{ fontSize: 13, color: 'var(--red)', marginBottom: 12, textAlign: 'center' }}>{leagueError}</div>}
+              {!!leagueError && <div role="alert" style={{ fontSize: 13, color: 'var(--red)', marginBottom: 12, textAlign: 'center' }}>{leagueError}</div>}
               <button type="button" onClick={joinInvited} disabled={!picked.length || busy} style={{
                 width: '100%', padding: 18, borderRadius: 16, border: 'none', cursor: picked.length ? 'pointer' : 'default',
                 background: picked.length ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
@@ -218,13 +218,13 @@ export default function Onboarding({ onComplete }) {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 28 }}>
-              {fetchError && (
+              {!!fetchError && (
                 <div style={{ padding: '14px 16px', borderRadius: 12, background: 'var(--red-glow)', border: '1px solid rgba(255,71,87,0.2)', textAlign: 'center' }}>
                   <div role="alert" style={{ fontSize: 13, color: 'var(--red)', fontWeight: 500 }}>Couldn't load the circuits. Check your connection.</div>
                   <button onClick={loadCircuits} style={{ marginTop: 10, minHeight: 44, padding: '0 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Try again</button>
                 </div>
               )}
-              {joinError && (
+              {!!joinError && (
                 <div style={{ padding: '14px 16px', borderRadius: 12, background: 'var(--red-glow)', border: '1px solid rgba(255,71,87,0.2)', textAlign: 'center' }}>
                   <div style={{ fontSize: 13, color: 'var(--red)', fontWeight: 500 }}>{joinError}</div>
                 </div>
@@ -250,9 +250,7 @@ export default function Onboarding({ onComplete }) {
                         {plural(c.member_count, 'member')} · {plural(c.tournament_count, 'tournament')}
                       </div>
                     </div>
-                    {isJoined && (
-                      <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>✓</div>
-                    )}
+                    {!!isJoined && <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>✓</div>}
                   </button>
                 );
               })}
@@ -299,7 +297,7 @@ export default function Onboarding({ onComplete }) {
               />
             </div>
 
-            {leagueError && (
+            {!!leagueError && (
               <div style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, marginBottom: 14, fontWeight: 500 }}>
                 {leagueError}
               </div>
@@ -354,7 +352,7 @@ export default function Onboarding({ onComplete }) {
             }}>
               {joinedLeague ? 'Make my first picks 🎾' : "Let's Go 🎾"}
             </button>
-            {joinedLeague && (
+            {!!joinedLeague && (
               <button onClick={() => finish()} style={{
                 width: '100%', minHeight: 44, marginTop: 8, border: 'none', background: 'none', color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer',
               }}>

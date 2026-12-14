@@ -61,7 +61,7 @@ export function ResultsRecap() {
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0 10px' }}>
         {recap.streak >= 2 && <Chip>🔥 {recap.streak} in a row</Chip>}
-        {top && <Chip>🏆 {ordinal(top.rank)} in {top.name}</Chip>}
+        {!!top && <Chip>🏆 {ordinal(top.rank)} in {top.name}</Chip>}
       </div>
       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {recap.results.slice(0, 3).map(r => (

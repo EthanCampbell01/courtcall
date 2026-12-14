@@ -43,7 +43,7 @@ export default function ClubhouseKit({ league, onTokenChange }) {
         🖨️ Print a QR poster for the clubhouse
       </a>
 
-      {league.is_owner && (
+      {!!league.is_owner && (
         <div>
           <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>📺 Clubhouse TV</div>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 10px', lineHeight: 1.5 }}>

@@ -71,9 +71,9 @@ export default function ChangePin({ forced = false, showToast }) {
         <input id="pin-again" type="password" inputMode="numeric" autoComplete="new-password" enterKeyHint="go"
           value={again} onChange={e => setAgain(digits(e.target.value))} placeholder="••••" style={input}
           aria-invalid={mismatch} aria-describedby={mismatch ? 'pin-mismatch' : undefined} />
-        {mismatch && <div id="pin-mismatch" style={{ fontSize: 12, color: 'var(--orange)', marginTop: 6 }}>The two PINs don't match yet</div>}
+        {!!mismatch && <div id="pin-mismatch" style={{ fontSize: 12, color: 'var(--orange)', marginTop: 6 }}>The two PINs don't match yet</div>}
       </div>
-      {error && <div role="alert" style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>{error}</div>}
+      {!!error && <div role="alert" style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>{error}</div>}
       <button type="submit" disabled={!canSave} style={{
         width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
         background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',

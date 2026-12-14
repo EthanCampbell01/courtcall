@@ -170,8 +170,7 @@ export default function App() {
                 <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.display_name}</span>
                 <span style={{ fontSize: 18, lineHeight: 1 }}>{user.avatar || '🎾'}</span>
               </button>
-              {showUserMenu && (
-                <>
+              {!!showUserMenu && <>
                   <div onClick={() => setShowUserMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 20 }} />
                   <div className="fade-in-scale" role="menu" style={{
                     position: 'absolute', top: '100%', right: 0, marginTop: 6,
@@ -192,7 +191,7 @@ export default function App() {
                       🔑 Change PIN
                     </button>
                     <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
-                    {user.is_admin && (<>
+                    {!!user.is_admin && (<>
                     <button role="menuitem" onClick={() => { setShowUserMenu(false); navigate('/admin'); }} style={{
                       width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
                       color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
@@ -202,8 +201,7 @@ export default function App() {
                     </button>
                     <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                     </>)}
-                    {push && push !== 'unsupported' && (
-                      <>
+                    {!!push && push !== 'unsupported' && <>
                         <button role="menuitem" onClick={push === 'needs-install' ? undefined : togglePush} disabled={push === 'needs-install'} style={{
                           width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
                           color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
@@ -212,8 +210,7 @@ export default function App() {
                           🔔 Notifications: {push === 'on' ? 'On' : push === 'blocked' ? 'Blocked' : push === 'needs-install' ? 'Add to Home Screen first' : 'Off'}
                         </button>
                         <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
-                      </>
-                    )}
+                      </>}
                     <button role="menuitem" onClick={() => { setShowUserMenu(false); logout(); }} style={{
                       width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
                       color: 'var(--red)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
@@ -222,8 +219,7 @@ export default function App() {
                       Sign Out
                     </button>
                   </div>
-                </>
-              )}
+                </>}
             </div>
           </div>
         </div>
@@ -251,7 +247,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      {showNav && (
+      {!!showNav && (
         <nav style={{
           position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
           width: '100%', maxWidth: 480,
@@ -284,8 +280,8 @@ export default function App() {
         </nav>
       )}
 
-      {showScoring && <ScoringModal onClose={() => setShowScoring(false)} />}
-      {toast && <Toast message={toast} />}
+      {!!showScoring && <ScoringModal onClose={() => setShowScoring(false)} />}
+      {!!toast && <Toast message={toast} />}
     </div>
   );
 }

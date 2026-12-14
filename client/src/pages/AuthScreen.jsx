@@ -80,7 +80,7 @@ export default function AuthScreen() {
           <p style={{ fontSize: 14, color: 'var(--text-dim)', marginTop: 6 }}>Predict. Compete. Win.</p>
         </div>
 
-        {invite && (
+        {!!invite && (
           <div role="status" style={{
             background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.35)', borderRadius: 16,
             padding: '14px 16px', marginBottom: 16, textAlign: 'center',
@@ -154,7 +154,7 @@ export default function AuthScreen() {
             </div>
           </div>
 
-          {error && (
+          {!!error && (
             <div role="alert" style={{ marginTop: 16, padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>
               {error}
             </div>
@@ -179,7 +179,7 @@ export default function AuthScreen() {
             }}>
               Forgot your PIN?
             </button>
-            {showForgot && (
+            {!!showForgot && (
               <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55, margin: '4px 8px 0', textAlign: 'left',
                 background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
                 There's no email to reset it with, so ask whoever runs your CourtCall (your league organiser or club).

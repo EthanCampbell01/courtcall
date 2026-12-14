@@ -94,4 +94,79 @@ function recap(db, userId, since) {
   };
 }
 
-module.exports = { toPick, recap, streakFor };
+/**
+ * A league's last seven days: player of the week (most points), call of the week (the best-paying
+ * right pick) and the biggest climber up the table. Names only; nulls in a quiet week.
+ */
+function leagueWeek(db, league, now = new Date()) {
+  const since = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const scope = league.tournament_id
+    ? `AND p.match_id IN (SELECT m.id FROM matches m JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id WHERE e.tournament_id = @tid)`
+    : '';
+  const params = { lid: league.id, since, tid: league.tournament_id };
+
+  const rows = db.prepare(`
+    SELECT u.id, u.display_name, u.avatar,
+      COALESCE(SUM(p.points_earned), 0) AS now_pts,
+      COALESCE(SUM(CASE WHEN p.scored_at IS NULL OR p.scored_at < @since THEN p.points_earned ELSE 0 END), 0) AS before_pts,
+      COALESCE(SUM(CASE WHEN p.scored_at >= @since THEN p.points_earned ELSE 0 END), 0) AS week_pts
+    FROM league_members lm JOIN users u ON u.id = lm.user_id
+    LEFT JOIN predictions p ON p.user_id = u.id AND p.is_scored = 1 ${scope}
+    WHERE lm.league_id = @lid
+    GROUP BY u.id
+  `).all(params);
+
+  const results = db.prepare(`
+    SELECT COUNT(DISTINCT p.match_id) AS n FROM predictions p JOIN league_members lm ON lm.user_id = p.user_id
+    WHERE lm.league_id = @lid AND p.is_scored = 1 AND p.scored_at >= @since ${scope}
+  `).get(params).n;
+  if (!results) return { results: 0, moves: {}, player: null, call: null, climber: null };
+
+  // Rank with ties shared (two on 40 are both 1st, the next is 3rd).
+  const rankBy = (key) => {
+    const sorted = [...rows].sort((a, b) => b[key] - a[key]);
+    const out = new Map();
+    sorted.forEach((r, i) => out.set(r.id, i > 0 && sorted[i - 1][key] === r[key] ? out.get(sorted[i - 1].id) : i + 1));
+    return out;
+  };
+  const before = rankBy('before_pts'), after = rankBy('now_pts');
+  const byName = (a, b) => a.display_name.localeCompare(b.display_name);
+
+  // Moves count only once there was a table a week ago: in a league's first week everyone would
+  // "drop" from a tie at 0.
+  const hadTable = rows.some(r => r.before_pts > 0);
+  const top = [...rows].filter(r => r.week_pts > 0).sort((a, b) => b.week_pts - a.week_pts || byName(a, b))[0];
+  const level = top ? rows.filter(r => r.week_pts === top.week_pts).length - 1 : 0;
+  const climbers = !hadTable ? [] : rows.map(r => ({ r, up: before.get(r.id) - after.get(r.id) })).filter(x => x.up > 0)
+    .sort((a, b) => b.up - a.up || b.r.week_pts - a.r.week_pts || byName(a.r, b.r));
+  const call = db.prepare(`
+    SELECT u.display_name, u.avatar, p.predicted_winner AS backed, p.points_earned AS points, p.winner_points,
+      m.player1_name, m.player2_name
+    FROM predictions p JOIN league_members lm ON lm.user_id = p.user_id AND lm.league_id = @lid
+    JOIN users u ON u.id = p.user_id JOIN matches m ON m.id = p.match_id
+    WHERE p.is_scored = 1 AND p.points_earned > 0 AND p.scored_at >= @since ${scope}
+    ORDER BY p.points_earned DESC, p.scored_at DESC LIMIT 1
+  `).get(params);
+
+  // Places moved this week, for arrows on the table (members already see each other's ids).
+  // Only once there was a table a week ago (see hadTable).
+  const moves = {};
+  if (hadTable) for (const r of rows) { const up = before.get(r.id) - after.get(r.id); if (up) moves[r.id] = up; }
+
+  return {
+    results,
+    moves,
+    player: top ? { display_name: top.display_name, avatar: top.avatar, points: top.week_pts, level_with: level } : null,
+    call: call ? {
+      display_name: call.display_name, avatar: call.avatar, backed: call.backed, points: call.points,
+      against: call.backed === call.player1_name ? call.player2_name : call.player1_name,
+      underdog: (call.winner_points || 0) >= 15,
+    } : null,
+    climber: climbers[0] ? {
+      display_name: climbers[0].r.display_name, avatar: climbers[0].r.avatar,
+      from: before.get(climbers[0].r.id), to: after.get(climbers[0].r.id),
+    } : null,
+  };
+}
+
+module.exports = { toPick, recap, streakFor, leagueWeek };

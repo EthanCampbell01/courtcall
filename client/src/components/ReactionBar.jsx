@@ -73,8 +73,7 @@ export default function ReactionBar({ predictionId, reactions = [], currentUserI
         {showPicker ? '✕' : '+'}
       </button>
 
-      {showPicker && (
-        <>
+      {!!showPicker && <>
           <div onClick={() => setShowPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
           <div style={{
             position: 'absolute', bottom: '100%', left: 0, marginBottom: 4,
@@ -93,8 +92,7 @@ export default function ReactionBar({ predictionId, reactions = [], currentUserI
               </button>
             ))}
           </div>
-        </>
-      )}
+        </>}
     </div>
   );
 }

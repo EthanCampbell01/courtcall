@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PicksToMake } from '../components/PlayLoop';
+import { maxPoints } from '../utils/points';
 import { useAuth } from '../hooks/useAuth';
 import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
 import { pickCard, resultCard, shareImage, winnerFirst } from '../utils/shareCard';
-import Tag from '../components/Tag';
 
 export default function Predictions() {
   const { user } = useAuth();
@@ -99,7 +99,11 @@ export default function Predictions() {
                 <span style={{ padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700, fontFamily: 'var(--mono)', background: p.points_earned > 0 ? 'var(--accent-glow)' : 'var(--red-glow)', color: p.points_earned > 0 ? 'var(--accent)' : 'var(--red)' }}>
                   {p.points_earned > 0 ? `+${p.points_earned}` : '0'} pts
                 </span>
-              ) : <Tag text="Pending" color="var(--orange)" />}
+              ) : (
+                <span style={{ fontSize: 11, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--orange)', whiteSpace: 'nowrap' }}>
+                  up to +{maxPoints(p)}
+                </span>
+              )}
             </div>
             <div style={{ fontSize: 14, fontWeight: 600 }}>
               <span style={{ color: p.predicted_winner === p.player1_name ? 'var(--accent)' : 'var(--text)' }}>{p.player1_name}</span>
@@ -108,10 +112,9 @@ export default function Predictions() {
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
               Called: <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{p.predicted_winner === 'Draw' ? 'a draw' : p.predicted_winner}</span>
-              {p.predicted_sets && ` in ${p.predicted_sets} sets`}
-              {p.predicted_score && ` · ${called(p)}`}
+              {p.predicted_score ? ` · ${called(p)}` : p.predicted_sets > 1 && p.format !== 'one_set' ? ` in ${p.predicted_sets} sets` : ''}
             </div>
-            {p.is_scored && p.winner_name && (
+            {!!p.is_scored && !!p.winner_name && (
               <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 2 }}>
                 Result: {p.winner_name === 'Draw' ? 'drawn' : `${p.winner_name} won`}{p.actual_score ? ` · ${p.winner_name === 'Draw' ? p.actual_score : winnerFirst(p.actual_score, p.winner_name === p.player1_name)}` : ''}
               </div>

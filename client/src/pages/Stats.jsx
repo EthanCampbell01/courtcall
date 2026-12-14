@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../utils/api';
+import { PicksToMake } from '../components/PlayLoop';
 
 /**
  * Stats page — shows your prediction stats, streaks, h2h with friends,
@@ -59,7 +60,8 @@ export default function Stats() {
         <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
           <div style={{ fontSize: 50, marginBottom: 16 }}>📊</div>
           <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>No scored predictions yet</div>
-          <div style={{ fontSize: 13, color: 'var(--text-dim)' }}>Stats will appear once match results come in</div>
+          <div style={{ fontSize: 13, color: 'var(--text-dim)' }}>Your hit rate, points and best calls show up here once your first results come in.</div>
+          <div style={{ marginTop: 20, textAlign: 'left' }}><PicksToMake /></div>
         </div>
       ) : (
         <>

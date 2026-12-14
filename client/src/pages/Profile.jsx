@@ -23,7 +23,7 @@ export default function Profile() {
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ fontSize: 13 }}>
           <span style={{ color: x.predicted_winner === x.winner_name ? 'var(--accent)' : 'var(--red)', fontWeight: 600 }}>{clean(x.predicted_winner)}</span>
-          {x.predicted_score && <span style={{ color: 'var(--text-dim)' }}> {x.predicted_score}</span>}
+          {!!x.predicted_score && <span style={{ color: 'var(--text-dim)' }}> {x.predicted_score}</span>}
         </div>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: x.points_earned ? 'var(--accent)' : 'var(--text-dim)' }}>+{x.points_earned}</span>
       </div>
@@ -39,12 +39,12 @@ export default function Profile() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
         <span aria-hidden="true" style={{ fontSize: 40 }}>{p.avatar}</span>
         <div>
-          <h2 style={{ fontSize: 20, fontWeight: 700 }}>{p.display_name}{p.is_me && <span style={{ fontSize: 12, color: 'var(--accent)', marginLeft: 6 }}>(you)</span>}</h2>
+          <h2 style={{ fontSize: 20, fontWeight: 700 }}>{p.display_name}{!!p.is_me && <span style={{ fontSize: 12, color: 'var(--accent)', marginLeft: 6 }}>(you)</span>}</h2>
           <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>@{p.username}</div>
         </div>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 22 }}>
-        {[[p.totals.points, 'Points'], [`${pct}%`, 'Winners right'], [p.totals.tournaments, 'Tournaments']].map(([v, l]) => (
+        {[[p.totals.points, 'Points'], [p.totals.picks ? `${pct}%` : '–', 'Winners right'], [p.totals.tournaments, 'Tournaments']].map(([v, l]) => (
           <div key={l} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 8px', textAlign: 'center' }}>
             <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--accent)' }}>{v}</div>
             <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{l}</div>
