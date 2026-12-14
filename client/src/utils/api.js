@@ -52,6 +52,8 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, pin }) }),
   me: () => request('/auth/me'),
   session: () => request('/auth/session'),
+  toPick: () => request('/me/to-pick'),
+  recap: (since) => request(`/me/recap${since ? `?since=${encodeURIComponent(since)}` : ''}`),
   changePin: (current_pin, new_pin) =>
     request('/auth/change-pin', { method: 'POST', body: JSON.stringify({ current_pin, new_pin }) }),
   resetPin: (userId) => request(`/admin/users/${userId}/reset-pin`, { method: 'POST', body: '{}' }),

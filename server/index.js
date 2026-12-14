@@ -86,6 +86,11 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
     if (cols.length && !cols.includes('is_admin')) {
       db.exec("ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0");
     }
+    // When a pick's points last changed (for the "results are in" recap)
+    const predCols = db.prepare("PRAGMA table_info(predictions)").all().map(c => c.name);
+    if (predCols.length && !predCols.includes('scored_at')) {
+      db.exec("ALTER TABLE predictions ADD COLUMN scored_at TEXT");
+    }
     // Set when an admin resets a forgotten PIN: the next sign-in must choose a new one
     if (cols.length && !cols.includes('must_change_pin')) {
       db.exec("ALTER TABLE users ADD COLUMN must_change_pin INTEGER DEFAULT 0");
@@ -595,6 +600,19 @@ app.get('/api/matches/:id/odds', requireUser, (req, res) => {
     JOIN events e ON r.event_id = e.id WHERE m.id = ?`).get(req.params.id);
   if (!match) return res.status(404).json({ error: 'Match not found' });
   res.json(require('./ratings').matchOdds(db, match));
+});
+
+// ─── PLAY LOOP: what to pick next, and what happened since you looked ──
+app.get('/api/me/to-pick', requireUser, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(require('./play').toPick(getDb(), req.user.id));
+});
+
+app.get('/api/me/recap', requireUser, (req, res) => {
+  const since = new Date(String(req.query.since || ''));
+  const from = isNaN(since) ? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) : since;
+  res.set('Cache-Control', 'no-store');
+  res.json(require('./play').recap(getDb(), req.user.id, from.toISOString()));
 });
 
 // ─── FORM GUIDE ───────────────────────────────────────────────────────

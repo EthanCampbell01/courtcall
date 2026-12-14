@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useSheet } from '../hooks/useSheet';
+import { clearSkipped } from '../utils/pickRun';
 import { useAuth } from '../hooks/useAuth';
 import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
@@ -27,6 +28,9 @@ export default function TournamentDetail() {
     return next;
   }, { replace: true });
   const [drawPickerOpen, setDrawPickerOpen] = useState(false);
+  // Open matches you haven't picked: "Pick all 7" walks through them.
+  const [toPick, setToPick] = useState(() => peek('/me/to-pick')?.tournaments?.find(t => t.id === id) || null);
+  useEffect(() => { api.toPick().then(d => setToPick(d.tournaments.find(t => t.id === id) || null)).catch(() => {}); }, [id]);
   // Keep the chosen round's tab in view (it can open on a later round).
   const roundTabs = useRef(null);
   useEffect(() => {
@@ -135,6 +139,14 @@ export default function TournamentDetail() {
               background: progressPct === 100 ? 'var(--accent)' : 'linear-gradient(90deg, var(--orange), var(--accent))',
             }} />
           </div>
+          {toPick?.open > 0 && (
+            <button type="button" onClick={() => { clearSkipped(id); navigate(`/predict/${id}/${toPick.first_match_id}`); }} style={{
+              width: '100%', marginTop: 12, minHeight: 46, borderRadius: 12, border: 'none', cursor: 'pointer',
+              background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
+            }}>
+              🎯 {toPick.open === 1 ? 'Pick the last open match' : `Pick all ${toPick.open} open matches`} →
+            </button>
+          )}
         </div>
       )}
 
