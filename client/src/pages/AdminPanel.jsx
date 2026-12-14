@@ -749,7 +749,7 @@ function HistoryImport({ showToast }) {
     load();
     const t = setInterval(() => { if (job?.status === 'running') load(); }, 5000);
     return () => clearInterval(t);
-  }, [job?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [job?.status]);  
 
   const start = async () => {
     const res = await fetch('/api/admin/import-history', {
