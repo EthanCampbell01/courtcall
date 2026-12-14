@@ -94,6 +94,9 @@ export const api = {
     request('/leagues/join', { method: 'POST', body: JSON.stringify({ invite_code, user_id }) }),
   getUserLeagues: (userId) => request(`/leagues/user/${userId}`),
   getLeague: (id) => request(`/leagues/${id}`),
+  tvOn: (id) => request(`/leagues/${id}/tv`, { method: 'POST', body: '{}' }),
+  tvOff: (id) => request(`/leagues/${id}/tv`, { method: 'DELETE', body: '{}' }),
+  tvBoard: (token) => request(`/tv/${encodeURIComponent(token)}`),
 
   // Admin — auto-injects user_id for auth
   addTournament: (data) => {

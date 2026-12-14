@@ -95,6 +95,12 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
     if (cols.length && !cols.includes('must_change_pin')) {
       db.exec("ALTER TABLE users ADD COLUMN must_change_pin INTEGER DEFAULT 0");
     }
+    // A secret link for the league's clubhouse TV screen (no sign-in needed to view it)
+    const leagueCols = db.prepare("PRAGMA table_info(leagues)").all().map(c => c.name);
+    if (leagueCols.length && !leagueCols.includes('tv_token')) {
+      db.exec("ALTER TABLE leagues ADD COLUMN tv_token TEXT");
+    }
+    if (leagueCols.length) db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_leagues_tv_token ON leagues(tv_token)");
     db.exec("CREATE INDEX IF NOT EXISTS idx_matches_status ON matches(status)");
     db.exec(`CREATE TABLE IF NOT EXISTS discovered_tournaments (
       id TEXT PRIMARY KEY,
@@ -750,7 +756,35 @@ app.get('/api/leagues/:id', requireLeagueMember, (req, res) => {
 
   league.members = members;
   league.is_owner = league.created_by === req.user.id;
+  if (!league.is_owner) delete league.tv_token; // the TV link is the owner's to hand out
   res.json(league);
+});
+
+// ─── CLUBHOUSE TV ─────────────────────────────────────────────────────
+// The owner switches on a secret link; anyone with it sees the league's board, no sign-in.
+function requireLeagueOwner(req, res, next) {
+  if (req.league.created_by !== req.user.id) return res.status(403).json({ error: 'Only the league owner can do that.' });
+  next();
+}
+
+app.post('/api/leagues/:id/tv', requireLeagueMember, requireLeagueOwner, (req, res) => {
+  const tv_token = nanoid(24);
+  getDb().prepare('UPDATE leagues SET tv_token = ? WHERE id = ?').run(tv_token, req.league.id);
+  res.json({ tv_token });
+});
+
+app.delete('/api/leagues/:id/tv', requireLeagueMember, requireLeagueOwner, (req, res) => {
+  getDb().prepare('UPDATE leagues SET tv_token = NULL WHERE id = ?').run(req.league.id);
+  res.json({ success: true });
+});
+
+app.get('/api/tv/:token', (req, res) => {
+  const token = str(req.params.token);
+  const db = getDb();
+  const league = token.length >= 20 ? db.prepare('SELECT * FROM leagues WHERE tv_token = ?').get(token) : null;
+  if (!league) return res.status(404).json({ error: 'This TV link has been switched off. Ask the league owner for a new one.' });
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(require('./tv').board(db, league));
 });
 
 // ─── ADMIN ROUTES ─────────────────────────────────────────────────────
@@ -1379,6 +1413,7 @@ app.get('*', (req, res) => {
     ['name', 'twitter:card', 'summary_large_image'],
   ].map(([attr, key, value]) => `<meta ${attr}="${key}" content="${htmlEscape(value)}" />`).join('\n  ');
   res.setHeader('Cache-Control', 'no-cache');
+  if (req.path.startsWith('/tv/')) res.setHeader('X-Robots-Tag', 'noindex'); // secret TV links stay out of search
   res.type('html').send(html.replace('</head>', `  ${tags}\n</head>`));
 });
 
