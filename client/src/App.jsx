@@ -11,6 +11,7 @@ import CreateLeague from './pages/CreateLeague';
 import JoinLeague from './pages/JoinLeague';
 import ScoringModal from './components/ScoringModal';
 import Toast from './components/Toast';
+import OfflineBanner from './components/OfflineBanner';
 import Skeleton from './components/Skeleton';
 import ScrollManager from './components/ScrollManager';
 import PullToRefresh from './components/PullToRefresh';
@@ -226,6 +227,7 @@ export default function App() {
       </header>
 
       <main style={{ padding: `0 calc(20px + var(--safe-right)) calc(${showNav ? 100 : 28}px + var(--safe-bottom)) calc(20px + var(--safe-left))`, position: 'relative', zIndex: 1 }}>
+        <OfflineBanner />
         <Suspense fallback={<Skeleton rows={3} />}>
         <Routes key={refreshable ? `r${refreshKey}` : 'form'}>
           <Route path="/" element={<Tournaments />} />

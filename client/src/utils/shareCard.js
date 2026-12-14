@@ -85,6 +85,28 @@ export async function resultCard({ tournament, round, winner, loser, score, poin
   return toBlob(el);
 }
 
+/** A whole draw's picks before play: "my calls", for the group chat. */
+export async function slateCard({ tournament, draw, picks }) {
+  const { el, ctx } = await canvas();
+  ctx.fillStyle = C.muted; fit(ctx, `${tournament} · ${draw}`, 500, 34, SANS, W - 180); ctx.fillText(`${tournament} · ${draw}`, 90, 270);
+  ctx.fillStyle = C.accent; ctx.font = `700 84px ${SANS}`; ctx.fillText('My picks', 90, 380);
+  const shown = picks.slice(0, 8);
+  shown.forEach((p, i) => {
+    const y = 450 + i * 92;
+    ctx.fillStyle = i % 2 ? '#0F141A' : C.card; roundRect(ctx, 90, y, W - 180, 80, 18); ctx.fill();
+    const loser = ` ${p.verb || 'to beat'} ${clean(p.loser)}`;
+    ctx.fillStyle = C.text; fit(ctx, clean(p.winner), 700, 36, SANS, 420); ctx.fillText(clean(p.winner), 120, y + 52);
+    const wWidth = ctx.measureText(clean(p.winner)).width;
+    ctx.fillStyle = C.muted; fit(ctx, loser, 500, 30, SANS, W - 300 - wWidth - (p.score ? 150 : 0)); ctx.fillText(loser, 120 + wWidth, y + 52);
+    if (p.score) { ctx.fillStyle = C.accent; ctx.font = `700 30px ${MONO}`; ctx.textAlign = 'right'; ctx.fillText(p.score, W - 120, y + 52); ctx.textAlign = 'left'; }
+  });
+  if (picks.length > shown.length) {
+    ctx.fillStyle = C.dim; ctx.font = `500 30px ${SANS}`; ctx.fillText(`+ ${picks.length - shown.length} more`, 120, 450 + shown.length * 92 + 40);
+  }
+  footer(ctx, 'Think you know better? Make your picks on CourtCall');
+  return toBlob(el);
+}
+
 /** Top of a league table, with the invite code. */
 export async function leagueCard({ name, rows, inviteCode }) {
   const { el, ctx } = await canvas();
