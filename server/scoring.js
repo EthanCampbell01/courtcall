@@ -172,8 +172,13 @@ function scoreMatch(db, matchId) {
   if (!match || match.status !== 'completed' || !match.winner_name) return [];
   const preds = db.prepare('SELECT * FROM predictions WHERE match_id = ?').all(matchId);
   const results = scoreMatchPredictions(preds, match);
-  const update = db.prepare('UPDATE predictions SET points_earned = ?, is_scored = 1 WHERE id = ?');
-  db.transaction(() => { for (const r of results) update.run(r.points, r.predictionId); })();
+  // scored_at marks when a pick's points last changed, so the recap can show
+  // what's new; re-saving the same result leaves it alone.
+  const now = new Date().toISOString();
+  const update = db.prepare(`UPDATE predictions SET points_earned = @points, is_scored = 1,
+    scored_at = CASE WHEN is_scored = 0 OR points_earned IS NOT @points OR scored_at IS NULL THEN @now ELSE scored_at END
+    WHERE id = @id`);
+  db.transaction(() => { for (const r of results) update.run({ points: r.points, id: r.predictionId, now }); })();
   updateTournamentStatus(db, matchId);
   require('./ratings').invalidate(); // new result: ratings need rebuilding
   try { require('./notifications').notifyMatchResult(db, matchId); } catch (e) { console.error('notify failed:', e.message); }

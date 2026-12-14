@@ -1,10 +1,10 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import PropTypes from 'prop-types';
 import { api } from '../utils/api';
 import { useGoBack } from '../utils/nav';
-import { useSheet } from '../hooks/useSheet';
 import BackButton from './BackButton';
 import FormGuide from './FormGuide';
+import { tap } from './ScorePicker';
 
 TeamTiePick.propTypes = {
   match: PropTypes.object.isRequired,
@@ -14,6 +14,7 @@ TeamTiePick.propTypes = {
   initialScore: PropTypes.string,
   isEdit: PropTypes.bool,
   showToast: PropTypes.func.isRequired,
+  run: PropTypes.object,
 };
 
 const DRAW = 'Draw';
@@ -26,17 +27,15 @@ const WINS = [[6, 0], [5, 1], [4, 2]];
  * A BUCS team tie: six rubbers between two university teams. Pick the home
  * team, the away team or a draw, then the rubber score.
  */
-export default function TeamTiePick({ match, tournamentId, odds, initialPick, initialScore, isEdit, showToast }) {
+export default function TeamTiePick({ match, tournamentId, odds, initialPick, initialScore, isEdit, showToast, run }) {
   const goBack = useGoBack();
   const home = match.player1_name, away = match.player2_name;
   const [pick, setPick] = useState(initialPick || null); // home name, away name or 'Draw'
   const [score, setScore] = useState(initialScore || null); // "4-2", home first
-  const [confirm, setConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const closeConfirm = useCallback(() => setConfirm(false), []);
-  useSheet(confirm, closeConfirm);
 
   const choose = (p) => {
+    tap();
     setPick(p);
     if (p === DRAW) setScore('3-3');
     else if (score) {
@@ -56,28 +55,31 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
   const canSave = !!pick && !!score && !saving;
 
   const save = async () => {
+    if (!canSave) return;
     setSaving(true);
     try {
       await api.submitPrediction({ match_id: match.id, predicted_winner: pick, predicted_sets: null, predicted_score: score });
-      showToast(isEdit ? 'Pick updated 🎾' : 'Pick locked in 🎾');
-      setConfirm(false);
-      goBack(`/tournament/${tournamentId}`);
+      if (isEdit || !run) { goBack(`/tournament/${tournamentId}`); showToast(isEdit ? 'Pick updated 🎾' : 'Pick locked in 🎾'); return; }
+      const left = await run.advance();
+      showToast(left > 0 ? `Locked in 🎾 ${left} to go` : run.total > 1 ? 'All picked 🎉 Results land as they come in' : 'Pick locked in 🎾');
     } catch (e) {
-      setConfirm(false);
       showToast(e.message || "Couldn't save your pick");
+      setSaving(false);
     }
-    setSaving(false);
   };
 
-  const pickWord = pick === DRAW ? 'a draw' : pick;
   const scoreWords = (s) => {
     const [h, a] = s.split('-').map(Number);
-    return h === a ? '3–3' : h > a ? `${home} ${h}–${a}` : `${away} ${a}–${h}`;
+    return h === a ? '3–3' : h > a ? `${h}–${a}` : `${a}–${h}`;
   };
+  const showRun = !isEdit && run && run.total > 1;
 
   return (
     <div>
-      <BackButton to={`/tournament/${tournamentId}`} label="Back to draw" />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <BackButton to={`/tournament/${tournamentId}`} label="Back to draw" />
+        {showRun && <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--mono)', marginTop: -6 }}>{run.total} to pick</span>}
+      </div>
       <div style={{ fontSize: 12, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
         Team tie · 6 rubbers
       </div>
@@ -93,7 +95,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
           const on = pick === o.id;
           const underdog = o.points != null && o.points > 10;
           return (
-            <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => choose(o.id)} style={{
+            <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => choose(o.id)} className={on ? 'chip-pop' : undefined} style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'left',
               padding: '12px 16px', minHeight: 58, borderRadius: 14, cursor: 'pointer',
               background: on ? 'var(--accent-glow)' : 'var(--card)',
@@ -125,7 +127,8 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
               const value = pick === home ? `${w}-${l}` : `${l}-${w}`;
               const on = score === value;
               return (
-                <button key={value} type="button" role="radio" aria-checked={on} aria-label={`${pick} ${w}–${l}`} onClick={() => setScore(value)} style={{
+                <button key={value} type="button" role="radio" aria-checked={on} aria-label={`${pick} ${w}–${l}`} onClick={() => { tap(); setScore(value); }}
+                  className={on ? 'chip-pop' : undefined} style={{
                   minHeight: 52, borderRadius: 12, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 20, fontWeight: 700,
                   background: on ? 'var(--accent-glow)' : 'var(--card)', color: on ? 'var(--accent)' : 'var(--text)',
                   border: `2px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
@@ -148,41 +151,33 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
       <FormGuide matchId={match.id} />
 
       <div style={{
-        position: 'sticky', bottom: 0, zIndex: 5, margin: '0 -20px', padding: '12px 20px calc(12px + var(--safe-bottom))',
-        background: 'linear-gradient(to top, var(--bg) 70%, rgba(8,11,16,0))',
+        position: 'sticky', bottom: 0, zIndex: 5, margin: '0 -20px', padding: '10px 20px calc(10px + var(--safe-bottom))',
+        background: 'linear-gradient(to top, var(--bg) 75%, rgba(8,11,16,0))',
       }}>
-        <button type="button" onClick={() => setConfirm(true)} disabled={!canSave} style={{
-          width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
-          background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
-          color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700,
-        }}>
-          {!pick ? 'Pick a result' : !score ? 'Pick the rubber score' : isEdit ? 'Update pick 🎾' : 'Lock It In 🎾'}
-        </button>
-      </div>
-
-      {confirm && (
-        <div onClick={closeConfirm} role="dialog" aria-modal="true" aria-label="Confirm your pick" style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-          display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 1000,
-        }}>
-          <div onClick={e => e.stopPropagation()} className="fade-in" style={{
-            background: 'var(--bg-raised)', borderRadius: '20px 20px 0 0', width: '100%', maxWidth: 480,
-            padding: '22px 24px calc(22px + var(--safe-bottom))', border: '1px solid var(--border)',
-          }}>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Your call</div>
-            <div style={{ fontSize: 20, fontWeight: 700, margin: '4px 0 2px' }}>{pick === DRAW ? 'A draw' : `${pick} to win`}</div>
-            <div style={{ fontSize: 15, fontFamily: 'var(--mono)', color: 'var(--accent)' }}>{score && scoreWords(score)}</div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
-              <button type="button" onClick={closeConfirm} style={{ flex: 1, minHeight: 48, borderRadius: 12, border: '1px solid var(--border)', background: 'transparent', color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer' }}>
-                Change
-              </button>
-              <button type="button" onClick={save} disabled={saving} style={{ flex: 2, minHeight: 48, borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
-                {saving ? 'Saving…' : `Confirm ${pickWord === 'a draw' ? 'draw' : 'pick'}`}
-              </button>
-            </div>
+        {pick && (
+          <div aria-live="polite" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 8, fontSize: 13 }}>
+            <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {pick === DRAW ? 'A draw' : `${pick} to win`}{score ? ` · ${scoreWords(score)}` : ''}
+            </span>
+            <span style={{ fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>up to +{resultPoints + (score ? SCORE_POINTS + BOTH_BONUS : 0)}</span>
           </div>
+        )}
+        <div style={{ display: 'flex', gap: 8 }}>
+          {showRun && (
+            <button type="button" onClick={() => { tap(); run.advance({ skip: true }); }} style={{
+              minHeight: 52, padding: '0 16px', borderRadius: 14, border: '1px solid var(--border)', background: 'var(--card)',
+              color: 'var(--text-muted)', fontSize: 14, fontWeight: 600, cursor: 'pointer',
+            }}>Skip</button>
+          )}
+          <button type="button" onClick={save} disabled={!canSave} style={{
+            flex: 1, minHeight: 52, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
+            background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+            color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700, opacity: saving ? 0.7 : 1,
+          }}>
+            {saving ? 'Saving…' : !pick ? 'Pick a result' : !score ? 'Pick the rubber score' : isEdit ? 'Update pick' : run && run.remaining > 0 ? 'Lock it in · next →' : 'Lock it in 🎾'}
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

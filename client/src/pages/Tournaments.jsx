@@ -4,10 +4,10 @@ import { useAuth } from '../hooks/useAuth';
 import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
 import Tag from '../components/Tag';
-import Countdown from '../components/Countdown';
 import { plural } from '../utils/plural';
 import RefreshButton from '../components/RefreshButton';
 import NotificationsCard from '../components/NotificationsCard';
+import { ResultsRecap, PicksToMake } from '../components/PlayLoop';
 
 export default function Tournaments() {
   const { user } = useAuth();
@@ -42,12 +42,6 @@ export default function Tournaments() {
 
   if (loading) return <Skeleton rows={4} label="Loading tournaments" />;
 
-  const urgentTournament = tournaments.find(t => {
-    if (!t.next_deadline) return false;
-    const diff = new Date(t.next_deadline) - new Date();
-    return diff > 0 && diff < 24 * 60 * 60 * 1000;
-  });
-
   const parseStartDate = (t) => {
     if (t.start_date) { const sd = new Date(t.start_date); if (!isNaN(sd)) return sd.getTime(); }
     const raw = (t.dates || '').split(/[–—-]/)[0].trim();
@@ -64,11 +58,9 @@ export default function Tournaments() {
 
   return (
     <div>
-      {urgentTournament && (
-        <button type="button" onClick={() => navigate(`/tournament/${urgentTournament.id}`)} style={{ cursor: 'pointer', marginBottom: 14, display: 'block', width: '100%', padding: 0, background: 'none', border: 'none', textAlign: 'left', color: 'inherit' }}>
-          <Countdown deadline={urgentTournament.next_deadline} label={`⚠️ ${urgentTournament.name} — lock your picks!`} />
-        </button>
-      )}
+      {/* Come back to: what's been scored, then what's left to pick */}
+      <ResultsRecap />
+      <PicksToMake />
 
       <NotificationsCard />
 
