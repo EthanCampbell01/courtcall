@@ -31,7 +31,7 @@ export default function Onboarding({ onComplete }) {
       .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
   };
-  useEffect(() => { loadCircuits(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadCircuits(); }, []);  
 
   const handleJoinCircuit = async (circuitId) => {
     setJoinError('');
