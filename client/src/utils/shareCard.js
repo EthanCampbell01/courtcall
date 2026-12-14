@@ -74,7 +74,8 @@ export async function resultCard({ tournament, round, winner, loser, score, poin
   ctx.fillStyle = correct ? C.accent : C.red; ctx.font = `700 110px ${SANS}`;
   ctx.fillText(correct ? 'Called it!' : 'Not this time', 140, 500);
   ctx.font = `700 150px ${MONO}`; ctx.fillText(`+${points}`, 140, 690);
-  ctx.fillStyle = C.muted; ctx.font = `500 40px ${SANS}`; ctx.fillText('pts', 140 + ctx.measureText(`+${points}`).width + 20, 690);
+  const numberWidth = ctx.measureText(`+${points}`).width; // measure in the number's font
+  ctx.fillStyle = C.muted; ctx.font = `500 40px ${SANS}`; ctx.fillText('pts', 140 + numberWidth + 20, 690);
   ctx.fillStyle = C.text; fit(ctx, `${clean(winner)} beat ${clean(loser)}`, 600, 46, SANS, W - 280);
   ctx.fillText(`${clean(winner)} beat ${clean(loser)}`, 140, 900);
   if (score) { ctx.fillStyle = C.muted; ctx.font = `700 64px ${MONO}`; ctx.fillText(score, 140, 1000); }

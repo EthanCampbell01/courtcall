@@ -130,32 +130,8 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
       console.error('rounds migration failed:', e.message);
     }
 
-    // Remove fake seed tournaments — FK order: leagues first, then predictions → matches → rounds → events → tournaments
-    try {
-      const fakeTournamentIds = [
-        'ballycastle-2026', 'ciyms-2026', 'cavehill-2026', 'bbc-2026',
-        'bangor-2026', 'portadown-2026', 'windsor-2026', 'enniskillen-2026',
-        'dl-belfast-2026', 'larne-ladies-2026', 'mt-pleasant-2026', 'casey-tiles-2026',
-      ];
-      const p = fakeTournamentIds.map(() => '?').join(',');
-      db.prepare(`DELETE FROM league_members WHERE league_id IN (SELECT id FROM leagues WHERE tournament_id IN (${p}))`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM leagues WHERE tournament_id IN (${p})`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM predictions WHERE match_id IN (
-        SELECT m.id FROM matches m JOIN rounds r ON m.round_id=r.id JOIN events e ON r.event_id=e.id WHERE e.tournament_id IN (${p})
-      )`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM matches WHERE round_id IN (
-        SELECT r.id FROM rounds r JOIN events e ON r.event_id=e.id WHERE e.tournament_id IN (${p})
-      )`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM rounds WHERE event_id IN (SELECT id FROM events WHERE tournament_id IN (${p}))`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM events WHERE tournament_id IN (${p})`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM tournaments WHERE id IN (${p})`).run(...fakeTournamentIds);
-      db.prepare("DELETE FROM league_members WHERE league_id = 'demo-league'").run();
-      db.prepare("DELETE FROM leagues WHERE id = 'demo-league'").run();
-      db.prepare("DELETE FROM predictions WHERE user_id = 'demo-user-01'").run();
-      db.prepare("DELETE FROM circuit_members WHERE user_id = 'demo-user-01'").run();
-      db.prepare("DELETE FROM users WHERE id = 'demo-user-01'").run();
-      console.log('✅ Fake seed data removed');
-    } catch (e) { console.error('Cleanup migration error:', e.message); }
+    // One-off removal of the old demo data (guarded so it never runs twice)
+    require('./migrations').removeLegacySeedData(db);
   } catch (e) { console.error('Migration error:', e.message); }
 })();
 

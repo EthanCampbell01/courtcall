@@ -254,10 +254,9 @@ export default function TournamentDetail() {
                   onClick={() => !isLocked && navigate(`/predict/${id}/${match.id}`)}
                   disabled={isLocked && !isCompleted}
                   style={{
-                    background: 'var(--card)', border: `1px solid ${borderColor}`,
+                    background: isLocked && !isCompleted && !pred ? 'var(--bg-raised)' : 'var(--card)', border: `1px solid ${borderColor}`,
                     borderRadius: 14, padding: 14, cursor: isLocked ? 'default' : 'pointer',
                     width: '100%', textAlign: 'left', color: 'var(--text)',
-                    opacity: isLocked && !isCompleted && !pred ? 0.5 : 1,
                     transition: 'border-color 0.2s', animation: `fadeIn 0.3s ease ${i * 0.04}s both`,
                     position: 'relative', overflow: 'hidden',
                   }}
@@ -349,7 +348,7 @@ PlayerLine.propTypes = {
 function PlayerLine({ name, seed, isWinner, isLoser, isPick }) {
   const color = isWinner ? 'var(--accent)' : isLoser ? 'var(--text-dim)' : isPick ? 'var(--blue)' : 'var(--text)';
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: isLoser ? 0.55 : 1 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: isLoser ? 'var(--text-dim)' : undefined }}>
       {isWinner && <span style={{ fontSize: 10 }}>✅</span>}
       {!isWinner && isPick && <span style={{ fontSize: 10 }}>⭐</span>}
       <span style={{ fontSize: 14, fontWeight: isWinner ? 700 : 500, color }}>

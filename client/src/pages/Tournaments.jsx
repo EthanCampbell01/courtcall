@@ -123,7 +123,7 @@ export default function Tournaments() {
             {(showAllPast ? completed : completed.slice(0, 3)).map((t, i) => (
               <button key={t.id} onClick={() => navigate(`/tournament/${t.id}`)} style={{
                 background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 14,
-                cursor: 'pointer', textAlign: 'left', width: '100%', color: 'var(--text)', opacity: 0.6,
+                cursor: 'pointer', textAlign: 'left', width: '100%', color: 'var(--text-muted)', background: 'var(--bg-raised)',
               }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{t.name}</div>
                 <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{t.club} · {t.dates}</div>
