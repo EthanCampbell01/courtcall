@@ -40,7 +40,7 @@ export default function FormGuide({ matchId, player1, player2 }) {
       {[form.player1, form.player2].map((p, i) => (
         <div key={i}>
           <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}
-            style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: 'none', border: 'none', padding: '4px 0', minHeight: 40, cursor: p.played ? 'pointer' : 'default', color: 'var(--text)' }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: 'none', border: 'none', padding: '4px 0', minHeight: 44, cursor: p.played ? 'pointer' : 'default', color: 'var(--text)' }}>
             <span style={{ flex: 1, textAlign: 'left', fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
             <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>{p.played ? `${p.won}-${p.lost}${p.drawn ? `-${p.drawn}` : ''}` : 'no results'}</span>
             <span style={{ display: 'flex', gap: 3 }} aria-label={`Last results: ${p.recent.map(r => ({ W: 'won', D: 'drew', L: 'lost' })[r.result]).join(', ') || 'none'}`}>

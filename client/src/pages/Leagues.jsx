@@ -21,10 +21,10 @@ export default function Leagues() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <h2 style={{ fontSize: 17, fontWeight: 600 }}>Your Leagues</h2>
         <div style={{ display: 'flex', gap: 6 }}>
-          <button onClick={() => navigate('/leagues/join')} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '0 14px', minHeight: 40, color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+          <button onClick={() => navigate('/leagues/join')} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '0 14px', minHeight: 44, color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
             Join
           </button>
-          <button onClick={() => navigate('/leagues/create')} style={{ background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.2)', borderRadius: 10, padding: '0 14px', minHeight: 40, color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={() => navigate('/leagues/create')} style={{ background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.2)', borderRadius: 10, padding: '0 14px', minHeight: 44, color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             + Create
           </button>
         </div>

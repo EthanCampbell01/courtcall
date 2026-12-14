@@ -76,7 +76,7 @@ export function ResultsRecap() {
         ))}
       </ul>
       <button type="button" onClick={() => { markSeen(); navigate('/predictions'); }} style={{
-        marginTop: 8, minHeight: 40, background: 'none', border: 'none', padding: 0, color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+        marginTop: 8, minHeight: 44, background: 'none', border: 'none', padding: 0, color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
       }}>
         {n > 3 ? `See all ${n} results →` : 'See your picks →'}
       </button>

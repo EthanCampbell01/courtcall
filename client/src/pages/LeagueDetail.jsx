@@ -110,7 +110,7 @@ export default function LeagueDetail() {
   const medals = ['🥇', '🥈', '🥉'];
 
   const tabStyle = (active) => ({
-    padding: '0 12px', minHeight: 40, borderRadius: 10, border: 'none', cursor: 'pointer',
+    padding: '0 12px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
     background: active ? 'var(--accent-glow)' : 'transparent',
     color: active ? 'var(--accent)' : 'var(--text-dim)',
     fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
@@ -141,7 +141,7 @@ export default function LeagueDetail() {
             onClick={() => copy(league.invite_code, 'code')}
             aria-label={copied === 'code' ? 'Invite code copied' : 'Copy invite code'}
             style={{
-              background: 'var(--accent-glow)', border: 'none', borderRadius: 10, padding: '0 14px', minHeight: 40,
+              background: 'var(--accent-glow)', border: 'none', borderRadius: 10, padding: '0 14px', minHeight: 44,
               cursor: 'pointer', color: 'var(--accent)', fontSize: 13, fontWeight: 600,
             }}
           >
@@ -339,7 +339,7 @@ export default function LeagueDetail() {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {(league.members || []).filter(m => m.id !== user.id).map(m => (
                 <button key={m.id} onClick={() => setH2hTarget(m.id)} style={{
-                  padding: '0 14px', minHeight: 40, borderRadius: 10, cursor: 'pointer', border: 'none',
+                  padding: '0 14px', minHeight: 44, borderRadius: 10, cursor: 'pointer', border: 'none',
                   background: h2hTarget === m.id ? 'var(--accent-glow)' : 'var(--card)',
                   color: h2hTarget === m.id ? 'var(--accent)' : 'var(--text-muted)',
                   fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6,

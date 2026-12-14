@@ -213,7 +213,7 @@ function Segmented({ label, options, value, onChange, small }) {
 ClearLink.propTypes = { onClick: PropTypes.func.isRequired };
 function ClearLink({ onClick }) {
   return (
-    <button type="button" onClick={onClick} style={{ background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: 13, cursor: 'pointer', minHeight: 40, padding: 0 }}>
+    <button type="button" onClick={onClick} style={{ background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: 13, cursor: 'pointer', minHeight: 44, padding: 0 }}>
       Clear score
     </button>
   );

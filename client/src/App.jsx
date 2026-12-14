@@ -79,21 +79,22 @@ export default function App() {
   }, []);
 
   // Check if user needs onboarding (no circuits joined)
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) { setCheckingOnboarding(false); setNeedsOnboarding(false); return; }
-    if (!knownOnboarded(user.id) && !peek(`/circuits/user/${user.id}`)) setCheckingOnboarding(true);
-    api.getUserCircuits(user.id)
+    if (!userId) { setCheckingOnboarding(false); setNeedsOnboarding(false); return; }
+    if (!knownOnboarded(userId) && !peek(`/circuits/user/${userId}`)) setCheckingOnboarding(true);
+    api.getUserCircuits(userId)
       .then(circuits => {
         const needs = !circuits || circuits.length === 0;
         try {
           if (needs) window.localStorage.removeItem(ONBOARDED_KEY);
-          else window.localStorage.setItem(ONBOARDED_KEY, user.id);
+          else window.localStorage.setItem(ONBOARDED_KEY, userId);
         } catch { /* private mode */ }
         setNeedsOnboarding(needs);
         setCheckingOnboarding(false);
       })
       .catch(() => setCheckingOnboarding(false));
-  }, [user?.id]);
+  }, [userId]);
 
   if (!user) return checking ? <div aria-busy="true" style={{ minHeight: '100dvh' }} /> : <AuthScreen />;
   if (user.must_change_pin) return <Suspense fallback={null}><ChangePin forced /></Suspense>;

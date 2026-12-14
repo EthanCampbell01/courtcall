@@ -233,7 +233,7 @@ export default function TournamentDetail() {
           <div role="tablist" aria-label="Rounds" ref={roundTabs} style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -20px 12px', padding: '0 20px', scrollPaddingInline: 20 }}>
             {rounds.map((r, i) => (
               <button key={r.id} role="tab" aria-selected={activeRound === i} onClick={() => selectRound(i)} style={{
-                padding: '0 14px', minHeight: 40, borderRadius: 10, flexShrink: 0,
+                padding: '0 14px', minHeight: 44, borderRadius: 10, flexShrink: 0,
                 border: `1px solid ${activeRound === i ? 'var(--accent)' : 'var(--border)'}`,
                 background: activeRound === i ? 'var(--accent-glow)' : 'transparent',
                 color: activeRound === i ? 'var(--accent)' : 'var(--text-muted)',
@@ -259,7 +259,7 @@ export default function TournamentDetail() {
             <div style={{ display: 'flex', gap: 4, marginBottom: 14, background: 'var(--card)', borderRadius: 8, padding: 3, width: 'fit-content' }}>
               {[{ id: 'list', label: '📋 List' }, { id: 'bracket', label: '🏆 Bracket' }].map(v => (
                 <button key={v.id} onClick={() => setViewMode(v.id)} aria-pressed={viewMode === v.id} style={{
-                  padding: '0 14px', minHeight: 40, borderRadius: 6, border: 'none', cursor: 'pointer',
+                  padding: '0 14px', minHeight: 44, borderRadius: 6, border: 'none', cursor: 'pointer',
                   background: viewMode === v.id ? 'var(--accent-glow)' : 'transparent',
                   color: viewMode === v.id ? 'var(--accent)' : 'var(--text-dim)',
                   fontSize: 12, fontWeight: 600,
