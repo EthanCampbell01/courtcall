@@ -7,6 +7,7 @@ import Skeleton from '../components/Skeleton';
 import { plural } from '../utils/plural';
 import ReactionBar from '../components/ReactionBar';
 import { leagueCard, shareImage } from '../utils/shareCard';
+import ClubhouseKit from '../components/ClubhouseKit';
 
 export default function LeagueDetail() {
   const { id } = useParams();
@@ -184,6 +185,8 @@ export default function LeagueDetail() {
           It's just you so far. Send the link to your mates: they'll land straight in this league.
         </div>
       )}
+
+      <ClubhouseKit league={league} onTokenChange={(tv_token) => setLeague(l => ({ ...l, tv_token }))} />
 
       {/* Prize pot */}
       {pot > 0 && (
