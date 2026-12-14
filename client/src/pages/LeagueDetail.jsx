@@ -5,6 +5,7 @@ import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
 import { plural } from '../utils/plural';
 import ReactionBar from '../components/ReactionBar';
+import { leagueCard, shareImage } from '../utils/shareCard';
 
 export default function LeagueDetail() {
   const { id } = useParams();
@@ -202,6 +203,17 @@ export default function LeagueDetail() {
       </div>
 
       {/* Leaderboard */}
+      {tab === 'leaderboard' && (league.members || []).length > 0 && (
+        <button onClick={async () => {
+          const blob = await leagueCard({ name: league.name, rows: league.members, inviteCode: league.invite_code });
+          await shareImage(blob, 'courtcall-league.png', `${league.name} on CourtCall`);
+        }} style={{
+          width: '100%', marginBottom: 10, padding: '10px 0', borderRadius: 10, border: '1px solid var(--border)',
+          background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+        }}>
+          📸 Share the table
+        </button>
+      )}
       {tab === 'leaderboard' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {(league.members || []).map((m, i) => {
