@@ -26,9 +26,29 @@ const REQUEST_DELAY_MS = 2000; // 2 seconds between requests — be polite
 const GDPR_COOKIE = 'st=l=1033&exp=99999&c=1';
 
 // ─── HTTP Helper ──────────────────────────────────────────────────────
-function fetchPage(url, extraHeaders = {}) {
+// The scraper only ever talks to these sites. Checked on every request and
+// every redirect, so a page can't bounce the server to an internal address.
+const ALLOWED_HOSTS = ['tournamentsoftware.com', 'playwaze.com'];
+const MAX_REDIRECTS = 5;
+const MAX_BYTES = 5 * 1024 * 1024;
+const GUID_RE = /^[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}$/i;
+
+function assertAllowedUrl(url) {
+  let u;
+  try { u = new URL(url); } catch { throw new Error(`Fetch not allowed: invalid URL`); }
+  const host = u.hostname.toLowerCase();
+  const ok = (u.protocol === 'https:' || u.protocol === 'http:')
+    && ALLOWED_HOSTS.some(h => host === h || host.endsWith(`.${h}`));
+  if (!ok) throw new Error(`Fetch not allowed: ${host}`);
+  return u;
+}
+
+const isTournamentGuid = (v) => typeof v === 'string' && GUID_RE.test(v);
+
+function fetchPage(url, extraHeaders = {}, redirectsLeft = MAX_REDIRECTS) {
   return new Promise((resolve, reject) => {
-    const parsedUrl = new URL(url);
+    let parsedUrl;
+    try { parsedUrl = assertAllowedUrl(url); } catch (e) { return reject(e); }
     const client = parsedUrl.protocol === 'https:' ? https : http;
 
     const options = {
@@ -46,14 +66,19 @@ function fetchPage(url, extraHeaders = {}) {
 
     const req = client.request(options, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        const redirectUrl = res.headers.location.startsWith('http')
-          ? res.headers.location
-          : `${parsedUrl.protocol}//${parsedUrl.hostname}${res.headers.location}`;
-        return resolve(fetchPage(redirectUrl, extraHeaders));
+        res.resume();
+        if (redirectsLeft <= 0) return reject(new Error(`Too many redirects for ${url}`));
+        const redirectUrl = new URL(res.headers.location, parsedUrl).toString();
+        return resolve(fetchPage(redirectUrl, extraHeaders, redirectsLeft - 1));
       }
 
       let data = '';
-      res.on('data', (chunk) => { data += chunk; });
+      let bytes = 0;
+      res.on('data', (chunk) => {
+        bytes += chunk.length;
+        if (bytes > MAX_BYTES) { req.destroy(); return reject(new Error(`Response too large for ${url}`)); }
+        data += chunk;
+      });
       res.on('end', () => {
         if (res.statusCode !== 200) {
           reject(new Error(`HTTP ${res.statusCode} for ${url}`));
@@ -1152,8 +1177,8 @@ function addScraperRoutes(app, adminAuth) {
   // Manually trigger a scrape for a tournament
   app.post('/api/admin/scrape', auth, async (req, res) => {
     const { tournament_id, ti_guid } = req.body;
-    if (!tournament_id || !ti_guid) {
-      return res.status(400).json({ error: 'tournament_id and ti_guid required' });
+    if (!tournament_id || !isTournamentGuid(ti_guid)) {
+      return res.status(400).json({ error: 'tournament_id and a tournamentsoftware GUID are required' });
     }
 
     try {
@@ -1167,8 +1192,11 @@ function addScraperRoutes(app, adminAuth) {
   // Store a TI URL for a tournament (enables auto-scraping)
   app.post('/api/admin/link-ti', auth, async (req, res) => {
     const { tournament_id, ti_url } = req.body;
-    if (!tournament_id || !ti_url) {
-      return res.status(400).json({ error: 'tournament_id and ti_url required' });
+    const guid = typeof ti_url === 'string' && ti_url.match(/[A-F0-9]{8}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{12}/i);
+    let allowed = false;
+    try { assertAllowedUrl(ti_url); allowed = true; } catch { /* rejected below */ }
+    if (!tournament_id || !allowed || !guid) {
+      return res.status(400).json({ error: 'Paste the tournament link from ti.tournamentsoftware.com' });
     }
 
     const db = getDb();
@@ -1180,7 +1208,7 @@ function addScraperRoutes(app, adminAuth) {
   // GET /api/admin/scrape-debug?ti_guid=GUID
   app.get('/api/admin/scrape-debug', auth, async (req, res) => {
     const { ti_guid } = req.query;
-    if (!ti_guid) return res.status(400).json({ error: 'ti_guid required' });
+    if (!isTournamentGuid(ti_guid)) return res.status(400).json({ error: 'A tournamentsoftware GUID is required' });
 
     try {
       // Fetch the tournament page
@@ -1267,6 +1295,8 @@ function addScraperRoutes(app, adminAuth) {
 
 module.exports = {
   fetchPage,
+  assertAllowedUrl,
+  isTournamentGuid,
   parseTournamentList,
   parseTournamentPage,
   parseDrawPage,

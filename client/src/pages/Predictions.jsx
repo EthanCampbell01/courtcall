@@ -1,18 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
-import { api } from '../utils/api';
+import { api, peek } from '../utils/api';
+import Skeleton from '../components/Skeleton';
 import Tag from '../components/Tag';
 
 export default function Predictions() {
   const { user } = useAuth();
-  const [predictions, setPredictions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [predictions, setPredictions] = useState(() => peek(`/predictions/${user.id}`) || []);
+  const [loading, setLoading] = useState(() => !peek(`/predictions/${user.id}`));
 
   useEffect(() => {
     api.getUserPredictions(user.id).then(setPredictions).catch(console.error).finally(() => setLoading(false));
   }, [user.id]);
 
-  if (loading) return <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading...</div>;
+  if (loading) return <Skeleton rows={4} label="Loading your picks" />;
 
   const totalPoints = predictions.filter(p => p.is_scored).reduce((a, p) => a + (p.points_earned || 0), 0);
   const scored = predictions.filter(p => p.is_scored);

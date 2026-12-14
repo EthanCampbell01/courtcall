@@ -1,8 +1,24 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Service worker: the app shell (HTML, JS, CSS, fonts, icons) is cached on the phone,
+    // so repeat visits open without waiting on the network. API data is never cached here.
+    VitePWA({
+      registerType: 'autoUpdate',
+      manifest: false, // public/manifest.json is used as-is
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        globIgnores: ['**/*latin-ext*'], // fetched on demand only if a name needs it
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//, /^\/status/],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
   server: {
     port: 5173,
     proxy: {

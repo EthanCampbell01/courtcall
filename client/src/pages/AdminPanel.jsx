@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import { api } from '../utils/api';
+import { plural } from '../utils/plural';
 import BackButton from '../components/BackButton';
 
 AdminPanel.propTypes = {
@@ -168,7 +169,7 @@ function AddTournament({ showToast, onAdded }) {
       ))}
       <div style={{ marginBottom: 14 }}>
         <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Surface</label>
-        <select value={surface} onChange={e => setSurface(e.target.value)} style={{ ...inputStyle, appearance: 'auto' }}>
+        <select aria-label="Surface" value={surface} onChange={e => setSurface(e.target.value)} style={{ ...inputStyle, appearance: 'auto' }}>
           {['Hard', 'Grass', 'Artificial Grass', 'Clay'].map(s => <option key={s}>{s}</option>)}
         </select>
       </div>
@@ -246,7 +247,7 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
 
       <div style={{ marginBottom: 14 }}>
         <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Tournament</label>
-        <select value={selectedTournament || ''} onChange={e => { setSelectedTournament(e.target.value); setSelectedRound(''); }} style={selectStyle}>
+        <select aria-label="Tournament" value={selectedTournament || ''} onChange={e => { setSelectedTournament(e.target.value); setSelectedRound(''); }} style={selectStyle}>
           <option value="">Select tournament...</option>
           {tournaments.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
@@ -255,7 +256,7 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
       {allRounds.length > 0 && (
         <div style={{ marginBottom: 14 }}>
           <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Round</label>
-          <select value={selectedRound} onChange={e => setSelectedRound(e.target.value)} style={selectStyle}>
+          <select aria-label="Round" value={selectedRound} onChange={e => setSelectedRound(e.target.value)} style={selectStyle}>
             <option value="">Select round...</option>
             {allRounds.map(r => <option key={r.id} value={r.id}>{r.eventCode} — {r.name}</option>)}
           </select>
@@ -538,7 +539,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
         score: score || null,
         result_type: resultType,
       });
-      showToast(`Result saved! ${result.scored} predictions scored`);
+      showToast(`Result saved! ${plural(result.scored, 'prediction')} scored`);
       setSelectedMatch(''); setWinnerName(''); setScore(''); setResultType('normal');
       onResultSaved?.();
     } catch (err) { showToast('Error: ' + err.message); }
@@ -554,7 +555,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
 
       <div style={{ marginBottom: 14 }}>
         <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Tournament</label>
-        <select value={selectedTournament || ''} onChange={e => { setSelectedTournament(e.target.value); setSelectedMatch(''); }} style={selectStyle}>
+        <select aria-label="Tournament" value={selectedTournament || ''} onChange={e => { setSelectedTournament(e.target.value); setSelectedMatch(''); }} style={selectStyle}>
           <option value="">Select tournament...</option>
           {tournaments.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
@@ -563,7 +564,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
       {allMatches.length > 0 && (
         <div style={{ marginBottom: 14 }}>
           <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Match</label>
-          <select value={selectedMatch} onChange={e => selectMatch(e.target.value)} style={selectStyle}>
+          <select aria-label="Match" value={selectedMatch} onChange={e => selectMatch(e.target.value)} style={selectStyle}>
             <option value="">Select match...</option>
             <optgroup label="Waiting for a result">
               {allMatches.filter(m => m.status !== 'completed').map(m => (
@@ -583,7 +584,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
         <>
           <div style={{ marginBottom: 14 }}>
             <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Winner</label>
-            <select value={winnerName} onChange={e => setWinnerName(e.target.value)} style={selectStyle}>
+            <select aria-label="Winner" value={winnerName} onChange={e => setWinnerName(e.target.value)} style={selectStyle}>
               <option value="">Select winner...</option>
               <option value={currentMatch.player1_name}>{currentMatch.player1_name}</option>
               <option value={currentMatch.player2_name}>{currentMatch.player2_name}</option>
@@ -829,7 +830,7 @@ function ScraperPanel({ tournaments, showToast }) {
 
       <div style={{ marginBottom: 16 }}>
         <label style={labelStyle}>Tournament</label>
-        <select value={selectedTournament} onChange={(e) => setSelectedTournament(e.target.value)} style={selectStyle}>
+        <select aria-label="Tournament" value={selectedTournament} onChange={(e) => setSelectedTournament(e.target.value)} style={selectStyle}>
           <option value="">Select tournament...</option>
           {tournaments.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
@@ -881,7 +882,7 @@ function ScraperPanel({ tournaments, showToast }) {
               <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{t.name}</div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', wordBreak: 'break-all', marginBottom: 6 }}>{t.ti_url}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }}>
-                <span style={{ color: 'var(--accent)', fontFamily: 'var(--mono)' }}>{t.match_count} matches</span>
+                <span style={{ color: 'var(--accent)', fontFamily: 'var(--mono)' }}>{plural(t.match_count, 'match', 'matches')}</span>
                 <span style={{ color: 'var(--blue)', fontFamily: 'var(--mono)' }}>{t.completed_count} completed</span>
                 <button
                   onClick={async () => {
@@ -1082,7 +1083,7 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <div style={{ marginBottom: 10 }}>
             <label style={labelStyle}>Circuit</label>
-            <select value={circuit_id} onChange={e => setCircuitId(e.target.value)} style={{ ...selectStyle, marginTop: 4, fontSize: 12 }}>
+            <select aria-label="Circuit" value={circuit_id} onChange={e => setCircuitId(e.target.value)} style={{ ...selectStyle, marginTop: 4, fontSize: 12 }}>
               <option value="">None / assign later</option>
               {circuits.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -1090,13 +1091,13 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
           <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
             <div style={{ flex: 1 }}>
               <label style={labelStyle}>Surface</label>
-              <select value={surface} onChange={e => setSurface(e.target.value)} style={{ ...selectStyle, marginTop: 4, fontSize: 12 }}>
+              <select aria-label="Surface" value={surface} onChange={e => setSurface(e.target.value)} style={{ ...selectStyle, marginTop: 4, fontSize: 12 }}>
                 {['Hard', 'Grass', 'Artificial Grass', 'Clay'].map(s => <option key={s}>{s}</option>)}
               </select>
             </div>
             <div style={{ flex: 1 }}>
               <label style={labelStyle}>Province</label>
-              <select value={province} onChange={e => setProvince(e.target.value)} style={{ ...selectStyle, marginTop: 4, fontSize: 12 }}>
+              <select aria-label="Province" value={province} onChange={e => setProvince(e.target.value)} style={{ ...selectStyle, marginTop: 4, fontSize: 12 }}>
                 {['Ulster', 'Leinster', 'Munster', 'Connacht'].map(p => <option key={p}>{p}</option>)}
               </select>
             </div>

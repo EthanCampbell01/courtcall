@@ -41,6 +41,7 @@ async function getBrowser() {
 }
 
 async function loadPage(url) {
+  require('./scraper').assertAllowedUrl(url); // only tournamentsoftware / playwaze
   const b = await getBrowser();
   const page = await b.newPage();
   await page.setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36');

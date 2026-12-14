@@ -1,16 +1,26 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { api } from '../utils/api';
+import { api, peek } from '../utils/api';
+import Skeleton from '../components/Skeleton';
 import Tag from '../components/Tag';
 import Countdown from '../components/Countdown';
+import { plural } from '../utils/plural';
 import RefreshButton from '../components/RefreshButton';
 
 export default function Tournaments() {
   const { user } = useAuth();
-  const [tournaments, setTournaments] = useState([]);
-  const [myCircuits, setMyCircuits] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Paint from the last response straight away (if we have one), then refresh.
+  const cachedCircuits = peek(`/circuits/user/${user.id}`);
+  const cachedTournaments = peek('/tournaments');
+  const visibleTo = (circs, all) => {
+    const ids = new Set(circs.map(c => c.id));
+    return all.filter(t => !t.circuit_id || ids.has(t.circuit_id));
+  };
+  const [tournaments, setTournaments] = useState(() =>
+    cachedCircuits && cachedTournaments ? visibleTo(cachedCircuits, cachedTournaments) : []);
+  const [myCircuits, setMyCircuits] = useState(cachedCircuits || []);
+  const [loading, setLoading] = useState(!(cachedCircuits && cachedTournaments));
   const navigate = useNavigate();
 
   const loadData = async () => {
@@ -20,9 +30,7 @@ export default function Tournaments() {
         api.getTournaments(),
       ]);
       setMyCircuits(circs);
-      const myCircuitIds = new Set(circs.map(c => c.id));
-      const filtered = allTournaments.filter(t => !t.circuit_id || myCircuitIds.has(t.circuit_id));
-      setTournaments(filtered);
+      setTournaments(visibleTo(circs, allTournaments));
     } catch (e) { console.error(e); }
   };
 
@@ -30,7 +38,7 @@ export default function Tournaments() {
     loadData().finally(() => setLoading(false));
   }, [user.id]);
 
-  if (loading) return <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading tournaments...</div>;
+  if (loading) return <Skeleton rows={4} label="Loading tournaments" />;
 
   const urgentTournament = tournaments.find(t => {
     if (!t.next_deadline) return false;
@@ -92,8 +100,8 @@ export default function Tournaments() {
                     <Tag text={t.dates} color="var(--accent)" />
                     <Tag text={t.surface} color="var(--blue)" />
                     {t.status === 'active' && <Tag text="LIVE" color="var(--red)" />}
-                    {t.event_count > 0 && <Tag text={`${t.event_count} events`} color="var(--purple)" />}
-                    {t.match_count > 0 && <Tag text={`${t.match_count} matches`} color="var(--orange)" />}
+                    {t.event_count > 0 && <Tag text={plural(t.event_count, 'event')} color="var(--purple)" />}
+                    {t.match_count > 0 && <Tag text={plural(t.match_count, 'match', 'matches')} color="var(--orange)" />}
                   </div>
                 </div>
                 <span style={{ color: 'var(--text-dim)', fontSize: 18 }}>→</span>

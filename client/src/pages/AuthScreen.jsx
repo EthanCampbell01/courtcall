@@ -39,7 +39,7 @@ export default function AuthScreen() {
   };
 
   return (
-    <div style={{ maxWidth: 420, margin: '0 auto', padding: '0 24px', minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+    <main style={{ maxWidth: 420, margin: '0 auto', padding: '0 24px', minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
       {/* Ambient background glow */}
       <div style={{ position: 'fixed', top: '20%', left: '50%', transform: 'translateX(-50%)', width: 500, height: 500, background: 'radial-gradient(circle, var(--accent-glow2), transparent 60%)', pointerEvents: 'none', zIndex: 0 }} />
 
@@ -143,6 +143,6 @@ export default function AuthScreen() {
           No email needed — just a username and PIN
         </p>
       </div>
-    </div>
+    </main>
   );
 }

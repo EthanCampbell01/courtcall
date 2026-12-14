@@ -9,14 +9,22 @@ import Leagues from './pages/Leagues';
 import LeagueDetail from './pages/LeagueDetail';
 import CreateLeague from './pages/CreateLeague';
 import JoinLeague from './pages/JoinLeague';
-import AdminPanel from './pages/AdminPanel';
-import Stats from './pages/Stats';
-import CircuitBrowser from './pages/CircuitBrowser';
-import Onboarding from './pages/Onboarding';
 import ScoringModal from './components/ScoringModal';
 import Toast from './components/Toast';
-import { useState, useCallback, useEffect, useRef } from 'react';
-import { api } from './utils/api';
+import Skeleton from './components/Skeleton';
+import { useState, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
+import { api, peek } from './utils/api';
+
+// Loaded on demand: most players never open these, so they stay out of the first download.
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
+const Stats = lazy(() => import('./pages/Stats'));
+const CircuitBrowser = lazy(() => import('./pages/CircuitBrowser'));
+const Onboarding = lazy(() => import('./pages/Onboarding'));
+
+const ONBOARDED_KEY = 'courtcall_onboarded';
+const knownOnboarded = (userId) => {
+  try { return window.localStorage.getItem(ONBOARDED_KEY) === userId; } catch { return false; }
+};
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -26,7 +34,8 @@ export default function App() {
   const [showScoring, setShowScoring] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
-  const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+  // Someone who has already joined a circuit on this device doesn't wait for the check.
+  const [checkingOnboarding, setCheckingOnboarding] = useState(() => !(user && knownOnboarded(user.id)));
   const toastTimer = useRef(null);
 
   const showToast = useCallback((msg) => {
@@ -38,18 +47,30 @@ export default function App() {
   // Check if user needs onboarding (no circuits joined)
   useEffect(() => {
     if (!user) { setCheckingOnboarding(false); setNeedsOnboarding(false); return; }
-    setCheckingOnboarding(true);
+    if (!knownOnboarded(user.id) && !peek(`/circuits/user/${user.id}`)) setCheckingOnboarding(true);
     api.getUserCircuits(user.id)
       .then(circuits => {
-        setNeedsOnboarding(!circuits || circuits.length === 0);
+        const needs = !circuits || circuits.length === 0;
+        try {
+          if (needs) window.localStorage.removeItem(ONBOARDED_KEY);
+          else window.localStorage.setItem(ONBOARDED_KEY, user.id);
+        } catch { /* private mode */ }
+        setNeedsOnboarding(needs);
         setCheckingOnboarding(false);
       })
       .catch(() => setCheckingOnboarding(false));
   }, [user?.id]);
 
   if (!user) return <AuthScreen />;
-  if (checkingOnboarding) return null;
-  if (needsOnboarding) return <Onboarding onComplete={() => setNeedsOnboarding(false)} />;
+  if (checkingOnboarding) return <div style={{ maxWidth: 480, margin: '0 auto', padding: '84px 20px 0' }}><Skeleton rows={4} /></div>;
+  if (needsOnboarding) return (
+    <Suspense fallback={null}>
+      <Onboarding onComplete={() => {
+        try { window.localStorage.setItem(ONBOARDED_KEY, user.id); } catch { /* private mode */ }
+        setNeedsOnboarding(false);
+      }} />
+    </Suspense>
+  );
 
   const tab = location.pathname.startsWith('/circuits') ? 'circuits'
     : location.pathname.startsWith('/admin') ? 'circuits'
@@ -90,7 +111,7 @@ export default function App() {
               ℹ️
             </button>
             <div style={{ position: 'relative' }}>
-              <button onClick={() => setShowUserMenu(!showUserMenu)} aria-label="Account menu" aria-expanded={showUserMenu} style={{
+              <button onClick={() => setShowUserMenu(!showUserMenu)} aria-label={`${user.display_name}, account menu`} aria-haspopup="menu" aria-expanded={showUserMenu} style={{
                 background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
                 cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px 6px 12px',
                 transition: 'all 0.2s',
@@ -133,6 +154,7 @@ export default function App() {
       </header>
 
       <main style={{ padding: '0 20px 100px', position: 'relative', zIndex: 1 }}>
+        <Suspense fallback={<Skeleton rows={3} />}>
         <Routes>
           <Route path="/" element={<Tournaments />} />
           <Route path="/tournament/:id" element={<TournamentDetail showToast={showToast} />} />
@@ -146,6 +168,7 @@ export default function App() {
           <Route path="/stats" element={<Stats />} />
           <Route path="/circuits" element={<CircuitBrowser />} />
         </Routes>
+        </Suspense>
       </main>
 
       {showNav && (
