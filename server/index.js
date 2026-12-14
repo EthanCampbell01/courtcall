@@ -776,7 +776,31 @@ app.get('/api/leagues/user/:userId', requireSelf(), (req, res) => {
     WHERE lm.user_id = ?
     ORDER BY l.created_at DESC
   `).all(req.user.id);
-  res.json(leagues);
+  // Where you stand in each, for the Leagues list: your place and points, who leads, this week's move.
+  const db = getDb();
+  const { leagueWeek } = require('./play');
+  const leaderOf = db.prepare(`
+    SELECT u.display_name, COALESCE(SUM(p.points_earned), 0) AS total
+    FROM league_members lm JOIN users u ON u.id = lm.user_id
+    LEFT JOIN predictions p ON p.user_id = u.id AND p.is_scored = 1
+      AND (@tid IS NULL OR p.match_id IN (SELECT m.id FROM matches m JOIN rounds r ON m.round_id = r.id
+        JOIN events e ON r.event_id = e.id WHERE e.tournament_id = @tid))
+    WHERE lm.league_id = @lid GROUP BY u.id ORDER BY total DESC, u.display_name LIMIT 1
+  `);
+  const standings = new Map(require('./play').leagueStandings(db, req.user.id).map(s => [s.id, s]));
+  res.json(leagues.map(l => {
+    const s = standings.get(l.id);
+    const leader = leaderOf.get({ tid: l.tournament_id, lid: l.id });
+    return {
+      ...l,
+      tv_token: undefined,
+      my_rank: s ? s.rank : null,
+      my_points: s ? s.points : 0,
+      my_level_with: s ? s.level : 0,
+      leader: leader && leader.total > 0 ? { display_name: leader.display_name, points: leader.total } : null,
+      my_move: leagueWeek(db, l).moves[req.user.id] || 0,
+    };
+  }));
 });
 
 // League detail with leaderboard. Tied totals share a rank.

@@ -4,6 +4,8 @@ import { useAuth } from '../hooks/useAuth';
 import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
 
+const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th'}`;
+
 export default function Leagues() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -55,15 +57,35 @@ export default function Leagues() {
               width: '100%', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 16,
               cursor: 'pointer', textAlign: 'left', color: 'var(--text)', animation: `fadeIn 0.3s ease ${i * 0.04}s both`,
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{lg.name}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                {/* Your place, big: the reason to open a league */}
+                {lg.my_rank != null && lg.member_count > 1 && (
+                  <div style={{ textAlign: 'center', minWidth: 44, flexShrink: 0 }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 22, fontWeight: 800, color: lg.my_rank === 1 && lg.my_points > 0 ? 'var(--gold)' : 'var(--text)', lineHeight: 1 }}>
+                      {ordinal(lg.my_rank)}
+                    </div>
+                    {lg.my_move ? (
+                      <div style={{ fontSize: 11, fontWeight: 700, marginTop: 3, color: lg.my_move > 0 ? 'var(--accent)' : 'var(--red)' }}
+                        aria-label={`${lg.my_move > 0 ? 'up' : 'down'} ${Math.abs(lg.my_move)} this week`}>
+                        {lg.my_move > 0 ? '▲' : '▼'}{Math.abs(lg.my_move)}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4, overflowWrap: 'anywhere' }}>{lg.name}</div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                     {lg.member_count} {lg.member_count === 1 ? 'player' : 'players'}{lg.buy_in > 0 ? ` · £${lg.buy_in} buy-in` : ''}
                     {!!lg.tournament_name && ` · ${lg.tournament_name}`}
                   </div>
+                  {lg.member_count > 1 && (
+                    <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 3 }}>
+                      {lg.my_points} pts
+                      {lg.leader ? (lg.my_rank === 1 ? (lg.my_level_with ? ' · joint lead' : ' · you lead') : ` · ${lg.leader.display_name} leads on ${lg.leader.points}`) : ' · no results yet'}
+                    </div>
+                  )}
                 </div>
-                <span style={{ color: 'var(--text-dim)' }}>→</span>
+                <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>→</span>
               </div>
             </button>
           ))}

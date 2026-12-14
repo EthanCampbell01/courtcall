@@ -65,7 +65,8 @@ function leagueStandings(db, userId) {
     `).all(l.tournament_id, l.tournament_id, l.id);
     const me = members.find(m => m.id === userId);
     const rank = 1 + members.filter(m => m.total > (me ? me.total : 0)).length; // ties share a rank
-    return { id: l.id, name: l.name, rank, members: members.length, points: me ? me.total : 0 };
+    const level = members.filter(m => m.total === (me ? me.total : 0)).length - 1; // others on the same points
+    return { id: l.id, name: l.name, rank, members: members.length, points: me ? me.total : 0, level };
   });
 }
 
@@ -172,4 +173,4 @@ function leagueWeek(db, league, now = new Date()) {
   };
 }
 
-module.exports = { toPick, recap, streakFor, leagueWeek };
+module.exports = { toPick, recap, streakFor, leagueWeek, leagueStandings };
