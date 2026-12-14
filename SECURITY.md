@@ -14,10 +14,14 @@ Use GitHub's private vulnerability reporting on this repository (Security tab �
 - Admin access needs an admin account or the `ADMIN_KEY` header. Sign-in is rate limited to 10 failures
   per username and IP per 15 minutes (in memory: fine for one Railway instance).
 
-## Known dependency advisories (reviewed 13 Dec 2026, review again before launch)
+## Dependency advisories (reviewed 14 Dec 2026)
 
-| Package | Why it's deferred |
+`cd server && npm audit` finds nothing. The December upgrades: Puppeteer 22 → 26 (checked driving system Chrome with every call the auto-scraper makes), React Router 6 → 7, Vite 5 → 8 with the React and PWA plugins, `qs` pinned to 6.17 under Express, and Node 22 in the Docker image.
+
+What `cd client && npm audit` still reports, and why it's left:
+
+| Package | Why it's left |
 | --- | --- |
-| `puppeteer` 22 chain (`basic-ftp`, `extract-zip`, `ws`) | Only reached when Puppeteer downloads a browser or by the optional auto-scraper. Production uses system Chromium with downloads skipped. Fix needs a Puppeteer major upgrade; test the scraper against tournamentsoftware first. |
-| `react-router` 6 | The open-redirect advisory needs navigation to a user-supplied path; CourtCall only navigates to its own routes and IDs. The SSR advisory doesn't apply (no SSR). Fix needs React Router 7. |
-| `serialize-javascript` (via `vite-plugin-pwa`) | Build-time only. |
+| `glob`, `minimatch`, `workbox-build` (via `vite-plugin-pwa`) | Build-time only: used to list files for the service worker while building, never shipped to phones or run by the server. The "fix" npm offers is a downgrade of the PWA plugin. |
+
+Run both audits again before each release.

@@ -38,7 +38,7 @@ let browser = null;
 async function getBrowser() {
   if (!browser || !browser.isConnected()) {
     const launchOpts = {
-      headless: CONFIG.headless ? 'new' : false,
+      headless: !!CONFIG.headless,
       args: [
         '--no-sandbox',
         '--disable-setuid-sandbox',
