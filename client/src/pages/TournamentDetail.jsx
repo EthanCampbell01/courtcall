@@ -265,9 +265,9 @@ export default function TournamentDetail() {
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ flex: 1 }}>
-                      <PlayerLine name={match.player1_name} seed={match.player1_seed} isWinner={p1Won} isLoser={isCompleted && !p1Won} isPick={pred?.predicted_winner === match.player1_name} />
+                      <PlayerLine name={match.player1_name} seed={match.player1_seed} isWinner={p1Won} isLoser={isCompleted && !p1Won} isPick={pred?.predicted_winner === match.player1_name} pays={match.odds?.player1} />
                       <div style={{ fontSize: 10, color: 'var(--text-dim)', margin: '3px 0', letterSpacing: 1 }}>VS</div>
-                      <PlayerLine name={match.player2_name} seed={match.player2_seed} isWinner={p2Won} isLoser={isCompleted && !p2Won} isPick={pred?.predicted_winner === match.player2_name} />
+                      <PlayerLine name={match.player2_name} seed={match.player2_seed} isWinner={p2Won} isLoser={isCompleted && !p2Won} isPick={pred?.predicted_winner === match.player2_name} pays={match.odds?.player2} />
                       {scheduleLabel && (
                         <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
                           <span>🕐</span>{scheduleLabel}
@@ -345,7 +345,7 @@ PlayerLine.propTypes = {
   isPick: PropTypes.bool,
 };
 
-function PlayerLine({ name, seed, isWinner, isLoser, isPick }) {
+function PlayerLine({ name, seed, isWinner, isLoser, isPick, pays }) {
   const color = isWinner ? 'var(--accent)' : isLoser ? 'var(--text-dim)' : isPick ? 'var(--blue)' : 'var(--text)';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: isLoser ? 'var(--text-dim)' : undefined }}>
@@ -354,7 +354,8 @@ function PlayerLine({ name, seed, isWinner, isLoser, isPick }) {
       <span style={{ fontSize: 14, fontWeight: isWinner ? 700 : 500, color }}>
         {name}
       </span>
-      {seed && <span style={{ fontSize: 10, fontWeight: 700, color: isLoser ? 'var(--text-dim)' : 'var(--orange)', fontFamily: 'var(--mono)', opacity: isLoser ? 0.55 : 1 }}>[{seed}]</span>}
+      {seed && <span style={{ fontSize: 10, fontWeight: 700, color: isLoser ? 'var(--text-dim)' : 'var(--orange)', fontFamily: 'var(--mono)' }}>[{seed}]</span>}
+      {pays != null && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: pays > 10 ? 'var(--orange)' : 'var(--text-dim)' }}>+{pays}</span>}
     </div>
   );
 }

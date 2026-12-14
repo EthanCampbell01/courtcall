@@ -245,3 +245,17 @@ test('an admin can set an event format, and a re-scrape with no results keeps it
   assert.equal(ctx.db.prepare('SELECT format FROM events WHERE id = ?').get(ev).format, 'one_set');
   assert.equal((await client(ctx.base).patch(`/api/admin/events/${ev}`, { format: 'best_of_5' }, admin)).status, 400);
 });
+
+test('underdog payouts: shown before picking, fixed at save, paid when right', async () => {
+  const { c, user } = await registerUser(ctx.base, 'underdog');
+  const { matches } = await seedDraw(ctx.base, { deadline: future(), matches: [{ player1_name: 'Top Seed', player1_seed: 1, player2_name: 'Outsider' }] });
+  const odds = await c.get(`/api/matches/${matches[0].id}/odds`);
+  assert.equal(odds.status, 200);
+  assert.ok(odds.body.player2.points > odds.body.player1.points);
+  await c.post('/api/predictions', { match_id: matches[0].id, predicted_winner: 'Outsider', predicted_sets: 2 });
+  const stored = ctx.db.prepare('SELECT winner_points FROM predictions WHERE user_id = ?').get(user.id);
+  assert.equal(stored.winner_points, odds.body.player2.points);
+  await client(ctx.base).post('/api/admin/results', { match_id: matches[0].id, winner_name: 'Outsider', score: '6-4 6-4' }, admin);
+  const p = ctx.db.prepare('SELECT points_earned FROM predictions WHERE user_id = ?').get(user.id);
+  assert.equal(p.points_earned, odds.body.player2.points + 5); // winner (underdog payout) + sets; no separate upset bonus
+});

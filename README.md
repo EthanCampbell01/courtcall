@@ -126,10 +126,16 @@ courtcall/
 
 | Category | Points | Condition |
 |----------|--------|-----------|
-| Correct Winner | 10 | Pick the right player |
-| Correct Sets | 5 | Predict 2 or 3 sets correctly |
-| Correct Score | 15 | Exact scoreline (requires correct winner) |
-| Upset Bonus | 8 | Correctly predict lower seed winning |
-| Perfect Match | 10 | Winner + sets + score all correct |
+| Correct winner | 5–30 | Underdog points: 10 × (0.5 ÷ win chance). Even match 10, a 25% outsider 20, a 75% favourite 7 |
+| Correct sets | 5 | Best-of-three events only: 2 or 3 sets |
+| Correct score | 15 | Exact scoreline (requires correct winner) |
+| Perfect match | 10 | Winner + score (+ sets in best-of-three) all correct |
 
-**Maximum per match: 48 points** (upset + perfect)
+**Maximum per match: 60 points.** Walkovers and retirements pay the winner points only.
+
+### Win chances (`server/ratings.js`)
+
+- **CourtCall rating:** Elo-style, starting at 1500, built from every real result imported. Beating a higher-rated player moves you more; a big win (10-2) counts more than a close one (10-8). Walkovers and byes are ignored. Doubles teams have their own rating.
+- **Seeding** nudges the chance (#1 ≈ +120 rating points, #8 ≈ +15).
+- The two are blended by how much history the players have: no results means seeding only; about 12 results between them means roughly two thirds rating.
+- The payout is shown before picking and **fixed when the pick is saved**. Picks saved before underdog points keep the old rules (10 for the winner, plus 8 for a seeded upset).

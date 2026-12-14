@@ -98,6 +98,8 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
     try { db.exec('ALTER TABLE discovered_tournaments ADD COLUMN location TEXT'); } catch (e) { /* already exists */ }
     // Match format per event: 'best_of_3' (default) or 'one_set' (e.g. single sets to 10)
     try { db.exec("ALTER TABLE events ADD COLUMN format TEXT DEFAULT 'best_of_3'"); } catch (e) { /* already exists */ }
+    // Underdog points: the payout for the correct winner, fixed when the pick is saved
+    try { db.exec('ALTER TABLE predictions ADD COLUMN winner_points INTEGER'); } catch (e) { /* already exists */ }
     try { db.exec('ALTER TABLE discovered_tournaments ADD COLUMN suggested_circuit_id TEXT'); } catch (e) { /* already exists */ }
     try { db.exec('ALTER TABLE discovered_tournaments ADD COLUMN start_date TEXT'); } catch (e) { /* already exists */ }
 
@@ -412,7 +414,14 @@ app.get('/api/tournaments/:id', (req, res) => {
       round.matches = db.prepare('SELECT * FROM matches WHERE round_id = ? ORDER BY match_order, created_at').all(round.id)
         .map(m => {
           const full = { ...m, prediction_deadline: round.prediction_deadline };
-          return { ...m, is_locked: isLocked(full, now), is_predictable: isPredictable(m) };
+          const predictable = isPredictable(m);
+          const locked = isLocked(full, now);
+          const out = { ...m, is_locked: locked, is_predictable: predictable };
+          if (predictable && !locked) {
+            const o = require('./ratings').matchOdds(db, m);
+            out.odds = { player1: o.player1.points, player2: o.player2.points, basis: o.basis };
+          }
+          return out;
         });
     }
   }
@@ -457,17 +466,22 @@ app.post('/api/predictions', requireUser, (req, res) => {
     if (problem) return res.status(400).json({ error: problem });
   }
 
+  // The payout is fixed now, so later results can't change what this pick was promised.
+  const odds = require('./ratings').matchOdds(db, match);
+  const winner_points = predicted_winner === match.player1_name ? odds.player1.points : odds.player2.points;
+
   db.prepare(`
-    INSERT INTO predictions (id, user_id, match_id, predicted_winner, predicted_sets, predicted_score, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    INSERT INTO predictions (id, user_id, match_id, predicted_winner, predicted_sets, predicted_score, winner_points, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
     ON CONFLICT(user_id, match_id) DO UPDATE SET
       predicted_winner = excluded.predicted_winner,
       predicted_sets = excluded.predicted_sets,
       predicted_score = excluded.predicted_score,
+      winner_points = excluded.winner_points,
       updated_at = CURRENT_TIMESTAMP
-  `).run(nanoid(12), req.user.id, match_id, predicted_winner, oneSet ? null : predicted_sets, predicted_score);
+  `).run(nanoid(12), req.user.id, match_id, predicted_winner, oneSet ? null : predicted_sets, predicted_score, winner_points);
 
-  res.json({ success: true });
+  res.json({ success: true, winner_points });
 });
 
 // Your own picks for one tournament.
@@ -525,6 +539,14 @@ app.post('/api/push/subscribe', requireUser, (req, res) => {
 app.post('/api/push/unsubscribe', requireUser, (req, res) => {
   getDb().prepare('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?').run(str(req.body.endpoint), req.user.id);
   res.json({ success: true });
+});
+
+// ─── UNDERDOG ODDS ────────────────────────────────────────────────────
+app.get('/api/matches/:id/odds', requireUser, (req, res) => {
+  const db = getDb();
+  const match = db.prepare('SELECT * FROM matches WHERE id = ?').get(req.params.id);
+  if (!match) return res.status(404).json({ error: 'Match not found' });
+  res.json(require('./ratings').matchOdds(db, match));
 });
 
 // ─── FORM GUIDE ───────────────────────────────────────────────────────
@@ -830,6 +852,7 @@ app.delete('/api/admin/results/:matchId', adminAuth, (req, res) => {
     db.prepare("UPDATE matches SET winner_name = NULL, score = NULL, sets_played = NULL, status = 'upcoming' WHERE id = ?").run(req.params.matchId);
     db.prepare('UPDATE predictions SET points_earned = 0, is_scored = 0 WHERE match_id = ?').run(req.params.matchId);
   })();
+  require('./ratings').invalidate();
   res.json({ success: true });
 });
 
