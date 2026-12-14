@@ -4,7 +4,7 @@
 const W = 1080, H = 1350;
 const C = {
   bg: '#080B10', card: '#131920', border: '#1E2733', text: '#ECF0F6',
-  muted: '#9DABBC', dim: '#7A8AA0', accent: '#00E87B', red: '#FF4757',
+  muted: '#9DABBC', dim: '#7A8AA0', accent: '#00E87B', red: '#FF4757', gold: '#FFC83C',
 };
 const SANS = '"DM Sans Variable", "DM Sans", system-ui, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
@@ -68,11 +68,13 @@ export async function pickCard({ tournament, round, winner, loser, score, verb =
 }
 
 /** A scored pick. */
-export async function resultCard({ tournament, round, winner, loser, score, points, correct, verb = 'beat' }) {
+export async function resultCard({ tournament, round, winner, loser, score, points, correct, upset = false, verb = 'beat' }) {
   const { el, ctx } = await canvas();
   ctx.fillStyle = C.muted; fit(ctx, `${tournament} · ${round}`, 500, 34, SANS, W - 180); ctx.fillText(`${tournament} · ${round}`, 90, 270);
-  ctx.fillStyle = correct ? C.accent : C.red; ctx.font = `700 110px ${SANS}`;
-  ctx.fillText(correct ? 'Called it!' : 'Not this time', 140, 500);
+  const headline = !correct ? 'Not this time' : upset ? 'Called the upset!' : 'Called it!';
+  ctx.fillStyle = !correct ? C.red : upset ? C.gold : C.accent;
+  fit(ctx, headline, 700, 110, SANS, W - 280);
+  ctx.fillText(headline, 140, 500);
   ctx.font = `700 150px ${MONO}`; ctx.fillText(`+${points}`, 140, 690);
   const numberWidth = ctx.measureText(`+${points}`).width; // measure in the number's font
   ctx.fillStyle = C.muted; ctx.font = `500 40px ${SANS}`; ctx.fillText('pts', 140 + numberWidth + 20, 690);

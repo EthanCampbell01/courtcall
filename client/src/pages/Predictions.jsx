@@ -39,7 +39,8 @@ export default function Predictions() {
       } else if (p.is_scored && p.winner_name) {
         const winnerP1 = p.winner_name === p.player1_name;
         blob = await resultCard({ ...base, winner: p.winner_name, loser: winnerP1 ? p.player2_name : p.player1_name,
-          score: winnerFirst(p.actual_score, winnerP1), points: p.points_earned, correct: p.points_earned > 0 && p.predicted_winner === p.winner_name });
+          score: winnerFirst(p.actual_score, winnerP1), points: p.points_earned, correct: p.points_earned > 0 && p.predicted_winner === p.winner_name,
+          upset: p.predicted_winner === p.winner_name && Number(p.winner_points) > 10 });
       } else {
         blob = await pickCard({ ...base, winner: p.predicted_winner, loser: pickedP1 ? p.player2_name : p.player1_name,
           score: winnerFirst(p.predicted_score, pickedP1) });
