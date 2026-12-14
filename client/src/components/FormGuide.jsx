@@ -76,4 +76,4 @@ export default function FormGuide({ matchId, player1, player2 }) {
 
 const surname = (n) => String(n).replace(/\s*\[\d+\]/g, '').split(' / ')[0].trim().split(' ').pop();
 const box = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '12px 14px', marginBottom: 24 };
-const heading = { fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 };
+const heading = { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 };

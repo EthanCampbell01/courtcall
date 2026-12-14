@@ -30,7 +30,7 @@ export default function NudgeCard({ leagueId }) {
     try {
       const r = await api.nudge(leagueId, m.user_id);
       setDone(d => ({ ...d, [m.user_id]: r.sent ? 'sent' : 'off' }));
-      setNote(r.sent ? `Nudged ${m.display_name} 👋` : `${m.display_name} has notifications off. Give them a shout in the group chat.`);
+      setNote(r.sent ? `Nudged ${m.display_name}` : `${m.display_name} has notifications off. Give them a shout in the group chat.`);
     } catch (e) {
       setDone(d => ({ ...d, [m.user_id]: e.status === 429 ? 'sent' : undefined }));
       setNote(e.message);
@@ -39,16 +39,16 @@ export default function NudgeCard({ leagueId }) {
 
   return (
     <section aria-label="Picks still to make" style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '14px 16px', marginBottom: 16 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--orange)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-        ⏰ Picks lock {when(data.lock)}
+      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--orange)' }}>
+        Picks lock {when(data.lock)}
       </div>
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>{data.tournament_name}</div>
 
       {!!me && (
         <button type="button" onClick={() => navigate(`/tournament/${data.tournament_id}`)} style={{
           width: '100%', marginTop: 10, minHeight: 44, borderRadius: 12, border: 'none', cursor: 'pointer',
-          background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
-        }}>You have {plural(me.missing, 'pick')} to make →</button>
+          background: 'var(--accent)', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
+        }}>Make your {plural(me.missing, 'pick')}</button>
       )}
 
       {others.length > 0 && (
@@ -67,7 +67,7 @@ export default function NudgeCard({ leagueId }) {
                   border: `1px solid ${state ? 'var(--border)' : 'var(--orange)'}`, background: 'transparent',
                   color: state ? 'var(--text-muted)' : 'var(--orange)', fontSize: 13, fontWeight: 600,
                 }}>
-                  {state === 'busy' ? '…' : state === 'sent' ? 'Nudged ✓' : state === 'off' ? 'Notifs off' : '👋 Nudge'}
+                  {state === 'busy' ? '…' : state === 'sent' ? 'Nudged ✓' : state === 'off' ? 'Notifications off' : 'Nudge'}
                 </button>
               </li>
             );

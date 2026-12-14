@@ -59,25 +59,15 @@ export default function AuthScreen() {
 
   return (
     <main style={{ maxWidth: 420, margin: '0 auto', padding: 'calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom))', minHeight: '100dvh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-      {/* Ambient background glow */}
-      <div style={{ position: 'fixed', top: '20%', left: '50%', transform: 'translateX(-50%)', width: 500, height: 500, background: 'radial-gradient(circle, var(--accent-glow2), transparent 60%)', pointerEvents: 'none', zIndex: 0 }} />
 
       <div style={{ position: 'relative', zIndex: 1 }}>
         {/* Logo */}
         {/* Smaller when there's an invite to show, so the form still fits on a phone */}
         <div style={{ textAlign: 'center', marginBottom: inviteCode ? 20 : 40 }}>
-          <div style={{
-            width: inviteCode ? 56 : 72, height: inviteCode ? 56 : 72, borderRadius: 20, margin: '0 auto 12px',
-            background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: inviteCode ? 28 : 36,
-            boxShadow: '0 8px 32px var(--accent-glow), 0 2px 8px rgba(0,0,0,0.3)',
-          }}>
-            🎾
-          </div>
-          <h1 className="gradient-text" style={{ fontSize: inviteCode ? 30 : 36, fontWeight: 700, letterSpacing: '-1px' }}>
+          <h1 style={{ color: 'var(--accent)', fontSize: inviteCode ? 30 : 36, fontWeight: 700, letterSpacing: '-1px' }}>
             CourtCall
           </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-dim)', marginTop: 6 }}>Predict. Compete. Win.</p>
+          <p style={{ fontSize: 14, color: 'var(--text-dim)', marginTop: 6 }}>Fantasy picks for club and university tennis</p>
         </div>
 
         {!!invite && (
@@ -107,14 +97,14 @@ export default function AuthScreen() {
                 color: mode === m ? 'var(--text)' : 'var(--text-dim)',
                 fontSize: 14, fontWeight: 600, transition: 'all 0.2s',
               }}>
-                {m === 'login' ? 'Sign In' : 'Create Account'}
+                {m === 'login' ? 'Sign in' : 'Create account'}
               </button>
             ))}
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
-              <label htmlFor="auth-username" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Username</label>
+              <label htmlFor="auth-username" style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, display: 'block', fontWeight: 600 }}>Username</label>
               <input id="auth-username" value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20).toLowerCase())} placeholder="e.g. ciaran_tennis" style={inputStyle} autoCapitalize="off" autoCorrect="off" spellCheck={false} autoComplete="username" enterKeyHint="next" />
               {mode === 'register' && username.length > 0 && username.length < 3 && (
                 <div style={{ fontSize: 11, color: 'var(--orange)', marginTop: 4 }}>Min 3 characters</div>
@@ -123,14 +113,14 @@ export default function AuthScreen() {
 
             {mode === 'register' && (
               <div>
-                <label htmlFor="auth-display-name" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Display Name</label>
+                <label htmlFor="auth-display-name" style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, display: 'block', fontWeight: 600 }}>Display Name</label>
                 <input id="auth-display-name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="e.g. Ciaran" style={inputStyle} autoComplete="nickname" autoCapitalize="words" enterKeyHint="next" maxLength={30} />
               </div>
             )}
 
             {mode === 'register' && (
               <div>
-                <div id="auth-avatar-label" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Choose Your Avatar</div>
+                <div id="auth-avatar-label" style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, display: 'block', fontWeight: 600 }}>Choose Your Avatar</div>
                 <div role="radiogroup" aria-labelledby="auth-avatar-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
                   {AVATARS.map(e => (
                     <button key={e} onClick={() => setAvatar(e)} type="button" role="radio" aria-checked={avatar === e} style={{
@@ -149,7 +139,7 @@ export default function AuthScreen() {
             )}
 
             <div>
-              <label htmlFor="auth-pin" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>PIN (4+ digits)</label>
+              <label htmlFor="auth-pin" style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, display: 'block', fontWeight: 600 }}>PIN (4+ digits)</label>
               <input id="auth-pin" type="password" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="••••" style={{ ...inputStyle, letterSpacing: 8, textAlign: 'center', fontSize: 22, fontFamily: 'var(--mono)' }} maxLength={8} inputMode="numeric" enterKeyHint="go" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
             </div>
           </div>
@@ -162,13 +152,13 @@ export default function AuthScreen() {
 
           <button type="submit" disabled={!canSubmit} style={{
             width: '100%', padding: 16, borderRadius: 14, border: 'none', marginTop: 20, cursor: 'pointer',
-            background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
+            background: 'var(--accent)',
             color: 'var(--bg)', fontSize: 15, fontWeight: 700,
             opacity: canSubmit ? 1 : 0.5,
             boxShadow: '0 4px 20px var(--accent-glow)',
             transition: 'all 0.2s',
           }}>
-            {loading ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign In' : 'Create Account'}
+            {loading ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>
 

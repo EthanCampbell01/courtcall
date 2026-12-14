@@ -72,7 +72,7 @@ async function nudge(db, league, from, targetId, now = new Date()) {
   if (!hasPush) return { status: 200, body: { sent: false } };
   if (!notifications.once(db, nudgeKey(league, targetId, now))) return { status: 429, body: { error: 'Nudged already.' } };
   await notifications.sendToUser(db, targetId, {
-    title: `👋 ${from.display_name} nudged you`,
+    title: `${from.display_name} nudged you`,
     body: `${target.missing} ${target.missing === 1 ? 'pick' : 'picks'} to make before ${lockLabel(target.lock)} · ${league.name}`,
     url: '/',
     tag: `nudge-${league.id}`,

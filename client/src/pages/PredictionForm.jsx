@@ -83,10 +83,10 @@ function PredictionForm({ showToast }) {
   if (loading || existing === undefined) return <Skeleton rows={4} label="Loading match" />;
   if (!match) return <Message tournamentId={tournamentId} title="Match not found" body="The draw may have changed since this link was shared." />;
   if (match.is_predictable === false || match.player1_name === 'TBD' || match.player2_name === 'TBD') {
-    return <Message tournamentId={tournamentId} icon="⏳" title="Match not ready yet" body="Both players need to be confirmed before you can pick." />;
+    return <Message tournamentId={tournamentId} title="Match not ready yet" body="Both players need to be confirmed before you can pick." />;
   }
-  if (match.is_locked) return <Message tournamentId={tournamentId} icon="🔒" title="Picks are locked" body="This match has started or its deadline has passed." />;
-  if (match.status !== 'upcoming') return <Message tournamentId={tournamentId} icon="🔒" title={`Match already ${match.status}`} body="Picks are no longer taken for this match." />;
+  if (match.is_locked) return <Message tournamentId={tournamentId} title="Picks are locked" body="This match has started or its deadline has passed." />;
+  if (match.status !== 'upcoming') return <Message tournamentId={tournamentId} title={`Match already ${match.status}`} body="Picks are no longer taken for this match." />;
 
   // BUCS team ties: a team or a draw, then the rubber score (cup ties: just the team).
   if (match.format === 'team_tie' || match.format === 'team_ko') {
@@ -116,9 +116,9 @@ function PredictionForm({ showToast }) {
     try {
       await api.submitPrediction({ match_id: matchId, predicted_winner: winner, predicted_sets: oneSet ? null : sets, predicted_score: score || null });
       // Editing goes back to where you came from; a new pick moves on to the next open match.
-      if (isEdit) { goBack(`/tournament/${tournamentId}`); showToast('Pick updated 🎾'); return; }
+      if (isEdit) { goBack(`/tournament/${tournamentId}`); showToast('Pick updated'); return; }
       const left = await run.advance();
-      showToast(left > 0 ? `Locked in 🎾 ${left} to go` : run.total > 1 ? 'All picked 🎉 Results land as they come in' : 'Locked in 🎾');
+      showToast(left > 0 ? `Pick saved, ${left} to go` : run.total > 1 ? 'All picked. Results come in as matches finish.' : 'Pick saved');
     } catch (err) {
       showToast(err.message || "Couldn't save your pick");
       setSaving(false);
@@ -143,12 +143,12 @@ function PredictionForm({ showToast }) {
           </span>
         )}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
+      <div style={{ fontSize: 12, color: 'var(--text-dim)', fontWeight: 600 }}>
         {[match.eventName, match.roundName].filter(Boolean).join(' · ')}
       </div>
       <h2 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0 2px' }}>Who wins?</h2>
       <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
-        {whenText ? `🕐 ${whenText} · ` : ''}<span style={{ color: 'var(--accent)' }}>underdogs pay more</span>
+        {whenText ? `${whenText}. ` : ''}<span style={{ color: 'var(--accent)' }}>Underdogs pay more.</span>
       </div>
 
       <div role="radiogroup" aria-label="Winner" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 8 }}>
@@ -226,11 +226,11 @@ function PredictionForm({ showToast }) {
           )}
           <button type="button" onClick={save} disabled={!canSave} style={{
             flex: 1, minHeight: 52, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
-            background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+            background: canSave ? 'var(--accent)' : 'var(--border)',
             color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700,
             boxShadow: canSave ? '0 4px 20px var(--accent-glow)' : 'none', opacity: saving ? 0.7 : 1,
           }}>
-            {saving ? 'Saving…' : !winner ? 'Pick a winner' : isEdit ? 'Update pick' : run.remaining > 0 ? 'Lock it in · next →' : 'Lock it in 🎾'}
+            {saving ? 'Saving…' : !winner ? 'Pick a winner' : isEdit ? 'Update pick' : run.remaining > 0 ? 'Save and next' : 'Save pick'}
           </button>
         </div>
       </div>

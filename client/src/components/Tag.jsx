@@ -11,7 +11,7 @@ export default function Tag({ text, color = 'var(--text-muted)' }) {
       fontSize: 10, fontWeight: 700, padding: '4px 10px', borderRadius: 6,
       background: 'var(--bg-raised)', color,
       border: '1px solid var(--border)',
-      letterSpacing: '0.5px', textTransform: 'uppercase', whiteSpace: 'nowrap',
+      whiteSpace: 'nowrap',
     }}>
       {text}
     </span>

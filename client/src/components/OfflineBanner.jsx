@@ -15,7 +15,7 @@ export default function OfflineBanner() {
       position: 'sticky', top: 0, zIndex: 50, margin: '0 0 10px', padding: '8px 14px', borderRadius: 12,
       background: 'var(--card)', border: '1px solid var(--orange)', color: 'var(--text)', fontSize: 13, textAlign: 'center',
     }}>
-      📶 No signal. You can look around, but picks won&apos;t save until you&apos;re back online.
+      No signal. You can look around, but picks won&apos;t save until you&apos;re back online.
     </div>
   );
 }

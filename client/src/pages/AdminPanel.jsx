@@ -57,11 +57,11 @@ export default function AdminPanel({ showToast }) {
   return (
     <div>
       <BackButton to="/" label="Back" />
-      <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>⚙️ Admin Panel</h2>
+      <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>Admin panel</h2>
 
       {isAdmin === false && (
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 20, textAlign: 'center', marginBottom: 20 }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>🔒</div>
+          
           <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Admin access required</div>
           <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
             Only the first registered account has admin access. Ask your circuit admin to manage tournaments.
@@ -87,7 +87,7 @@ export default function AdminPanel({ showToast }) {
       <div style={{ display: 'flex', gap: 6, marginBottom: 20, overflowX: 'auto' }}>
         {['launch', 'scraper', 'bucs', 'matches', 'tournament', 'results', 'users', 'backups'].map(t => (
           <button key={t} onClick={() => setTab(t)} style={tabStyle(tab === t)}>
-            {t === 'launch' ? '🚀 Launch' : t === 'scraper' ? '🔗 TI Scraper' : t === 'bucs' ? '🎓 BUCS' : t === 'matches' ? 'Add Matches' : t === 'tournament' ? 'Add Tournament' : t === 'results' ? 'Enter Results' : t === 'users' ? '👥 Players' : '💾 Backups'}
+            {t === 'launch' ? 'Launch' : t === 'scraper' ? 'TI scraper' : t === 'bucs' ? 'BUCS' : t === 'matches' ? 'Add Matches' : t === 'tournament' ? 'Add Tournament' : t === 'results' ? 'Enter Results' : t === 'users' ? 'Players' : 'Backups'}
           </button>
         ))}
       </div>
@@ -105,7 +105,8 @@ export default function AdminPanel({ showToast }) {
   );
 }
 
-const LAUNCH_ICON = { ok: '✅', todo: '⛔', warn: '⚠️', info: 'ℹ️' };
+const LAUNCH_ICON = { ok: 'Done', todo: 'Fix', warn: 'Check', info: 'Note' };
+const LAUNCH_COLOR = { ok: 'var(--accent)', todo: 'var(--red)', warn: 'var(--orange)', info: 'var(--text-muted)' };
 
 /** What the live server still needs, worst first (from GET /api/admin/readiness). */
 function LaunchPanel() {
@@ -134,7 +135,7 @@ function LaunchPanel() {
         borderRadius: 14, padding: 14, marginBottom: 14,
       }}>
         <div style={{ fontSize: 16, fontWeight: 700 }}>
-          {todo ? `${todo} thing${todo === 1 ? '' : 's'} to fix before players sign up` : warn ? 'Ready, with a few things worth doing' : 'Ready to launch 🚀'}
+          {todo ? `${todo} thing${todo === 1 ? '' : 's'} to fix before players sign up` : warn ? 'Ready, with a few things worth doing' : 'Ready to launch'}
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>The same list is printed in the server log at every start.</div>
       </div>
@@ -142,11 +143,11 @@ function LaunchPanel() {
         {checks.map(c => (
           <li key={c.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px' }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
-              <span aria-hidden="true">{LAUNCH_ICON[c.state]}</span>
+              <span aria-hidden="true" style={{ fontSize: 12, fontWeight: 700, color: LAUNCH_COLOR[c.state], minWidth: 42 }}>{LAUNCH_ICON[c.state]}</span>
               <span style={{ fontSize: 14, fontWeight: 600 }}>{c.label}<span className="sr-only"> ({c.state === 'todo' ? 'must fix' : c.state === 'warn' ? 'should fix' : c.state === 'ok' ? 'done' : 'note'})</span></span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{c.detail}</div>
-            {!!c.fix && c.state !== 'ok' && <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 4, lineHeight: 1.5 }}>→ {c.fix}</div>}
+            {!!c.fix && c.state !== 'ok' && <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 4, lineHeight: 1.5 }}>{c.fix}</div>}
           </li>
         ))}
       </ul>
@@ -476,7 +477,7 @@ function QuickSetup({ tournamentId, showToast, onCreated }) {
 
   return (
     <div style={{ background: 'var(--bg)', borderRadius: 12, padding: 16, marginTop: 8 }}>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>📋 Quick Setup — Create Event & Round</div>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Quick setup: create an event and round</div>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
         {presets.map(p => (
@@ -647,10 +648,10 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
             <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Result Type</label>
             <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
               {[
-                { id: 'normal', label: '🎾 Normal' },
-                { id: 'walkover', label: '🚫 W/O' },
-                { id: 'retirement', label: '🏥 Ret.' },
-                { id: 'bye', label: '⏭️ Bye' },
+                { id: 'normal', label: 'Normal' },
+                { id: 'walkover', label: 'Walkover' },
+                { id: 'retirement', label: 'Retired' },
+                { id: 'bye', label: 'Bye' },
               ].map(rt => (
                 <button key={rt.id} onClick={() => setResultType(rt.id)} style={{
                   flex: 1, padding: '8px 4px', borderRadius: 8, border: 'none', cursor: 'pointer',
@@ -683,7 +684,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
 
           {(resultType === 'walkover' || resultType === 'bye') && (
             <div style={{ padding: 12, background: 'var(--bg)', borderRadius: 10, marginBottom: 14, fontSize: 12, color: 'var(--text-muted)' }}>
-              {resultType === 'walkover' ? '🚫 Walkover — opponent withdrew before match started. Only winner points awarded.' : '⏭️ Bye — player advances automatically. Only winner points awarded.'}
+              {resultType === 'walkover' ? 'Walkover: the opponent withdrew before match started. Only winner points awarded.' : 'Bye: the player advances automatically. Only winner points awarded.'}
             </div>
           )}
 
@@ -815,7 +816,7 @@ function HistoryImport({ showToast }) {
 
   return (
     <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
-      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>📚 Import past seasons</div>
+      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Import past seasons</div>
       <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
         Pulls finished Ulster senior tournaments from tournamentsoftware so ratings, underdog points and the form guide have history.
         They stay out of the Draws list. Runs once by itself on first deploy; already-imported tournaments are skipped.
@@ -874,7 +875,7 @@ function ScraperPanel({ tournaments, showToast }) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tournament_id: selectedTournament, ti_url: tiUrl.trim(), user_id: storedUserId() }),
       }).then(r => r.json());
-      showToast('Tournament linked to TI! 🔗');
+      showToast('Tournament linked to Tennis Ireland');
       setTiUrl('');
       fetch(`/api/admin/scraper-status?user_id=${storedUserId() || ''}`).then(r => r.json()).then(setStatus).catch(() => {});
     } catch (err) { alert(err.message); }
@@ -895,7 +896,7 @@ function ScraperPanel({ tournaments, showToast }) {
       }).then(r => r.json());
 
       if (result.success) {
-        showToast(`Scraped! ${result.matches} matches imported 🎾`);
+        showToast(`Scraped! ${result.matches} matches imported`);
       } else {
         alert(result.error || 'Scrape failed');
       }
@@ -912,7 +913,7 @@ function ScraperPanel({ tournaments, showToast }) {
         body: JSON.stringify({ user_id: storedUserId() }),
       }).then(r => r.json());
       if (result.success) {
-        showToast(result.newCount > 0 ? `Found ${result.newCount} new tournament(s)! 🔍` : 'No new tournaments found');
+        showToast(result.newCount > 0 ? `Found ${result.newCount} new tournament(s)` : 'No new tournaments found');
         loadDiscovered();
       } else {
         showToast('Discovery failed: ' + (result.error || 'Unknown error'));
@@ -927,7 +928,7 @@ function ScraperPanel({ tournaments, showToast }) {
       body: JSON.stringify({ user_id: storedUserId(), circuit_id, surface, province }),
     }).then(r => r.json());
     if (result.success) {
-      showToast('Tournament added! Scrape will run automatically 🎾');
+      showToast('Tournament added. It will be scraped automatically.');
       setDiscovered(prev => prev.filter(d => d.id !== disc.id));
     } else {
       showToast('Failed: ' + (result.error || 'Unknown error'));
@@ -946,7 +947,7 @@ function ScraperPanel({ tournaments, showToast }) {
     <div>
       <HistoryImport showToast={showToast} />
       <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>🔗 How it works</div>
+        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>How it works</div>
         <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
           1. Find the tournament on ti.tournamentsoftware.com<br />
           2. Copy the URL (contains the tournament GUID)<br />
@@ -978,7 +979,7 @@ function ScraperPanel({ tournaments, showToast }) {
 
       {!selectedTournament && (
         <div style={{ fontSize: 12, color: 'var(--accent)', marginBottom: 8 }}>
-          ⬆ Select a tournament from the dropdown above first
+          Choose a tournament above first
         </div>
       )}
       <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
@@ -988,16 +989,16 @@ function ScraperPanel({ tournaments, showToast }) {
           background: 'var(--blue-glow)', color: 'var(--blue)', fontSize: 13, fontWeight: 600,
           opacity: (!selectedTournament || !tiUrl.trim() || linking) ? 0.4 : 1,
         }}>
-          {linking ? 'Linking...' : '🔗 Link'}
+          {linking ? 'Linking...' : 'Link'}
         </button>
         <button onClick={handleScrape} disabled={!selectedTournament || scraping} style={{
           flex: 2, padding: 12, borderRadius: 12, border: 'none',
           cursor: (!selectedTournament || scraping) ? 'not-allowed' : 'pointer',
-          background: scraping ? 'var(--border)' : 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
+          background: scraping ? 'var(--border)' : 'var(--accent)',
           color: scraping ? 'var(--text-dim)' : 'var(--bg)', fontSize: 13, fontWeight: 700,
           opacity: (!selectedTournament || scraping) ? 0.4 : 1,
         }}>
-          {scraping ? '⏳ Scraping...' : '🎾 Scrape Now'}
+          {scraping ? 'Scraping…' : 'Scrape now'}
         </button>
       </div>
 
@@ -1021,7 +1022,7 @@ function ScraperPanel({ tournaments, showToast }) {
                       body: JSON.stringify({ tournament_id: t.id, ti_guid: guidMatch[1], user_id: storedUserId() }),
                     }).then(r => r.json());
                     if (res.success) {
-                      showToast(`Scraped! ${res.matches} matches imported 🎾`);
+                      showToast(`Scraped! ${res.matches} matches imported`);
                       fetch(`/api/admin/scraper-status?user_id=${storedUserId() || ''}`).then(r => r.json()).then(setStatus).catch(() => {});
                     } else {
                       showToast('Scrape failed: ' + (res.error || 'Unknown error'));
@@ -1048,7 +1049,7 @@ function ScraperPanel({ tournaments, showToast }) {
             background: 'var(--card)', color: discovering ? 'var(--text-dim)' : 'var(--text)',
             fontSize: 12, fontWeight: 600, cursor: discovering ? 'default' : 'pointer',
           }}>
-            {discovering ? '⏳ Searching...' : '🔍 Run Discovery'}
+            {discovering ? 'Searching…' : 'Find new tournaments'}
           </button>
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12, lineHeight: 1.5 }}>
@@ -1076,10 +1077,10 @@ function ScraperPanel({ tournaments, showToast }) {
 }
 
 const CIRCUIT_LABELS = {
-  'ti-ulster':   { label: 'Ulster', emoji: '☘️' },
-  'ti-leinster': { label: 'Leinster', emoji: '☘️' },
-  'ti-munster':  { label: 'Munster', emoji: '☘️' },
-  'bucs-tennis': { label: 'BUCS', emoji: '🎓' },
+  'ti-ulster':   { label: 'Ulster', },
+  'ti-leinster': { label: 'Leinster', },
+  'ti-munster':  { label: 'Munster', },
+  'bucs-tennis': { label: 'BUCS', },
 };
 
 const discoveredShape = PropTypes.shape({
@@ -1144,7 +1145,7 @@ function DiscoveryGroups({ discovered, search, circuits, onApprove, onDismiss })
         return (
           <div key={key} style={{ marginBottom: 20 }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-              {meta ? `${meta.emoji} ${meta.label}` : '⚪ Unassigned'} <span style={{ fontWeight: 400 }}>({items.length})</span>
+              {meta ? meta.label : 'Unassigned'} <span style={{ fontWeight: 400 }}>({items.length})</span>
             </div>
             {items.map(disc => (
               <DiscoveryItem key={disc.id} disc={disc} circuits={circuits} onApprove={onApprove} onDismiss={onDismiss} />
@@ -1188,15 +1189,15 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{disc.name}</div>
-          {!!disc.location && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 2 }}>📍 {disc.location}</div>}
-          {!!disc.start_date && <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>📅 {disc.start_date}</div>}
+          {!!disc.location && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 2 }}>{disc.location}</div>}
+          {!!disc.start_date && <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{disc.start_date}</div>}
         </div>
         <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           <button onClick={() => setExpanded(e => !e)} style={{
             padding: '5px 10px', borderRadius: 8, border: '1px solid var(--accent)',
             background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 11, fontWeight: 600, cursor: 'pointer',
           }}>
-            {expanded ? 'Cancel' : '✓ Approve'}
+            {expanded ? 'Cancel' : 'Approve'}
           </button>
           <button onClick={() => onDismiss(disc)} style={{
             padding: '5px 10px', borderRadius: 8, border: '1px solid var(--border)',
@@ -1232,7 +1233,7 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
           </div>
           <button onClick={doApprove} disabled={saving} style={{
             width: '100%', padding: '10px', borderRadius: 10, border: 'none', cursor: saving ? 'default' : 'pointer',
-            background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
+            background: 'var(--accent)',
             color: 'var(--bg)', fontWeight: 700, fontSize: 13, opacity: saving ? 0.6 : 1,
           }}>
             {saving ? 'Adding...' : 'Add to CourtCall'}
@@ -1299,7 +1300,7 @@ function UsersPanel({ showToast }) {
             Send it to them privately. They sign in with it once and then choose their own PIN. It isn't shown again.
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-            <button onClick={() => { navigator.clipboard?.writeText(issued.temp_pin).then(() => showToast('PIN copied')).catch(() => {}); }} style={smallBtn}>📋 Copy</button>
+            <button onClick={() => { navigator.clipboard?.writeText(issued.temp_pin).then(() => showToast('PIN copied')).catch(() => {}); }} style={smallBtn}>Copy</button>
             <button onClick={() => setIssued(null)} style={{ ...smallBtn, background: 'transparent', color: 'var(--text-muted)' }}>Done</button>
           </div>
         </div>
@@ -1377,7 +1378,7 @@ function BucsPanel({ showToast }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>🎓 BUCS university tennis</div>
+        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>BUCS university tennis</div>
         <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
           Team leagues from BUCS Play, one tournament per region. Updated every 6 hours while the season runs.<br />
           Season: <a href={data.url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>{data.community.slug}</a><br />
@@ -1449,7 +1450,7 @@ function BackupsPanel({ showToast }) {
           </div>
         )}
         <button onClick={makeNow} disabled={busy} style={{ ...smallBtn, marginTop: 12, minHeight: 44, padding: '0 16px', opacity: busy ? 0.6 : 1 }}>
-          {busy ? 'Backing up…' : '💾 Back up now'}
+          {busy ? 'Backing up…' : 'Back up now'}
         </button>
       </div>
       {data.backups.map(b => (
@@ -1458,7 +1459,7 @@ function BackupsPanel({ showToast }) {
             <div style={{ fontSize: 13, fontWeight: 600 }}>{when(b.created_at)} <span style={{ color: 'var(--text-dim)', fontWeight: 400 }}>· {b.name.match(/-([a-z]+)\.db/)?.[1]}</span></div>
             <div style={{ fontSize: 11, color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{Math.round(b.bytes / 1024)} KB</div>
           </div>
-          <a href={`/api/admin/backups/${b.name}`} download style={{ ...smallBtn, display: 'inline-flex', alignItems: 'center', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>⬇ Download</a>
+          <a href={`/api/admin/backups/${b.name}`} download style={{ ...smallBtn, display: 'inline-flex', alignItems: 'center', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>Download</a>
         </div>
       ))}
       {data.backups.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-dim)', textAlign: 'center', padding: 20 }}>No backups yet.</div>}

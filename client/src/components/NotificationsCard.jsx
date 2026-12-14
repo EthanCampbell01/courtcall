@@ -18,7 +18,7 @@ export default function NotificationsCard() {
 
   return (
     <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16, display: 'flex', gap: 12, alignItems: 'center' }}>
-      <span aria-hidden="true" style={{ fontSize: 22 }}>🔔</span>
+      
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 13, fontWeight: 600 }}>Know when your picks win</div>
         <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 2 }}>

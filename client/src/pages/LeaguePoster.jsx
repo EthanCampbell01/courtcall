@@ -35,12 +35,12 @@ export default function LeaguePoster() {
     <main className="poster-screen">
       <div className="poster-toolbar">
         <a href={`/leagues/${league.id}`} className="poster-back">← Back to the league</a>
-        <button type="button" className="poster-print" onClick={() => window.print()}>🖨️ Print or save as PDF</button>
+        <button type="button" className="poster-print" onClick={() => window.print()}>Print or save as PDF</button>
       </div>
       <p className="poster-hint">A4, portrait. Pin it by the court sheets or the bar.</p>
 
       <article className="poster" aria-label={`Poster for ${league.name}`}>
-        <div className="poster-brand">🎾 <span>Court</span>Call</div>
+        <div className="poster-brand"><span>Court</span>Call</div>
         <h1 className="poster-headline">Think you can<br />call it?</h1>
         <p className="poster-sub">
           Join <strong>{league.name}</strong> and pick the winners at {where}.

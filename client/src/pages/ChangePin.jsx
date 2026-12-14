@@ -48,7 +48,7 @@ export default function ChangePin({ forced = false, showToast }) {
     width: '100%', padding: '14px 16px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg)',
     color: 'var(--text)', fontSize: 22, letterSpacing: 8, textAlign: 'center', fontFamily: 'var(--mono)', marginTop: 6,
   };
-  const label = { fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, display: 'block' };
+  const label = { fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, display: 'block' };
 
   const form = (
     <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -76,7 +76,7 @@ export default function ChangePin({ forced = false, showToast }) {
       {!!error && <div role="alert" style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>{error}</div>}
       <button type="submit" disabled={!canSave} style={{
         width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
-        background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+        background: canSave ? 'var(--accent)' : 'var(--border)',
         color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700,
       }}>
         {saving ? 'Saving…' : forced ? 'Save my new PIN' : 'Change PIN'}
@@ -99,7 +99,7 @@ export default function ChangePin({ forced = false, showToast }) {
 
   return (
     <main style={{ maxWidth: 420, margin: '0 auto', padding: 'calc(32px + var(--safe-top)) 24px calc(24px + var(--safe-bottom))', minHeight: '100dvh' }}>
-      <div aria-hidden="true" style={{ fontSize: 44, textAlign: 'center', marginBottom: 12 }}>🔑</div>
+      
       <h1 style={{ fontSize: 24, fontWeight: 700, textAlign: 'center', marginBottom: 6 }}>Choose your new PIN</h1>
       <p style={{ fontSize: 14, color: 'var(--text-muted)', textAlign: 'center', margin: '0 0 24px', lineHeight: 1.5 }}>
         Hi {user.display_name}. You signed in with a one-time PIN, so pick one only you know.

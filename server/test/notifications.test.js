@@ -41,7 +41,7 @@ test('when a picked match is resulted, the picker gets a notification with their
   const mine = sent.filter(s => s.endpoint.endsWith('test-2'));
   assert.equal(mine.length, 1);
   assert.match(mine[0].title, /Vic won/);
-  assert.match(mine[0].body, /\+40 pts/);
+  assert.match(mine[0].body, /You called it: 40 points/);
 });
 
 test('players with open picks get one reminder before a round locks', async () => {

@@ -61,9 +61,9 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
     setSaving(true);
     try {
       await api.submitPrediction({ match_id: match.id, predicted_winner: pick, predicted_sets: null, predicted_score: cup ? null : score });
-      if (isEdit || !run) { goBack(`/tournament/${tournamentId}`); showToast(isEdit ? 'Pick updated 🎾' : 'Pick locked in 🎾'); return; }
+      if (isEdit || !run) { goBack(`/tournament/${tournamentId}`); showToast(isEdit ? 'Pick updated' : 'Pick saved'); return; }
       const left = await run.advance();
-      showToast(left > 0 ? `Locked in 🎾 ${left} to go` : run.total > 1 ? 'All picked 🎉 Results land as they come in' : 'Pick locked in 🎾');
+      showToast(left > 0 ? `Pick saved, ${left} to go` : run.total > 1 ? 'All picked. Results come in as matches finish.' : 'Pick saved');
     } catch (e) {
       showToast(e.message || "Couldn't save your pick");
       setSaving(false);
@@ -82,14 +82,14 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
         <BackButton to={`/tournament/${tournamentId}`} label="Back to draw" />
         {!!showRun && <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--mono)', marginTop: -6 }}>{run.total} to pick</span>}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
+      <div style={{ fontSize: 12, color: 'var(--text-dim)', fontWeight: 600 }}>
         {cup ? 'Cup tie · knockout' : 'Team tie · 6 rubbers'}
       </div>
       <h2 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0 18px', lineHeight: 1.25 }}>
         {home} <span style={{ color: 'var(--text-dim)', fontWeight: 500 }}>v</span> {away}
       </h2>
 
-      <div id="tie-result-label" style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, marginBottom: 8 }}>
+      <div id="tie-result-label" style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 8 }}>
         {cup ? 'Who goes through?' : 'Result'}
       </div>
       <div role="radiogroup" aria-labelledby="tie-result-label" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 22 }}>
@@ -120,7 +120,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
       </div>
 
       {!cup && !!pick && pick !== DRAW && <>
-          <div id="tie-score-label" style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, marginBottom: 8 }}>
+          <div id="tie-score-label" style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 8 }}>
             Rubbers to {pick}
           </div>
           <div role="radiogroup" aria-labelledby="tie-score-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 22 }}>
@@ -177,10 +177,10 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
           )}
           <button type="button" onClick={save} disabled={!canSave} style={{
             flex: 1, minHeight: 52, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
-            background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+            background: canSave ? 'var(--accent)' : 'var(--border)',
             color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700, opacity: saving ? 0.7 : 1,
           }}>
-            {saving ? 'Saving…' : !pick ? (cup ? 'Pick a team' : 'Pick a result') : !cup && !score ? 'Pick the rubber score' : isEdit ? 'Update pick' : run && run.remaining > 0 ? 'Lock it in · next →' : 'Lock it in 🎾'}
+            {saving ? 'Saving…' : !pick ? (cup ? 'Pick a team' : 'Pick a result') : !cup && !score ? 'Pick the rubber score' : isEdit ? 'Update pick' : run && run.remaining > 0 ? 'Save and next' : 'Save pick'}
           </button>
         </div>
       </div>

@@ -4,13 +4,13 @@ const { scorePrediction } = require('./scoring');
 
 // Form, best run, how often they back the outsider, and badges, from their finished picks.
 const BADGES = [
-  { id: 'first_win', icon: '🎾', label: 'First right call' },
-  { id: 'long_shot', icon: '🐶', label: 'Called a long shot' },
-  { id: 'upset5', icon: '💥', label: 'Five upsets called' },
-  { id: 'exact', icon: '🔢', label: 'Exact score' },
-  { id: 'perfect', icon: '⭐', label: 'Perfect match' },
-  { id: 'streak5', icon: '🔥', label: 'Five in a row' },
-  { id: 'streak10', icon: '☄️', label: 'Ten in a row' },
+  { id: 'first_win', label: 'First right call' },
+  { id: 'long_shot', label: 'Called a long shot' },
+  { id: 'upset5', label: 'Five upsets called' },
+  { id: 'exact', label: 'Exact score' },
+  { id: 'perfect', label: 'Perfect match' },
+  { id: 'streak5', label: 'Five in a row' },
+  { id: 'streak10', label: 'Ten in a row' },
 ];
 function playerStory(db, userId, until = null) {
   const picks = db.prepare(`

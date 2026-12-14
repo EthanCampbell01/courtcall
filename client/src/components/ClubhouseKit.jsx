@@ -20,7 +20,7 @@ export default function ClubhouseKit({ league, onTokenChange }) {
     try { await fn(); setNote(msg); } catch (e) { setNote(e.message || 'That didn’t work. Try again.'); }
     finally { setBusy(false); setTimeout(() => setNote(null), 2500); }
   };
-  const turnOn = () => run(async () => onTokenChange((await api.tvOn(league.id)).tv_token), 'TV board on 📺');
+  const turnOn = () => run(async () => onTokenChange((await api.tvOn(league.id)).tv_token), 'TV board on');
   const newLink = () => {
     if (confirming !== 'new') return setConfirming('new');
     setConfirming(null);
@@ -35,17 +35,17 @@ export default function ClubhouseKit({ league, onTokenChange }) {
 
   return (
     <section aria-labelledby="kit-h" style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16 }}>
-      <h3 id="kit-h" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: '0 0 10px', fontWeight: 600 }}>
+      <h3 id="kit-h" style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 10px', fontWeight: 600 }}>
         Get the whole club in
       </h3>
       {/* A full page load: the poster is a page of its own, outside the app's header and tab bar */}
       <a href={`/leagues/${league.id}/poster`} style={{ ...btn, width: '100%', marginBottom: league.is_owner ? 12 : 0 }}>
-        🖨️ Print a QR poster for the clubhouse
+        Print a QR poster for the clubhouse
       </a>
 
       {!!league.is_owner && (
         <div>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>📺 Clubhouse TV</div>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Clubhouse TV</div>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 10px', lineHeight: 1.5 }}>
             {tvUrl
               ? 'Open this link on the clubhouse TV (or a laptop plugged into it). It updates by itself every 30 seconds.'
@@ -55,7 +55,7 @@ export default function ClubhouseKit({ league, onTokenChange }) {
             <>
               <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 <a href={tvUrl} target="_blank" rel="noopener" style={{ ...btn, background: 'var(--accent-glow)', border: 'none', color: 'var(--accent)' }}>Open TV board</a>
-                <button type="button" onClick={copyLink} disabled={busy} style={btn}>🔗 Copy link</button>
+                <button type="button" onClick={copyLink} disabled={busy} style={btn}>Copy link</button>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" onClick={newLink} disabled={busy} style={btn}>{confirming === 'new' ? 'Tap again: old link stops' : 'New link'}</button>
