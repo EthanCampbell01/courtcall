@@ -57,7 +57,7 @@ let counter = 0;
 async function registerUser(base, name) {
   const c = client(base);
   const username = `${name}_${++counter}`;
-  const res = await c.post('/api/auth/register', { username, display_name: name, pin: '1234' });
+  const res = await c.post('/api/auth/register', { username, display_name: name, pin: '8352' });
   if (res.status !== 200) throw new Error(`register failed: ${res.status} ${res.text}`);
   return { c, user: res.body };
 }

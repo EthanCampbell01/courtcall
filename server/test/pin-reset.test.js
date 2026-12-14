@@ -39,10 +39,10 @@ test('admin reset gives a one-time PIN, signs the player out everywhere and forc
 test('players can change their own PIN, which signs out their other devices', async () => {
   const { c: phone, user } = await registerUser(ctx.base, 'tidy');
   const laptop = client(ctx.base);
-  await laptop.post('/api/auth/login', { username: user.username, pin: '1234' });
+  await laptop.post('/api/auth/login', { username: user.username, pin: '8352' });
   assert.equal((await phone.post('/api/auth/change-pin', { current_pin: '0000', new_pin: '5678' })).status, 401);
-  assert.equal((await phone.post('/api/auth/change-pin', { current_pin: '1234', new_pin: '12' })).status, 400);
-  assert.equal((await phone.post('/api/auth/change-pin', { current_pin: '1234', new_pin: '5678' })).status, 200);
+  assert.equal((await phone.post('/api/auth/change-pin', { current_pin: '8352', new_pin: '12' })).status, 400);
+  assert.equal((await phone.post('/api/auth/change-pin', { current_pin: '8352', new_pin: '5678' })).status, 200);
   assert.equal((await phone.get('/api/auth/me')).status, 200);
   assert.equal((await laptop.get('/api/auth/me')).status, 401);
 });

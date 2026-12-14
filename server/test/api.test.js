@@ -23,7 +23,7 @@ test('register sets an httpOnly session cookie and stores a salted PIN hash', as
 
 test('session cookie is HttpOnly and SameSite', async () => {
   const c = client(ctx.base);
-  const res = await c.post('/api/auth/register', { username: 'cookiecheck', display_name: 'C', pin: '1234' });
+  const res = await c.post('/api/auth/register', { username: 'cookiecheck', display_name: 'C', pin: '8352' });
   assert.match(res.setCookie, /HttpOnly/i);
   assert.match(res.setCookie, /SameSite=Lax/i);
 });

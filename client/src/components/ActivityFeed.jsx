@@ -99,6 +99,7 @@ function Picks({ item, meId, now }) {
                 <span style={{ fontFamily: 'var(--mono)', color: 'var(--text-muted)', minWidth: 16, textAlign: 'right' }}>{b.n}</span>
               </div>
             ))}
+            {item.open > 0 && <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6 }}>🔒 {plural(item.open, 'more pick')} shown when their matches start</div>}
           </div>
         )}
     </div>
@@ -125,8 +126,10 @@ function ShareCall({ item, mine }) {
     setBusy(true);
     try {
       const blob = await resultCard({
-        tournament: item.tournament_name, round: item.round_name, winner: item.winner_name, loser: item.loser_name,
-        score: winnerFirst(item.score, item.winner_is_p1), points: mine.points, correct: true, upset: mine.upset,
+        tournament: item.tournament_name, round: item.round_name, points: mine.points, correct: true, upset: mine.upset,
+        ...(item.draw
+          ? { winner: item.player1_name, loser: item.player2_name, verb: 'drew with', score: item.score }
+          : { winner: item.winner_name, loser: item.loser_name, score: winnerFirst(item.score, item.winner_is_p1) }),
       });
       await shareImage(blob, 'courtcall-call.png', mine.upset ? 'Called the upset on CourtCall 🐶' : 'Called it on CourtCall 🎾');
     } finally { setBusy(false); }
@@ -146,7 +149,9 @@ function Result({ item, meId, now, reactions, onReact, onRemove }) {
     <div style={{ ...card, ...(item.upset ? { borderColor: 'var(--gold)', boxShadow: '0 0 18px -8px var(--gold)' } : {}) }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
         <div style={{ fontSize: 14, fontWeight: 600, minWidth: 0 }}>
-          {item.winner_name} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>beat</span> {item.loser_name}
+          {item.draw
+            ? <>{item.player1_name} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>drew with</span> {item.player2_name}</>
+            : <>{item.winner_name} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>beat</span> {item.loser_name}</>}
         </div>
         {!!item.upset && <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8, color: 'var(--ink, #000)', background: 'var(--gold)', borderRadius: 999, padding: '3px 8px', flexShrink: 0 }}>UPSET 🐶</span>}
       </div>

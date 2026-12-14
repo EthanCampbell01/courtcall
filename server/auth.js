@@ -155,39 +155,67 @@ function adminAuth(req, res, next) {
 }
 
 // ─── Login rate limiting ──────────────────────────────────────────────
-// 10 failed attempts per username+IP per 15 minutes. In-memory is fine while
-// CourtCall runs as a single Railway instance; move to SQLite if it ever scales out.
+// Three buckets, so neither guessing one account nor spraying a common PIN across many works:
+//   one address + one username: 10 failures per 15 minutes
+//   one address, any usernames:  30 failures per 15 minutes (a clubhouse on one wifi stays well under)
+//   one username, any addresses: 100 failures per day
+// In-memory is fine while CourtCall runs as a single Railway instance; move to SQLite if it scales out.
 
-const WINDOW_MS = 15 * 60 * 1000;
-const MAX_FAILURES = 10;
+const BUCKETS = [
+  { name: 'pair', windowMs: 15 * 60 * 1000, max: 10, key: (ip, u) => `p|${ip}|${u}` },
+  { name: 'ip', windowMs: 15 * 60 * 1000, max: 30, key: (ip) => `i|${ip}` },
+  { name: 'user', windowMs: 24 * 60 * 60 * 1000, max: 100, key: (_ip, u) => `u|${u}` },
+];
 const failures = new Map();
+let lastPrune = 0;
 
-function limiterKey(req, username) {
-  return `${req.ip}|${String(username || '').toLowerCase()}`;
+const keysFor = (req, username) => {
+  const u = String(username || '').toLowerCase();
+  return BUCKETS.map(b => ({ b, key: b.key(req.ip, u) }));
+};
+
+function live(key, windowMs) {
+  const entry = failures.get(key);
+  if (entry && Date.now() - entry.first > windowMs) { failures.delete(key); return null; }
+  return entry;
 }
 
 function isRateLimited(req, username) {
-  const entry = failures.get(limiterKey(req, username));
-  if (!entry) return false;
-  if (Date.now() - entry.first > WINDOW_MS) { failures.delete(limiterKey(req, username)); return false; }
-  return entry.count >= MAX_FAILURES;
+  return keysFor(req, username).some(({ b, key }) => (live(key, b.windowMs)?.count || 0) >= b.max);
 }
 
 function recordFailure(req, username) {
-  const key = limiterKey(req, username);
-  const entry = failures.get(key);
-  if (!entry || Date.now() - entry.first > WINDOW_MS) failures.set(key, { first: Date.now(), count: 1 });
-  else entry.count++;
+  for (const { b, key } of keysFor(req, username)) {
+    const entry = live(key, b.windowMs);
+    if (entry) entry.count++;
+    else failures.set(key, { first: Date.now(), count: 1, windowMs: b.windowMs });
+  }
+  // Don't let a flood of made-up usernames grow the map without end: drop expired entries,
+  // at most once a minute so a flood can't make every failed sign-in rescan the map.
+  const now = Date.now();
+  if (failures.size > 20000 && now - lastPrune > 60 * 1000) {
+    lastPrune = now;
+    for (const [key, entry] of failures) if (now - entry.first > entry.windowMs) failures.delete(key);
+  }
 }
 
+// A right PIN clears this address's tries at this account, not the wider buckets.
 function clearFailures(req, username) {
-  failures.delete(limiterKey(req, username));
+  failures.delete(BUCKETS[0].key(req.ip, String(username || '').toLowerCase()));
 }
+
+// The PINs people pick most often (and so guess first). New PINs can't be one of these.
+const COMMON_PINS = new Set([
+  '1234', '1111', '0000', '1212', '7777', '1004', '2000', '4444', '2222', '6969',
+  '9999', '3333', '5555', '6666', '1122', '1313', '8888', '4321', '2001', '1010',
+  '12345', '123456', '000000', '111111', '654321', '123123', '12341234', '11111111',
+]);
+const isCommonPin = (pin) => COMMON_PINS.has(String(pin));
 
 module.exports = {
   endOtherSessions, endAllSessions, requirePinChange,
   hashPin, verifyPin,
   ensureSessionTable, createSession, destroySession, attachUser, requireUser, requireSelf,
   adminAuth, hasAdminKey, isAdminUser, configuredAdminKey, LEGACY_DEFAULT_ADMIN_KEY,
-  isRateLimited, recordFailure, clearFailures,
+  isRateLimited, recordFailure, clearFailures, isCommonPin,
 };

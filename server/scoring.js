@@ -166,7 +166,13 @@ function scoreMatchPredictions(predictions, matchResult) {
  * Score every prediction for a completed match and roll the tournament status
  * forward. Safe to call repeatedly (e.g. when a result is corrected).
  */
+// Bumped whenever scored points change, so cached tables know to rebuild.
+let scoresVersion = 0;
+const bumpScores = () => { scoresVersion++; };
+const getScoresVersion = () => scoresVersion;
+
 function scoreMatch(db, matchId) {
+  bumpScores();
   const match = db.prepare(`
     SELECT m.*, e.format FROM matches m JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id
     WHERE m.id = ?
@@ -205,6 +211,8 @@ function updateTournamentStatus(db, matchId) {
 
 module.exports = {
   SCORING,
+  bumpScores,
+  getScoresVersion,
   scorePrediction,
   scoreMatchPredictions,
   scoreMatch,

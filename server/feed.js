@@ -4,6 +4,7 @@
 //            then the card shows how the league split
 //   result — a finished match: who called it (and whether it was an upset) and who missed
 const { isLocked } = require('./locking');
+const { DRAW } = require('./ratings');
 
 const LIMIT = 30;
 const UPSET_POINTS = 10; // a saved payout above this means they backed the outsider
@@ -17,6 +18,16 @@ function iso(t) {
 const later = (a, b) => (!a || (b && b > a) ? b : a);
 
 function leagueFeed(db, league, viewerId, now = new Date()) {
+  // Find the newest settled and open picks by league members first (cheap, index-ordered),
+  // then join match and player details for just those.
+  const scope = league.tournament_id
+    ? `AND p.match_id IN (SELECT m.id FROM matches m JOIN rounds r ON m.round_id = r.id
+         JOIN events e ON r.event_id = e.id WHERE e.tournament_id = @tid)`
+    : '';
+  const newest = (settled, order, limit) => `
+    SELECT p.id FROM predictions p
+    WHERE p.is_scored = ${settled} AND p.user_id IN (SELECT user_id FROM league_members WHERE league_id = @lid) ${scope}
+    ORDER BY ${order} DESC LIMIT ${limit}`;
   const rows = db.prepare(`
     SELECT p.id, p.user_id, p.match_id, p.predicted_winner, p.points_earned, p.winner_points, p.is_scored,
       p.scored_at, p.updated_at,
@@ -25,16 +36,14 @@ function leagueFeed(db, league, viewerId, now = new Date()) {
       r.id AS round_id, r.name AS round_name, r.prediction_deadline, e.code AS event_code, e.name AS event_name,
       t.name AS tournament_name, t.id AS tournament_id
     FROM predictions p
-    JOIN league_members lm ON p.user_id = lm.user_id AND lm.league_id = ?
     JOIN users u ON p.user_id = u.id
     JOIN matches m ON p.match_id = m.id
     JOIN rounds r ON m.round_id = r.id
     JOIN events e ON r.event_id = e.id
     JOIN tournaments t ON e.tournament_id = t.id
-    ${league.tournament_id ? 'WHERE e.tournament_id = ?' : ''}
+    WHERE p.id IN (SELECT id FROM (${newest(1, 'p.scored_at', 300)}) UNION ALL SELECT id FROM (${newest(0, 'p.updated_at', 200)}))
     ORDER BY COALESCE(p.scored_at, p.updated_at) DESC
-    LIMIT 500
-  `).all(...[league.id, league.tournament_id].filter(Boolean));
+  `).all({ lid: league.id, tid: league.tournament_id });
 
   const results = new Map();
   const rounds = new Map();
@@ -50,6 +59,7 @@ function leagueFeed(db, league, viewerId, now = new Date()) {
           winner_name: r.winner_name,
           loser_name: r.winner_name === r.player1_name ? r.player2_name : r.player1_name,
           winner_is_p1: r.winner_name === r.player1_name,
+          draw: r.winner_name === DRAW, player1_name: r.player1_name, player2_name: r.player2_name,
           score: r.score, callers: [], missed: [], upset: false, reaction_id: null,
         };
         results.set(r.match_id, g);
@@ -66,19 +76,25 @@ function leagueFeed(db, league, viewerId, now = new Date()) {
       continue;
     }
 
-    // Picks not settled yet: one card per round.
+    // Picks not settled yet: one card per round. Matches in a round can start at different
+    // times, so each pick is revealed only once its own match has locked.
     let g = rounds.get(r.round_id);
     if (!g) {
-      const locked = isLocked({ status: r.match_status, prediction_deadline: r.prediction_deadline, scheduled_time: r.scheduled_time }, now);
-      g = { kind: 'picks', id: `round:${r.round_id}`, ...where, at: null, count: 0, players: [], is_hidden: !locked, tally: {} };
+      g = { kind: 'picks', id: `round:${r.round_id}`, ...where, at: null, count: 0, players: [], is_hidden: true, tally: {} };
       rounds.set(r.round_id, g);
     }
+    const locked = isLocked({ status: r.match_status, prediction_deadline: r.prediction_deadline, scheduled_time: r.scheduled_time }, now);
     g.at = later(g.at, iso(r.updated_at));
     g.count++;
     let p = g.players.find(x => x.user_id === r.user_id);
     if (!p) { p = { ...who, count: 0 }; g.players.push(p); }
     p.count++;
-    if (!g.is_hidden) g.tally[r.predicted_winner] = (g.tally[r.predicted_winner] || 0) + 1;
+    if (locked) {
+      g.is_hidden = false;
+      g.tally[r.predicted_winner] = (g.tally[r.predicted_winner] || 0) + 1;
+    } else {
+      g.open = (g.open || 0) + 1;
+    }
   }
 
   for (const g of results.values()) {

@@ -9,7 +9,7 @@ const { isLocked, isPredictable, parseLocalTime } = require('./locking');
 const {
   hashPin, verifyPin, ensureSessionTable, createSession, destroySession,
   attachUser, requireUser, endOtherSessions, endAllSessions, requirePinChange, requireSelf, adminAuth, hasAdminKey, isAdminUser, configuredAdminKey,
-  isRateLimited, recordFailure, clearFailures,
+  isRateLimited, recordFailure, clearFailures, isCommonPin,
 } = require('./auth');
 const { nanoid } = require('nanoid');
 const crypto = require('crypto');
@@ -102,6 +102,11 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
     }
     if (leagueCols.length) db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_leagues_tv_token ON leagues(tv_token)");
     db.exec("CREATE INDEX IF NOT EXISTS idx_matches_status ON matches(status)");
+    // League tables, weekly recaps and the TV board sum each member's scored points:
+    // this index answers those sums without reading the pick rows themselves.
+    if (predCols.length) {
+      db.exec("CREATE INDEX IF NOT EXISTS idx_predictions_user_scored ON predictions(user_id, is_scored, scored_at, points_earned, match_id)");
+    }
     db.exec(`CREATE TABLE IF NOT EXISTS discovered_tournaments (
       id TEXT PRIMARY KEY,
       guid TEXT UNIQUE NOT NULL,
@@ -179,12 +184,15 @@ const str = (v) => (typeof v === 'string' ? v : '');
 
 // ─── AUTH ROUTES ──────────────────────────────────────────────────────
 
+const WEAK_PIN = 'That PIN is too easy to guess (people try it first). Pick a less common one.';
+
 app.post('/api/auth/register', (req, res) => {
   const username = str(req.body.username), display_name = str(req.body.display_name);
   const pin = str(req.body.pin), avatar = str(req.body.avatar);
   if (!username || !display_name || !/^\d{4,8}$/.test(pin)) {
     return res.status(400).json({ error: 'Username, display name, and a 4–8 digit PIN are required' });
   }
+  if (isCommonPin(pin)) return res.status(400).json({ error: WEAK_PIN });
 
   const cleanUsername = username.trim().toLowerCase();
   if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) {
@@ -253,6 +261,7 @@ app.post('/api/auth/change-pin', requireUser, (req, res) => {
   }
   if (!/^\d{4,8}$/.test(next)) return res.status(400).json({ error: 'New PIN must be 4 to 8 digits' });
   if (next === current) return res.status(400).json({ error: 'Pick a PIN that is different from the old one' });
+  if (isCommonPin(next)) return res.status(400).json({ error: WEAK_PIN });
   clearFailures(req, req.user.username);
   db.prepare('UPDATE users SET pin_hash = ?, must_change_pin = 0 WHERE id = ?').run(hashPin(next), req.user.id);
   endOtherSessions(req, req.user.id);
@@ -362,6 +371,8 @@ app.post('/api/circuits', adminAuth, (req, res) => {
 });
 
 // Season standings: every scored pick on the circuit's tournaments that season.
+const standingsCache = new Map();
+
 app.get('/api/circuits/:slug/standings', requireUser, (req, res) => {
   const db = getDb();
   const circuit = db.prepare('SELECT * FROM circuits WHERE slug = ? OR id = ?').get(req.params.slug, req.params.slug);
@@ -370,7 +381,13 @@ app.get('/api/circuits/:slug/standings', requireUser, (req, res) => {
     return res.status(403).json({ error: 'Join this circuit to see its standings' });
   }
   const season = /^\d{4}$/.test(String(req.query.season || '')) ? String(req.query.season) : String(new Date().getFullYear());
-  const rows = db.prepare(`
+  // A season table adds up every pick on the circuit, so it's built once per change in scores
+  // (or every few minutes at most) and shared; only "you" is worked out per request.
+  const { getScoresVersion } = require('./scoring');
+  const cacheKey = `${circuit.id}|${season}`;
+  const cached = standingsCache.get(cacheKey);
+  const fresh = cached && cached.version === getScoresVersion() && Date.now() - cached.at < 5 * 60 * 1000;
+  const rows = fresh ? cached.rows : db.prepare(`
     SELECT u.id, u.username, u.display_name, u.avatar,
       SUM(p.points_earned) AS points,
       COUNT(p.id) AS picks,
@@ -385,8 +402,11 @@ app.get('/api/circuits/:slug/standings', requireUser, (req, res) => {
     GROUP BY u.id
     ORDER BY points DESC, winners DESC, u.display_name ASC
   `).all(circuit.id, season);
-  let rank = 0, prev = null;
-  rows.forEach((r, i) => { if (r.points !== prev) { rank = i + 1; prev = r.points; } r.rank = rank; });
+  if (!fresh) {
+    let rank = 0, prev = null;
+    rows.forEach((r, i) => { if (r.points !== prev) { rank = i + 1; prev = r.points; } r.rank = rank; });
+    standingsCache.set(cacheKey, { rows, version: getScoresVersion(), at: Date.now() });
+  }
   const me = rows.find(r => r.id === req.user.id) || null;
   res.json({
     circuit: { id: circuit.id, name: circuit.name, slug: circuit.slug },
@@ -592,6 +612,33 @@ app.get('/api/predictions/:userId/:tournamentId', requireSelf(), (req, res) => {
 });
 
 // All your own picks.
+// The Picks tab: open picks, the latest results and season totals (rather than every pick ever).
+app.get('/api/me/picks', requireUser, (req, res) => {
+  const db = getDb();
+  const recentN = Math.max(1, Math.min(500, Number(req.query.recent) || 50));
+  const cols = `p.*, m.player1_name, m.player2_name, m.player1_seed, m.player2_seed,
+    m.winner_name, m.score as actual_score, m.sets_played, m.status as match_status, m.scheduled_time,
+    r.name as round_name, r.prediction_deadline, e.code as event_code, e.format,
+    t.name as tournament_name, t.id as tournament_id
+    FROM predictions p JOIN matches m ON p.match_id = m.id JOIN rounds r ON m.round_id = r.id
+    JOIN events e ON r.event_id = e.id JOIN tournaments t ON e.tournament_id = t.id`;
+  const now = new Date();
+  const open = db.prepare(`SELECT ${cols} WHERE p.user_id = ? AND p.is_scored = 0 ORDER BY m.scheduled_time, p.created_at`).all(req.user.id)
+    .map(p => ({ ...p, is_locked: p.match_status !== 'upcoming' || isLocked(p, now) }));
+  const recent = db.prepare(`SELECT ${cols} WHERE p.user_id = ? AND p.is_scored = 1 ORDER BY p.scored_at DESC, p.rowid DESC LIMIT ?`)
+    .all(req.user.id, recentN).map(p => ({ ...p, is_locked: true }));
+  const totals = db.prepare(`
+    SELECT COUNT(*) AS scored, COALESCE(SUM(p.points_earned), 0) AS points,
+      COALESCE(SUM(CASE WHEN p.predicted_winner = m.winner_name THEN 1 ELSE 0 END), 0) AS right
+    FROM predictions p JOIN matches m ON p.match_id = m.id WHERE p.user_id = ? AND p.is_scored = 1
+  `).get(req.user.id);
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    open, recent,
+    summary: { ...totals, streak: require('./play').streakFor(db, req.user.id), older: Math.max(0, totals.scored - recent.length) },
+  });
+});
+
 app.get('/api/predictions/:userId', requireSelf(), (req, res) => {
   const predictions = getDb().prepare(`
     SELECT p.*, m.player1_name, m.player2_name, m.player1_seed, m.player2_seed,
@@ -1107,6 +1154,7 @@ app.delete('/api/admin/results/:matchId', adminAuth, (req, res) => {
   db.transaction(() => {
     db.prepare("UPDATE matches SET winner_name = NULL, score = NULL, sets_played = NULL, status = 'upcoming' WHERE id = ?").run(req.params.matchId);
     db.prepare('UPDATE predictions SET points_earned = 0, is_scored = 0 WHERE match_id = ?').run(req.params.matchId);
+    require('./scoring').bumpScores();
   })();
   require('./ratings').invalidate();
   res.json({ success: true });

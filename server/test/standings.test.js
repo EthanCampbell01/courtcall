@@ -57,3 +57,14 @@ test('a profile shows totals and only revealed picks', async () => {
 test('unknown profiles are a 404', async () => {
   assert.equal((await a.c.get('/api/users/nobody_here')).status, 404);
 });
+
+test('the season table updates as soon as a new result or a correction comes in', async () => {
+  const pts = async () => (await b.c.get('/api/circuits/ulster/standings?season=2027')).body.standings.find(s => s.username === b.user.username).points;
+  const before = await pts(); // builds the shared table
+  const adm = client(ctx.base);
+  await adm.post('/api/admin/results', { match_id: t2.matches[1].id, winner_name: 'Ed', score: '6-2 6-2' }, admin);
+  const after = await pts();
+  assert.ok(after > before, `Ed's win should count straight away (${before} → ${after})`);
+  await adm.del(`/api/admin/results/${t2.matches[1].id}`, {}, admin);
+  assert.equal(await pts(), before, 'clearing the result takes the points off again');
+});
