@@ -204,6 +204,6 @@ function startReminderLoop() {
 }
 
 module.exports = {
-  ensureTables, vapidKeys, isAllowedEndpoint, setSender, sendToUser, notifyMatchResult,
+  ensureTables, vapidKeys, isAllowedEndpoint, setSender, sendToUser, notifyMatchResult, once,
   sendDeadlineReminders, sendWeeklyRecaps, startReminderLoop, flush,
 };
