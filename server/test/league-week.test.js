@@ -43,6 +43,15 @@ test("a league's week: player of the week, call of the week and the biggest clim
   assert.equal(week.climber.from, 3);
   assert.equal(week.climber.to, 1);
   assert.equal(week.player.level_with, 0);
+
+  // The Leagues list shows where you stand in each.
+  const mine = (await cat.get('/api/leagues/user/' + (await cat.get('/api/auth/me')).body.id)).body.find(l => l.id === league.id);
+  assert.equal(mine.my_rank, 1);
+  assert.ok(mine.my_points > 0);
+  assert.equal(mine.my_move, 2);
+  assert.equal(mine.leader.points, mine.my_points, 'level at the top with Ann');
+  assert.equal(mine.my_level_with, 1);
+  assert.equal(mine.tv_token, undefined);
   assert.equal(week.results, 1, 'one result in the league this week');
   const { body: detail } = await bob.get(`/api/leagues/${league.id}`);
   const catId = detail.members.find(m => m.display_name === 'Cat').id;
