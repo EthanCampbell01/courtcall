@@ -43,15 +43,64 @@ export default function Profile() {
           <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>@{p.username}</div>
         </div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 22 }}>
-        {[[p.totals.points, 'Points'], [p.totals.picks ? `${pct}%` : '–', 'Winners right'], [p.totals.tournaments, 'Tournaments']].map(([v, l]) => (
-          <div key={l} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 8px', textAlign: 'center' }}>
-            <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--accent)' }}>{v}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 14 }}>
+        {[
+          [p.totals.points, 'Points', 'var(--accent)'],
+          [p.totals.picks ? `${pct}%` : '–', 'Right', 'var(--blue)'],
+          [p.best_streak || '–', 'Best run', 'var(--orange)'],
+          [p.upsets_called ?? 0, 'Upsets', 'var(--gold)'],
+        ].map(([v, l, color]) => (
+          <div key={l} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 4px', textAlign: 'center' }}>
+            <div style={{ fontSize: 19, fontWeight: 700, fontFamily: 'var(--mono)', color }}>{v}</div>
             <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{l}</div>
           </div>
         ))}
       </div>
-      {p.best.length > 0 && (<>
+
+      {p.form?.length > 0 && (
+        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Form</span>
+            {/* Oldest to newest, so the latest is on the right like a form guide */}
+            <span role="img" aria-label={`Last ${p.form.length} picks, latest last: ${[...p.form].reverse().map(r => (r ? 'right' : 'wrong')).join(', ')}`} style={{ display: 'flex', gap: 4 }}>
+              {[...p.form].reverse().map((r, i) => (
+                <span key={i} aria-hidden="true" style={{
+                  width: 18, height: 18, borderRadius: 5, fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: r ? 'var(--accent-glow)' : 'var(--red-glow)', color: r ? 'var(--accent)' : 'var(--red)',
+                }}>{r ? '✓' : '✗'}</span>
+              ))}
+            </span>
+          </div>
+          {p.underdog_share != null && (
+            <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 8 }}>
+              {p.underdog_share >= 40 ? '🐶 Underdog hunter: ' : p.underdog_share <= 15 ? '🛡️ Backs the favourites: ' : '⚖️ Picks on merit: '}
+              backs the outsider in {p.underdog_share}% of picks
+            </div>
+          )}
+        </div>
+      )}
+
+      {!!(p.badges?.length > 0 || p.is_me) && <>
+          <h3 style={sectionTitle}>Badges</h3>
+          <ul style={{ listStyle: 'none', margin: '0 0 22px', padding: 0, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {(p.is_me ? p.badges_all : p.badges).map(b => {
+              const has = p.badges.some(x => x.id === b.id);
+              return (
+                <li key={b.id} title={has ? b.label : `Not yet: ${b.label}`} style={{
+                  display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 999,
+                  background: has ? 'var(--card)' : 'transparent', border: `1px ${has ? 'solid' : 'dashed'} var(--border)`,
+                  fontSize: 12, color: has ? 'var(--text)' : 'var(--text-dim)', opacity: has ? 1 : 0.7,
+                }}>
+                  <span aria-hidden="true" style={{ filter: has ? 'none' : 'grayscale(1)' }}>{b.icon}</span>
+                  {b.label}
+                  {!has && <span className="sr-only"> (not earned yet)</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </>}
+      {/* With only a few results, best calls would just repeat them */}
+      {p.best.length > 0 && p.recent.length > 3 && (<>
         <h3 style={sectionTitle}>Best calls</h3>
         <div style={list}>{p.best.map(x => <Pick key={x.id} x={x} />)}</div>
       </>)}
