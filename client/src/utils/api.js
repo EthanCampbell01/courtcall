@@ -91,6 +91,8 @@ export const api = {
   },
   removeResult: (matchId) =>
     request(`/admin/results/${matchId}`, { method: 'DELETE', body: '{}' }),
+  setEventFormat: (eventId, format) =>
+    request(`/admin/events/${eventId}`, { method: 'PATCH', body: JSON.stringify({ format }) }),
   setRoundDeadline: (roundId, prediction_deadline) =>
     request(`/admin/rounds/${roundId}`, { method: 'PATCH', body: JSON.stringify({ prediction_deadline }) }),
   setMatchTime: (matchId, scheduled_time) => {

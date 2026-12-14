@@ -221,3 +221,27 @@ test('security headers allow only same-origin fonts, scripts and workers', async
   assert.match(csp, /worker-src 'self'/);
   assert.doesNotMatch(csp, /googleapis/);
 });
+
+test('one-set events take a single-set pick with no set count', async () => {
+  const { c } = await registerUser(ctx.base, 'oneset');
+  const { matches } = await seedDraw(ctx.base, { deadline: future(), matches: [{ player1_name: 'Rae', player2_name: 'Sol' }] });
+  const ev = ctx.db.prepare('SELECT r.event_id e FROM matches m JOIN rounds r ON m.round_id = r.id WHERE m.id = ?').get(matches[0].id).e;
+  ctx.db.prepare("UPDATE events SET format = 'one_set' WHERE id = ?").run(ev);
+  const ok = await c.post('/api/predictions', { match_id: matches[0].id, predicted_winner: 'Sol', predicted_score: '6-10' });
+  assert.equal(ok.status, 200);
+  const t = await c.get(`/api/tournaments/${ctx.db.prepare('SELECT tournament_id t FROM events WHERE id = ?').get(ev).t}`);
+  assert.equal(t.body.events[0].format, 'one_set');
+});
+
+test('an admin can set an event format, and a re-scrape with no results keeps it', async () => {
+  const { matches } = await seedDraw(ctx.base, { deadline: future(), matches: [{ player1_name: 'Tia', player2_name: 'Uma' }] });
+  const ev = ctx.db.prepare('SELECT r.event_id e FROM matches m JOIN rounds r ON m.round_id = r.id WHERE m.id = ?').get(matches[0].id).e;
+  const res = await client(ctx.base).patch(`/api/admin/events/${ev}`, { format: 'one_set' }, admin);
+  assert.equal(res.status, 200);
+  const { mergeEventDraw } = require('../draw-merge');
+  const { inferFormat } = require('../scraper');
+  const ev2 = ctx.db.prepare('SELECT * FROM events WHERE id = ?').get(ev);
+  mergeEventDraw(ctx.db, { tournamentId: ev2.tournament_id, eventId: ev, eventName: ev2.name, rounds: [], format: inferFormat([]) });
+  assert.equal(ctx.db.prepare('SELECT format FROM events WHERE id = ?').get(ev).format, 'one_set');
+  assert.equal((await client(ctx.base).patch(`/api/admin/events/${ev}`, { format: 'best_of_5' }, admin)).status, 400);
+});

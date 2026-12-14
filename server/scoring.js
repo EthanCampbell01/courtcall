@@ -55,8 +55,16 @@ function scoresEqual(a, b) {
  * score that agrees with the predicted winner and set count. Returns an error
  * message, or null if it's fine.
  */
-function validatePredictedScore(score, { winnerIsPlayer1, sets }) {
+function validatePredictedScore(score, { winnerIsPlayer1, sets, format }) {
   const parsed = parseScore(score);
+  if (format === 'one_set') {
+    if (!parsed || parsed.length !== 1) return 'This event is one set: enter a score like 10-4';
+    const [x, y] = parsed[0];
+    const hi = Math.max(x, y), lo = Math.min(x, y);
+    if (hi === lo || hi < 4 || hi > 20) return `${x}-${y} isn't a valid one-set score`;
+    if ((x > y) !== winnerIsPlayer1) return 'The score has the other player winning';
+    return null;
+  }
   if (!parsed) return 'Score must look like 6-3 6-4, 7-6(5) 6-3 or 6-3 3-6 10-8';
   for (let i = 0; i < parsed.length; i++) {
     const [x, y] = parsed[i];
@@ -93,8 +101,10 @@ function scorePrediction(prediction, result) {
     return { total: sum(breakdown), breakdown };
   }
 
+  // One-set events have no set count to predict.
+  const oneSet = result.format === 'one_set';
   const actualSets = result.sets_played != null ? Number(result.sets_played) : setsInScore(result.score);
-  const setsCorrect = prediction.predicted_sets != null && actualSets != null
+  const setsCorrect = !oneSet && prediction.predicted_sets != null && actualSets != null
     && Number(prediction.predicted_sets) === actualSets;
   if (setsCorrect) breakdown.sets = SCORING.correctSets;
 
@@ -103,7 +113,7 @@ function scorePrediction(prediction, result) {
   if (scoreCorrect) breakdown.score = SCORING.correctScore;
 
   if (winnerCorrect && isUpset(result)) breakdown.upset = SCORING.upsetBonus;
-  if (winnerCorrect && setsCorrect && scoreCorrect) breakdown.perfect = SCORING.perfectMatch;
+  if (winnerCorrect && scoreCorrect && (setsCorrect || oneSet)) breakdown.perfect = SCORING.perfectMatch;
 
   return { total: sum(breakdown), breakdown };
 }
@@ -138,7 +148,10 @@ function scoreMatchPredictions(predictions, matchResult) {
  * forward. Safe to call repeatedly (e.g. when a result is corrected).
  */
 function scoreMatch(db, matchId) {
-  const match = db.prepare('SELECT * FROM matches WHERE id = ?').get(matchId);
+  const match = db.prepare(`
+    SELECT m.*, e.format FROM matches m JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id
+    WHERE m.id = ?
+  `).get(matchId);
   if (!match || match.status !== 'completed' || !match.winner_name) return [];
   const preds = db.prepare('SELECT * FROM predictions WHERE match_id = ?').all(matchId);
   const results = scoreMatchPredictions(preds, match);

@@ -14,8 +14,16 @@ export function parseScore(score) {
 }
 
 /** Returns an error message, or null if the score is valid for this pick. */
-export function validatePredictedScore(score, { winnerIsPlayer1, sets }) {
+export function validatePredictedScore(score, { winnerIsPlayer1, sets, format }) {
   const parsed = parseScore(score);
+  if (format === 'one_set') {
+    if (!parsed || parsed.length !== 1) return 'Enter one set, like 10-4';
+    const [x, y] = parsed[0];
+    const hi = Math.max(x, y), lo = Math.min(x, y);
+    if (hi === lo || hi < 4 || hi > 20) return `${x}-${y} isn't a valid one-set score`;
+    if ((x > y) !== winnerIsPlayer1) return 'This score has the other player winning';
+    return null;
+  }
   if (!parsed) return 'Enter scores like 6-3 6-4';
   for (let i = 0; i < parsed.length; i++) {
     const [x, y] = parsed[i];

@@ -64,3 +64,18 @@ test('matches that drop out of the draw are removed only if nobody picked them',
   mergeEventDraw(ctx.db, d);
   assert.ok(ctx.db.prepare("SELECT id FROM matches WHERE id='m1'").get(), 'picked match was deleted');
 });
+
+test('an event keeps the format the scraper detected', () => {
+  const d = draw();
+  d.format = 'one_set';
+  mergeEventDraw(ctx.db, d);
+  assert.equal(ctx.db.prepare("SELECT format FROM events WHERE id='t1-ms'").get().format, 'one_set');
+});
+
+test('seeds from the draw are stored on the match', () => {
+  const d = draw();
+  d.rounds[0].matches[0].player1_name = 'Mo Mac';
+  d.rounds[0].matches[0].player1_seed = 1;
+  mergeEventDraw(ctx.db, d);
+  assert.equal(ctx.db.prepare("SELECT player1_seed s FROM matches WHERE id='m1'").get().s, 1);
+});

@@ -46,3 +46,21 @@ test('walkovers award winner points only', () => {
   );
   assert.equal(r.total, 10);
 });
+
+const { validatePredictedScore } = require('../scoring');
+
+test('one-set events: an exact score earns the score and perfect bonus, no set points', () => {
+  const r = scorePrediction(
+    { predicted_winner: 'Ann', predicted_sets: null, predicted_score: '10-4' },
+    { ...match, winner_name: 'Ann', score: '10-4', sets_played: 1, format: 'one_set' },
+  );
+  assert.equal(r.breakdown.sets, 0);
+  assert.equal(r.total, 10 + 15 + 10);
+});
+
+test('one-set events accept a single set score like 10-4 or 9-7', () => {
+  assert.equal(validatePredictedScore('10-4', { winnerIsPlayer1: true, format: 'one_set' }), null);
+  assert.equal(validatePredictedScore('7-9', { winnerIsPlayer1: false, format: 'one_set' }), null);
+  assert.match(validatePredictedScore('6-3 6-4', { winnerIsPlayer1: true, format: 'one_set' }), /one set/i);
+  assert.match(validatePredictedScore('4-10', { winnerIsPlayer1: true, format: 'one_set' }), /other player/i);
+});

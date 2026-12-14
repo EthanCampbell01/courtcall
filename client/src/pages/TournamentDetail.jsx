@@ -104,7 +104,11 @@ export default function TournamentDetail() {
               textAlign: 'left',
             }}
           >
-            <span>🎾 {currentEvent?.code || currentEvent?.name || 'Select Draw'}</span>
+            <span>🎾 {currentEvent?.code || currentEvent?.name || 'Select Draw'}
+              {currentEvent?.format === 'one_set' && (
+                <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· one set</span>
+              )}
+            </span>
             <span style={{ fontSize: 10, opacity: 0.7 }}>{activeEvent + 1} / {events.length} ▾</span>
           </button>
 
