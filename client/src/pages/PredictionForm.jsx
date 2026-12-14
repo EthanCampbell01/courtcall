@@ -5,6 +5,7 @@ import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
 import Tag from '../components/Tag';
 import { validatePredictedScore } from '../utils/score';
+import FormGuide from '../components/FormGuide';
 
 const SCORING = { correctWinner: 10, correctSets: 5, correctScore: 15, upsetBonus: 8, perfectMatch: 10 };
 
@@ -210,6 +211,8 @@ export default function PredictionForm({ showToast }) {
         })}
         {isUpset && <div style={{ fontSize: 12, color: 'var(--orange)', marginTop: 4 }}>🔥 Upset bonus: +{SCORING.upsetBonus} pts if correct</div>}
       </div>
+
+      <FormGuide matchId={match.id} player1={match.player1_name} player2={match.player2_name} />
 
       {/* Sets (not asked for one-set events) */}
       {!oneSet && (

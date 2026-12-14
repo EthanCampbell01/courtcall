@@ -16,6 +16,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/status/],
         cleanupOutdatedCaches: true,
+        importScripts: ['/push-handler.js'], // push + notification click handlers
       },
     }),
   ],

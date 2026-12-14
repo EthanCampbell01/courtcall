@@ -14,12 +14,15 @@ import Toast from './components/Toast';
 import Skeleton from './components/Skeleton';
 import { useState, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import { api, peek } from './utils/api';
+import { pushState, enablePush, disablePush } from './utils/push';
 
 // Loaded on demand: most players never open these, so they stay out of the first download.
 const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 const Stats = lazy(() => import('./pages/Stats'));
 const CircuitBrowser = lazy(() => import('./pages/CircuitBrowser'));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
+const Standings = lazy(() => import('./pages/Standings'));
+const Profile = lazy(() => import('./pages/Profile'));
 
 const ONBOARDED_KEY = 'courtcall_onboarded';
 const knownOnboarded = (userId) => {
@@ -33,6 +36,15 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [showScoring, setShowScoring] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [push, setPush] = useState(null);
+  useEffect(() => { if (showUserMenu) pushState().then(setPush).catch(() => setPush('unsupported')); }, [showUserMenu]);
+  const togglePush = async () => {
+    try {
+      const next = push === 'on' ? await disablePush() : await enablePush();
+      setPush(next);
+      showToast(next === 'on' ? 'Notifications on 🔔' : next === 'blocked' ? 'Notifications are blocked in your browser settings' : 'Notifications off');
+    } catch { showToast("Couldn't change notifications"); }
+  };
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   // Someone who has already joined a circuit on this device doesn't wait for the check.
   const [checkingOnboarding, setCheckingOnboarding] = useState(() => !(user && knownOnboarded(user.id)));
@@ -128,6 +140,13 @@ export default function App() {
                     padding: 6, minWidth: 160, zIndex: 21,
                     boxShadow: '0 12px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03)',
                   }}>
+                    <button onClick={() => { setShowUserMenu(false); navigate(`/u/${user.username}`); }} style={{
+                      width: '100%', padding: '10px 12px', background: 'none', border: 'none',
+                      color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 10,
+                    }}>
+                      👤 My profile
+                    </button>
+                    <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                     {user.is_admin && (<>
                     <button onClick={() => { setShowUserMenu(false); navigate('/admin'); }} style={{
                       width: '100%', padding: '10px 12px', background: 'none', border: 'none',
@@ -138,6 +157,18 @@ export default function App() {
                     </button>
                     <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                     </>)}
+                    {push && push !== 'unsupported' && (
+                      <>
+                        <button onClick={push === 'needs-install' ? undefined : togglePush} disabled={push === 'needs-install'} style={{
+                          width: '100%', padding: '10px 12px', background: 'none', border: 'none',
+                          color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
+                          textAlign: 'left', borderRadius: 10,
+                        }}>
+                          🔔 Notifications: {push === 'on' ? 'On' : push === 'blocked' ? 'Blocked' : push === 'needs-install' ? 'Add to Home Screen first' : 'Off'}
+                        </button>
+                        <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
+                      </>
+                    )}
                     <button onClick={() => { setShowUserMenu(false); logout(); }} style={{
                       width: '100%', padding: '10px 12px', background: 'none', border: 'none',
                       color: 'var(--red)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
@@ -167,6 +198,8 @@ export default function App() {
           <Route path="/admin" element={<AdminPanel showToast={showToast} />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/circuits" element={<CircuitBrowser />} />
+          <Route path="/circuits/:slug/standings" element={<Standings />} />
+          <Route path="/u/:username" element={<Profile />} />
         </Routes>
         </Suspense>
       </main>

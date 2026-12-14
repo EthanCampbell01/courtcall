@@ -46,6 +46,12 @@ export const api = {
   // Tournaments
   getTournaments: (circuitId) => request(`/tournaments${circuitId ? `?circuit=${circuitId}` : ''}`),
   getTournament: (id) => request(`/tournaments/${id}`),
+  getMatchForm: (matchId) => request(`/matches/${matchId}/form`),
+  getStandings: (slug, season) => request(`/circuits/${slug}/standings?season=${season}`),
+  getProfile: (username) => request(`/users/${username}`),
+  pushPublicKey: () => request('/push/public-key'),
+  pushSubscribe: (subscription) => request('/push/subscribe', { method: 'POST', body: JSON.stringify(subscription) }),
+  pushUnsubscribe: (endpoint) => request('/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint }) }),
 
   // Circuits
   getCircuits: () => request('/circuits'),

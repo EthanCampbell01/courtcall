@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
 import { plural } from '../utils/plural';
 import ReactionBar from '../components/ReactionBar';
+import { leagueCard, shareImage } from '../utils/shareCard';
 
 export default function LeagueDetail() {
   const { id } = useParams();
@@ -202,6 +203,17 @@ export default function LeagueDetail() {
       </div>
 
       {/* Leaderboard */}
+      {tab === 'leaderboard' && (league.members || []).length > 0 && (
+        <button onClick={async () => {
+          const blob = await leagueCard({ name: league.name, rows: league.members, inviteCode: league.invite_code });
+          await shareImage(blob, 'courtcall-league.png', `${league.name} on CourtCall`);
+        }} style={{
+          width: '100%', marginBottom: 10, padding: '10px 0', borderRadius: 10, border: '1px solid var(--border)',
+          background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+        }}>
+          📸 Share the table
+        </button>
+      )}
       {tab === 'leaderboard' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {(league.members || []).map((m, i) => {
@@ -221,7 +233,7 @@ export default function LeagueDetail() {
                   <span style={{ fontSize: 22 }}>{m.avatar}</span>
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 600 }}>
-                      {m.display_name} {isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
+                      {m.username ? <Link to={`/u/${m.username}`} style={{ color: 'inherit', textDecoration: 'none' }}>{m.display_name}</Link> : m.display_name} {isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{plural(m.predictions_made, 'prediction')}</div>
                   </div>

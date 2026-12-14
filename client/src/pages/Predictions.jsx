@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
+import { pickCard, resultCard, shareImage, winnerFirst } from '../utils/shareCard';
 import Tag from '../components/Tag';
 
 export default function Predictions() {
   const { user } = useAuth();
   const [predictions, setPredictions] = useState(() => peek(`/predictions/${user.id}`) || []);
   const [loading, setLoading] = useState(() => !peek(`/predictions/${user.id}`));
+  const [sharing, setSharing] = useState(null);
 
   useEffect(() => {
     api.getUserPredictions(user.id).then(setPredictions).catch(console.error).finally(() => setLoading(false));
@@ -18,6 +20,24 @@ export default function Predictions() {
   const totalPoints = predictions.filter(p => p.is_scored).reduce((a, p) => a + (p.points_earned || 0), 0);
   const scored = predictions.filter(p => p.is_scored);
   const pending = predictions.filter(p => !p.is_scored);
+
+  const sharePick = async (p) => {
+    setSharing(p.id);
+    try {
+      const pickedP1 = p.predicted_winner === p.player1_name;
+      const base = { tournament: p.tournament_name, round: p.round_name };
+      let blob;
+      if (p.is_scored && p.winner_name) {
+        const winnerP1 = p.winner_name === p.player1_name;
+        blob = await resultCard({ ...base, winner: p.winner_name, loser: winnerP1 ? p.player2_name : p.player1_name,
+          score: winnerFirst(p.actual_score, winnerP1), points: p.points_earned, correct: p.points_earned > 0 && p.predicted_winner === p.winner_name });
+      } else {
+        blob = await pickCard({ ...base, winner: p.predicted_winner, loser: pickedP1 ? p.player2_name : p.player1_name,
+          score: winnerFirst(p.predicted_score, pickedP1) });
+      }
+      await shareImage(blob, 'courtcall.png', 'My CourtCall pick 🎾');
+    } finally { setSharing(null); }
+  };
 
   if (predictions.length === 0) {
     return (
@@ -61,6 +81,12 @@ export default function Predictions() {
               {p.predicted_sets && ` in ${p.predicted_sets} sets`}
               {p.predicted_score && ` · ${p.predicted_score}`}
             </div>
+            <button onClick={() => sharePick(p)} disabled={sharing === p.id} aria-label={`${p.is_scored ? 'Share result' : 'Share pick'}: ${p.player1_name} v ${p.player2_name}`} style={{
+              marginTop: 10, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent',
+              color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+            }}>
+              {sharing === p.id ? 'Making image…' : p.is_scored ? '📸 Share result' : '📸 Share pick'}
+            </button>
           </div>
         ))}
       </div>

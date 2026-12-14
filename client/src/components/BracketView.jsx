@@ -45,7 +45,7 @@ export default function BracketView({ rounds, predictions, onSelectMatch }) {
                         background: 'var(--card)',
                         border: `1px solid ${pred ? 'rgba(0,232,123,0.25)' : isCompleted ? 'var(--blue-glow)' : 'var(--border)'}`,
                         borderRadius: 8, overflow: 'hidden',
-                        opacity: isTBD ? 0.4 : 1,
+                        color: isTBD ? 'var(--text-dim)' : undefined,
                         height: matchHeight - 8,
                         display: 'flex', flexDirection: 'column', justifyContent: 'center',
                         transition: 'border-color 0.2s',

@@ -130,36 +130,14 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
       console.error('rounds migration failed:', e.message);
     }
 
-    // Remove fake seed tournaments — FK order: leagues first, then predictions → matches → rounds → events → tournaments
-    try {
-      const fakeTournamentIds = [
-        'ballycastle-2026', 'ciyms-2026', 'cavehill-2026', 'bbc-2026',
-        'bangor-2026', 'portadown-2026', 'windsor-2026', 'enniskillen-2026',
-        'dl-belfast-2026', 'larne-ladies-2026', 'mt-pleasant-2026', 'casey-tiles-2026',
-      ];
-      const p = fakeTournamentIds.map(() => '?').join(',');
-      db.prepare(`DELETE FROM league_members WHERE league_id IN (SELECT id FROM leagues WHERE tournament_id IN (${p}))`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM leagues WHERE tournament_id IN (${p})`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM predictions WHERE match_id IN (
-        SELECT m.id FROM matches m JOIN rounds r ON m.round_id=r.id JOIN events e ON r.event_id=e.id WHERE e.tournament_id IN (${p})
-      )`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM matches WHERE round_id IN (
-        SELECT r.id FROM rounds r JOIN events e ON r.event_id=e.id WHERE e.tournament_id IN (${p})
-      )`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM rounds WHERE event_id IN (SELECT id FROM events WHERE tournament_id IN (${p}))`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM events WHERE tournament_id IN (${p})`).run(...fakeTournamentIds);
-      db.prepare(`DELETE FROM tournaments WHERE id IN (${p})`).run(...fakeTournamentIds);
-      db.prepare("DELETE FROM league_members WHERE league_id = 'demo-league'").run();
-      db.prepare("DELETE FROM leagues WHERE id = 'demo-league'").run();
-      db.prepare("DELETE FROM predictions WHERE user_id = 'demo-user-01'").run();
-      db.prepare("DELETE FROM circuit_members WHERE user_id = 'demo-user-01'").run();
-      db.prepare("DELETE FROM users WHERE id = 'demo-user-01'").run();
-      console.log('✅ Fake seed data removed');
-    } catch (e) { console.error('Cleanup migration error:', e.message); }
+    // One-off removal of the old demo data (guarded so it never runs twice)
+    require('./migrations').removeLegacySeedData(db);
   } catch (e) { console.error('Migration error:', e.message); }
 })();
 
 ensureSessionTable();
+const notifications = require('./notifications');
+notifications.ensureTables();
 
 if (!configuredAdminKey()) {
   console.warn('⚠️  ADMIN_KEY is not set (or is the old default). Admin access works only through admin accounts, and the Chrome extension cannot import draws.');
@@ -332,6 +310,62 @@ app.post('/api/circuits', adminAuth, (req, res) => {
   res.json({ id, name, slug: cleanSlug });
 });
 
+// Season standings: every scored pick on the circuit's tournaments that season.
+app.get('/api/circuits/:slug/standings', requireUser, (req, res) => {
+  const db = getDb();
+  const circuit = db.prepare('SELECT * FROM circuits WHERE slug = ? OR id = ?').get(req.params.slug, req.params.slug);
+  if (!circuit) return res.status(404).json({ error: 'Circuit not found' });
+  if (!db.prepare('SELECT 1 FROM circuit_members WHERE circuit_id = ? AND user_id = ?').get(circuit.id, req.user.id)) {
+    return res.status(403).json({ error: 'Join this circuit to see its standings' });
+  }
+  const season = /^\d{4}$/.test(String(req.query.season || '')) ? String(req.query.season) : String(new Date().getFullYear());
+  const rows = db.prepare(`
+    SELECT u.id, u.username, u.display_name, u.avatar,
+      SUM(p.points_earned) AS points,
+      COUNT(p.id) AS picks,
+      SUM(CASE WHEN p.predicted_winner = m.winner_name THEN 1 ELSE 0 END) AS winners,
+      COUNT(DISTINCT t.id) AS tournaments
+    FROM predictions p
+    JOIN users u ON u.id = p.user_id
+    JOIN matches m ON m.id = p.match_id
+    JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id JOIN tournaments t ON e.tournament_id = t.id
+    WHERE t.circuit_id = ? AND p.is_scored = 1
+      AND strftime('%Y', COALESCE(t.start_date, t.created_at)) = ?
+    GROUP BY u.id
+    ORDER BY points DESC, winners DESC, u.display_name ASC
+  `).all(circuit.id, season);
+  let rank = 0, prev = null;
+  rows.forEach((r, i) => { if (r.points !== prev) { rank = i + 1; prev = r.points; } r.rank = rank; });
+  const me = rows.find(r => r.id === req.user.id) || null;
+  res.json({
+    circuit: { id: circuit.id, name: circuit.name, slug: circuit.slug },
+    season,
+    standings: rows.slice(0, 100).map(({ id, ...r }) => ({ ...r, is_me: id === req.user.id })),
+    me: me ? { rank: me.rank, points: me.points } : null,
+  });
+});
+
+// Public profile for signed-in players: totals and picks on finished matches only.
+app.get('/api/users/:username', requireUser, (req, res) => {
+  const db = getDb();
+  const user = db.prepare('SELECT id, username, display_name, avatar, created_at FROM users WHERE username = ?').get(String(req.params.username).toLowerCase());
+  if (!user) return res.status(404).json({ error: 'Player not found' });
+  const revealed = `
+    FROM predictions p JOIN matches m ON m.id = p.match_id
+    JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id JOIN tournaments t ON e.tournament_id = t.id
+    WHERE p.user_id = ? AND m.status = 'completed' AND p.is_scored = 1`;
+  const totals = db.prepare(`
+    SELECT COALESCE(SUM(p.points_earned), 0) AS points, COUNT(p.id) AS picks,
+      COALESCE(SUM(CASE WHEN p.predicted_winner = m.winner_name THEN 1 ELSE 0 END), 0) AS winners,
+      COUNT(DISTINCT t.id) AS tournaments ${revealed}
+  `).get(user.id);
+  const cols = `p.id, p.predicted_winner, p.predicted_score, p.points_earned, m.player1_name, m.player2_name,
+    m.winner_name, m.score, m.status AS match_status, r.name AS round_name, e.code AS event_code, t.name AS tournament_name, t.id AS tournament_id`;
+  const recent = db.prepare(`SELECT ${cols} ${revealed} ORDER BY COALESCE(m.scheduled_time, p.updated_at) DESC LIMIT 10`).all(user.id);
+  const best = db.prepare(`SELECT ${cols} ${revealed} AND p.points_earned > 0 ORDER BY p.points_earned DESC, m.scheduled_time DESC LIMIT 3`).all(user.id);
+  res.json({ ...user, id: undefined, is_me: user.id === req.user.id, totals, recent, best });
+});
+
 // ─── TOURNAMENT ROUTES ────────────────────────────────────────────────
 
 app.get('/api/tournaments', (req, res) => {
@@ -470,6 +504,37 @@ app.get('/api/predictions/:userId', requireSelf(), (req, res) => {
   res.json(predictions);
 });
 
+// ─── PUSH NOTIFICATIONS ───────────────────────────────────────────────
+app.get('/api/push/public-key', (_req, res) => {
+  res.json({ key: notifications.vapidKeys().publicKey });
+});
+
+app.post('/api/push/subscribe', requireUser, (req, res) => {
+  const endpoint = str(req.body.endpoint);
+  const p256dh = str(req.body.keys?.p256dh), auth = str(req.body.keys?.auth);
+  if (!notifications.isAllowedEndpoint(endpoint) || !p256dh || !auth || endpoint.length > 1000 || p256dh.length > 200 || auth.length > 100) {
+    return res.status(400).json({ error: 'Not a valid push subscription' });
+  }
+  getDb().prepare(`
+    INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)
+    ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth
+  `).run(endpoint, req.user.id, p256dh, auth);
+  res.json({ success: true });
+});
+
+app.post('/api/push/unsubscribe', requireUser, (req, res) => {
+  getDb().prepare('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?').run(str(req.body.endpoint), req.user.id);
+  res.json({ success: true });
+});
+
+// ─── FORM GUIDE ───────────────────────────────────────────────────────
+app.get('/api/matches/:id/form', requireUser, (req, res) => {
+  const form = require('./form').matchForm(getDb(), req.params.id);
+  if (!form) return res.status(404).json({ error: 'Match not found' });
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.json(form);
+});
+
 // ─── LEAGUE ROUTES ────────────────────────────────────────────────────
 
 const isLeagueMember = (db, leagueId, userId) =>
@@ -570,7 +635,7 @@ app.get('/api/leagues/:id', requireLeagueMember, (req, res) => {
   `).get(req.league.id);
 
   const members = db.prepare(`
-    SELECT u.id, u.display_name, u.avatar,
+    SELECT u.id, u.username, u.display_name, u.avatar,
       COALESCE(SUM(p.points_earned), 0) as total_points,
       COUNT(p.id) as predictions_made
     FROM league_members lm
@@ -968,6 +1033,7 @@ app.post('/api/admin/discovered/:id/dismiss', adminAuth, (req, res) => {
 const { addScraperRoutes, startScheduledScraper } = require('./scraper');
 addScraperRoutes(app, adminAuth);
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') startScheduledScraper();
+if (!IS_TEST) notifications.startReminderLoop();
 
 try {
   const { addAutoScraperRoutes } = require('./scraper-auto');
