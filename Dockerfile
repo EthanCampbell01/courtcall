@@ -1,11 +1,11 @@
-FROM node:20-slim AS frontend-build
+FROM node:22-slim AS frontend-build
 WORKDIR /app/client
 COPY client/package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY client/ ./
 RUN npm run build
 
-FROM node:20-slim
+FROM node:22-slim
 # Build tools + Chromium for Puppeteer (system Chrome avoids 170MB bundled download)
 RUN apt-get update && apt-get install -y \
     python3 make g++ \
