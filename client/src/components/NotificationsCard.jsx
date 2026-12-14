@@ -24,7 +24,7 @@ export default function NotificationsCard() {
         <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 2 }}>
           {state === 'needs-install'
             ? 'On iPhone, tap Share, then Add to Home Screen, then open CourtCall from there.'
-            : 'Results as they happen, and a nudge before picks lock.'}
+            : 'Results, a nudge before picks lock, and a Monday league recap.'}
         </div>
       </div>
       {state === 'off' && (

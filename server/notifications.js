@@ -153,13 +153,57 @@ async function sendDeadlineReminders(db = getDb(), now = new Date()) {
   await flush();
 }
 
+const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th'}`;
+
+/**
+ * Monday morning (UK time), once per league per player: the league's week in one notification.
+ * Only for leagues that had results that week.
+ */
+async function sendWeeklyRecaps(db = getDb(), now = new Date()) {
+  ensureTables(db);
+  const uk = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: 'numeric', hourCycle: 'h23' }).formatToParts(now);
+  const weekday = uk.find(p => p.type === 'weekday').value;
+  const hour = Number(uk.find(p => p.type === 'hour').value);
+  if (weekday !== 'Mon' || hour < 9 || hour >= 12) return;
+  const weekKey = now.toLocaleDateString('en-CA', { timeZone: 'Europe/London' }); // the Monday's date
+
+  const { leagueWeek } = require('./play');
+  const leagues = db.prepare(`
+    SELECT DISTINCT l.* FROM leagues l JOIN league_members lm ON lm.league_id = l.id
+    WHERE EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = lm.user_id)
+  `).all();
+  for (const league of leagues) {
+    const week = leagueWeek(db, league, now);
+    if (!week.results || !week.player) continue;
+    const members = db.prepare(`
+      SELECT lm.user_id FROM league_members lm
+      WHERE lm.league_id = ? AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = lm.user_id)
+    `).all(league.id);
+    for (const { user_id } of members) {
+      if (!once(db, `week:${league.id}:${user_id}:${weekKey}`)) continue;
+      const rank = week.ranks[user_id];
+      const move = week.moves[user_id];
+      const where = rank ? `You're ${ordinal(rank)}${move > 0 ? ` (up ${move})` : move < 0 ? ` (down ${-move})` : ''}.` : '';
+      const top = week.player.display_name;
+      track(sendToUser(db, user_id, {
+        title: `🏆 Your week in ${league.name}`,
+        body: `${top} top scored with +${week.player.points}${week.player.level_with ? ' (shared)' : ''}. ${where}`.trim(),
+        url: `/leagues/${league.id}`,
+        tag: `week-${league.id}`,
+      }));
+    }
+  }
+  await flush();
+}
+
 function startReminderLoop() {
-  const run = () => sendDeadlineReminders().catch(err => console.error('reminders failed:', err.message));
+  const run = () => Promise.all([sendDeadlineReminders(), sendWeeklyRecaps()])
+    .catch(err => console.error('reminders failed:', err.message));
   setTimeout(run, 60 * 1000);
   setInterval(run, 10 * 60 * 1000);
 }
 
 module.exports = {
   ensureTables, vapidKeys, isAllowedEndpoint, setSender, sendToUser, notifyMatchResult,
-  sendDeadlineReminders, startReminderLoop, flush,
+  sendDeadlineReminders, sendWeeklyRecaps, startReminderLoop, flush,
 };
