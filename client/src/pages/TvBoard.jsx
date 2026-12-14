@@ -69,7 +69,7 @@ function Result({ m }) {
   const draw = m.winner_name === 'Draw';
   const p1Won = m.winner_name === m.player1_name;
   const loser = p1Won ? m.player2_name : m.player1_name;
-  const score = m.score && m.format !== 'team_tie' ? winnerFirst(m.score, p1Won) : m.score;
+  const score = m.score && !draw ? winnerFirst(m.score, p1Won) : m.score; // winner's games (or rubbers) first
   const picks = m.split ? m.split.p1 + m.split.p2 + (m.split.draw || 0) : 0;
   return (
     <li className="tv-result">

@@ -171,6 +171,9 @@ export default function TournamentDetail() {
               {currentEvent?.format === 'team_tie' && (
                 <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· team ties</span>
               )}
+              {currentEvent?.format === 'team_ko' && (
+                <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· cup</span>
+              )}
             </span>
             <span style={{ fontSize: 10, opacity: 0.7 }}>{activeEvent + 1} / {events.length} ▾</span>
           </button>
@@ -214,7 +217,7 @@ export default function TournamentDetail() {
                       cursor: 'pointer', textAlign: 'left',
                     }}
                   >
-                    <span>{e.code || e.name}{e.format === 'one_set' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· one set</span>}{e.format === 'team_tie' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· team ties</span>}</span>
+                    <span>{e.code || e.name}{e.format === 'one_set' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· one set</span>}{e.format === 'team_tie' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· team ties</span>}{e.format === 'team_ko' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· cup</span>}</span>
                     {i === activeEvent && <span style={{ fontSize: 16 }}>✓</span>}
                   </button>
                 ))}

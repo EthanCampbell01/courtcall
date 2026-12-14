@@ -505,13 +505,14 @@ app.post('/api/predictions', requireUser, (req, res) => {
   if (!isPredictable(match)) return res.status(400).json({ error: "This match doesn't have two players yet" });
   if (isLocked(match)) return res.status(400).json({ error: 'Picks for this match are locked' });
   const teamTie = match.format === 'team_tie';
+  const cupTie = match.format === 'team_ko';
   const { DRAW } = require('./ratings');
   const isDraw = teamTie && predicted_winner === DRAW;
   if (!isDraw && predicted_winner !== match.player1_name && predicted_winner !== match.player2_name) {
-    return res.status(400).json({ error: teamTie ? 'Pick one of the teams, or a draw' : 'Predicted winner must be one of the match players' });
+    return res.status(400).json({ error: teamTie ? 'Pick one of the teams, or a draw' : cupTie ? 'Pick the team that goes through' : 'Predicted winner must be one of the match players' });
   }
-  // One-set events and team ties have no set count; a team tie needs its rubber score.
-  const noSets = match.format === 'one_set' || teamTie;
+  // One-set events and team ties have no set count; a league tie needs its rubber score, a cup tie just the winner.
+  const noSets = match.format === 'one_set' || teamTie || cupTie;
   if (!noSets && predicted_sets == null) return res.status(400).json({ error: 'Pick 2 or 3 sets' });
   if (teamTie && !predicted_score) return res.status(400).json({ error: 'Pick the rubber score, like 4-2' });
   if (predicted_score) {

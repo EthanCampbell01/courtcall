@@ -26,10 +26,12 @@ const WINS = [[6, 0], [5, 1], [4, 2]];
 /**
  * A BUCS team tie: six rubbers between two university teams. Pick the home
  * team, the away team or a draw, then the rubber score.
+ * A cup tie (format 'team_ko') is knockout: just pick the team that goes through.
  */
 export default function TeamTiePick({ match, tournamentId, odds, initialPick, initialScore, isEdit, showToast, run }) {
   const goBack = useGoBack();
   const home = match.player1_name, away = match.player2_name;
+  const cup = match.format === 'team_ko';
   const [pick, setPick] = useState(initialPick || null); // home name, away name or 'Draw'
   const [score, setScore] = useState(initialScore || null); // "4-2", home first
   const [saving, setSaving] = useState(false);
@@ -46,19 +48,19 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
   };
 
   const outcomes = [
-    { id: home, label: home, side: 'Home', points: odds?.player1?.points, chance: odds?.player1?.chance },
-    { id: DRAW, label: 'Draw', side: '3–3', points: odds?.draw?.points ?? 25 },
-    { id: away, label: away, side: 'Away', points: odds?.player2?.points, chance: odds?.player2?.chance },
+    { id: home, label: home, side: cup ? 'Home · goes through' : 'Home', points: odds?.player1?.points, chance: odds?.player1?.chance },
+    ...(cup ? [] : [{ id: DRAW, label: 'Draw', side: '3–3', points: odds?.draw?.points ?? 25 }]),
+    { id: away, label: away, side: cup ? 'Away · goes through' : 'Away', points: odds?.player2?.points, chance: odds?.player2?.chance },
   ];
   const picked = outcomes.find(o => o.id === pick);
   const resultPoints = picked?.points ?? 10;
-  const canSave = !!pick && !!score && !saving;
+  const canSave = !!pick && (cup || !!score) && !saving;
 
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
     try {
-      await api.submitPrediction({ match_id: match.id, predicted_winner: pick, predicted_sets: null, predicted_score: score });
+      await api.submitPrediction({ match_id: match.id, predicted_winner: pick, predicted_sets: null, predicted_score: cup ? null : score });
       if (isEdit || !run) { goBack(`/tournament/${tournamentId}`); showToast(isEdit ? 'Pick updated 🎾' : 'Pick locked in 🎾'); return; }
       const left = await run.advance();
       showToast(left > 0 ? `Locked in 🎾 ${left} to go` : run.total > 1 ? 'All picked 🎉 Results land as they come in' : 'Pick locked in 🎾');
@@ -81,14 +83,14 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
         {showRun && <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--mono)', marginTop: -6 }}>{run.total} to pick</span>}
       </div>
       <div style={{ fontSize: 12, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600 }}>
-        Team tie · 6 rubbers
+        {cup ? 'Cup tie · knockout' : 'Team tie · 6 rubbers'}
       </div>
       <h2 style={{ fontSize: 20, fontWeight: 700, margin: '4px 0 18px', lineHeight: 1.25 }}>
         {home} <span style={{ color: 'var(--text-dim)', fontWeight: 500 }}>v</span> {away}
       </h2>
 
       <div id="tie-result-label" style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, marginBottom: 8 }}>
-        Result
+        {cup ? 'Who goes through?' : 'Result'}
       </div>
       <div role="radiogroup" aria-labelledby="tie-result-label" style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 22 }}>
         {outcomes.map(o => {
@@ -117,7 +119,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
         })}
       </div>
 
-      {pick && pick !== DRAW && (
+      {!cup && pick && pick !== DRAW && (
         <>
           <div id="tie-score-label" style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, marginBottom: 8 }}>
             Rubbers to {pick}
@@ -142,9 +144,15 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
       )}
 
       <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 20 }}>
-        Right result <strong style={{ color: 'var(--text)' }}>+{resultPoints}</strong>
-        {' · '}exact score <strong style={{ color: 'var(--text)' }}>+{SCORE_POINTS}</strong>
-        {' · '}both <strong style={{ color: 'var(--text)' }}>+{BOTH_BONUS}</strong> bonus
+        {cup ? (
+          <>Back the team that goes through: <strong style={{ color: 'var(--text)' }}>+{resultPoints}</strong>. Underdogs pay more.</>
+        ) : (
+          <>
+            Right result <strong style={{ color: 'var(--text)' }}>+{resultPoints}</strong>
+            {' · '}exact score <strong style={{ color: 'var(--text)' }}>+{SCORE_POINTS}</strong>
+            {' · '}both <strong style={{ color: 'var(--text)' }}>+{BOTH_BONUS}</strong> bonus
+          </>
+        )}
         {odds && odds.basis === 'none' && <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 4 }}>No results between these teams yet, so they start even.</div>}
       </div>
 
@@ -157,9 +165,9 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
         {pick && (
           <div aria-live="polite" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 8, fontSize: 13 }}>
             <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {pick === DRAW ? 'A draw' : `${pick} to win`}{score ? ` · ${scoreWords(score)}` : ''}
+              {pick === DRAW ? 'A draw' : cup ? `${pick} through` : `${pick} to win`}{!cup && score ? ` · ${scoreWords(score)}` : ''}
             </span>
-            <span style={{ fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>up to +{resultPoints + (score ? SCORE_POINTS + BOTH_BONUS : 0)}</span>
+            <span style={{ fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>{cup ? '' : 'up to '}+{resultPoints + (!cup && score ? SCORE_POINTS + BOTH_BONUS : 0)}</span>
           </div>
         )}
         <div style={{ display: 'flex', gap: 8 }}>
@@ -174,7 +182,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
             background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
             color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700, opacity: saving ? 0.7 : 1,
           }}>
-            {saving ? 'Saving…' : !pick ? 'Pick a result' : !score ? 'Pick the rubber score' : isEdit ? 'Update pick' : run && run.remaining > 0 ? 'Lock it in · next →' : 'Lock it in 🎾'}
+            {saving ? 'Saving…' : !pick ? (cup ? 'Pick a team' : 'Pick a result') : !cup && !score ? 'Pick the rubber score' : isEdit ? 'Update pick' : run && run.remaining > 0 ? 'Lock it in · next →' : 'Lock it in 🎾'}
           </button>
         </div>
       </div>
