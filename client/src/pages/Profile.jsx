@@ -110,9 +110,9 @@ export default function Profile() {
                 <li key={b.id} title={has ? b.label : `Not yet: ${b.label}`} style={{
                   display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 999,
                   background: has ? 'var(--card)' : 'transparent', border: `1px ${has ? 'solid' : 'dashed'} var(--border)`,
-                  fontSize: 12, color: has ? 'var(--text)' : 'var(--text-dim)', opacity: has ? 1 : 0.7,
+                  fontSize: 12, color: has ? 'var(--text)' : 'var(--text-muted)',
                 }}>
-                  <span aria-hidden="true" style={{ filter: has ? 'none' : 'grayscale(1)' }}>{b.icon}</span>
+                  <span aria-hidden="true" style={{ filter: has ? 'none' : 'grayscale(1)', opacity: has ? 1 : 0.5 }}>{b.icon}</span>
                   {b.label}
                   {!has && <span className="sr-only"> (not earned yet)</span>}
                 </li>
