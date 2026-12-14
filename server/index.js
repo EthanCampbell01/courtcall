@@ -100,6 +100,8 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
     try { db.exec("ALTER TABLE events ADD COLUMN format TEXT DEFAULT 'best_of_3'"); } catch (e) { /* already exists */ }
     // Underdog points: the payout for the correct winner, fixed when the pick is saved
     try { db.exec('ALTER TABLE predictions ADD COLUMN winner_points INTEGER'); } catch (e) { /* already exists */ }
+    // Imported past seasons: kept for ratings and form, hidden from the Draws list
+    try { db.exec('ALTER TABLE tournaments ADD COLUMN hidden INTEGER DEFAULT 0'); } catch (e) { /* already exists */ }
     try { db.exec('ALTER TABLE discovered_tournaments ADD COLUMN suggested_circuit_id TEXT'); } catch (e) { /* already exists */ }
     try { db.exec('ALTER TABLE discovered_tournaments ADD COLUMN start_date TEXT'); } catch (e) { /* already exists */ }
 
@@ -233,7 +235,7 @@ app.get('/api/circuits', (_req, res) => {
   const circuits = db.prepare(`
     SELECT c.*,
       (SELECT COUNT(*) FROM circuit_members WHERE circuit_id = c.id) as member_count,
-      (SELECT COUNT(*) FROM tournaments WHERE circuit_id = c.id) as tournament_count
+      (SELECT COUNT(*) FROM tournaments WHERE circuit_id = c.id AND COALESCE(hidden, 0) = 0) as tournament_count
     FROM circuits c
     WHERE c.is_public = 1
     ORDER BY member_count DESC
@@ -266,7 +268,7 @@ app.get('/api/circuits/:slug', (req, res) => {
   circuit.tournaments = db.prepare(`
     SELECT t.*,
       (SELECT COUNT(*) FROM matches m JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id WHERE e.tournament_id = t.id) as match_count
-    FROM tournaments t WHERE t.circuit_id = ?
+    FROM tournaments t WHERE t.circuit_id = ? AND COALESCE(t.hidden, 0) = 0
     ORDER BY COALESCE(t.start_date, t.dates) ASC
   `).all(circuit.id);
 
@@ -391,8 +393,9 @@ app.get('/api/tournaments', (req, res) => {
   `;
 
   const params = [new Date().toISOString()];
+  query += ' WHERE COALESCE(t.hidden, 0) = 0';
   if (circuitId) {
-    query += ' WHERE t.circuit_id = ?';
+    query += ' AND t.circuit_id = ?';
     params.push(String(circuitId));
   }
   query += ' ORDER BY COALESCE(t.start_date, t.dates) ASC';
@@ -856,6 +859,23 @@ app.delete('/api/admin/results/:matchId', adminAuth, (req, res) => {
   res.json({ success: true });
 });
 
+// ─── HISTORY IMPORT ───────────────────────────────────────────────────
+app.get('/api/admin/import-history', adminAuth, (_req, res) => {
+  res.json(require('./history').jobStatus());
+});
+
+app.post('/api/admin/import-history', adminAuth, (req, res) => {
+  const year = new Date().getFullYear();
+  const seasons = Array.isArray(req.body.seasons) ? req.body.seasons.map(Number) : [year - 2, year - 1, year];
+  if (!seasons.length || seasons.some(y => !Number.isInteger(y) || y < 2015 || y > year)) {
+    return res.status(400).json({ error: `Seasons must be years from 2015 to ${year}` });
+  }
+  const circuitId = str(req.body.circuit_id) || 'ti-ulster';
+  if (!getDb().prepare('SELECT 1 FROM circuits WHERE id = ?').get(circuitId)) return res.status(404).json({ error: 'Circuit not found' });
+  if (!require('./history').startJob({ circuitId, seasons })) return res.status(409).json({ error: 'An import is already running' });
+  res.status(202).json({ started: true, circuitId, seasons });
+});
+
 // ─── SCORING INFO ─────────────────────────────────────────────────────
 app.get('/api/scoring', (_req, res) => res.json(SCORING));
 
@@ -1057,6 +1077,8 @@ const { addScraperRoutes, startScheduledScraper } = require('./scraper');
 addScraperRoutes(app, adminAuth);
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') startScheduledScraper();
 if (!IS_TEST) notifications.startReminderLoop();
+// First deploy: quietly import the last three seasons so ratings have history
+if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') require('./history').scheduleFirstRunImport();
 
 try {
   const { addAutoScraperRoutes } = require('./scraper-auto');

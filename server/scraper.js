@@ -771,7 +771,7 @@ function parseScheduleTimesFromHtml(html) {
  * @param {string} tournamentGuid - The GUID from the TI URL
  * @param {string} tournamentId - Our internal tournament ID
  */
-async function scrapeTournamentDraws(tournamentGuid, tournamentId) {
+async function scrapeTournamentDraws(tournamentGuid, tournamentId, { history = false } = {}) {
   console.log(`🎾 Scraping draws for tournament ${tournamentGuid}...`);
 
   // 1. Fetch the draws landing page — this lists all individual draw events
@@ -814,7 +814,8 @@ async function scrapeTournamentDraws(tournamentGuid, tournamentId) {
   // 2. Fetch tournament-wide match schedule from the /Matches page.
   //    This is the most reliable source for scheduled times — it groups every match
   //    by time slot (7:00 PM, 8:00 PM …) across all draws for each day.
-  const tournamentSchedule = await fetchTournamentSchedule(tournamentGuid);
+  // Past tournaments: times are in each match's footer, so skip the extra schedule requests.
+  const tournamentSchedule = history ? {} : await fetchTournamentSchedule(tournamentGuid);
 
   // 3. Fetch all draw data into memory first — only wipe DB if we get actual matches
   const fetchedEvents = [];
@@ -846,7 +847,7 @@ async function scrapeTournamentDraws(tournamentGuid, tournamentId) {
 
       // Fallback: try tabindex=0 / Puppeteer for any remaining unscheduled matches
       const unscheduledCount = matches.filter(m => !m.scheduled_time).length;
-      if (unscheduledCount > 0) {
+      if (unscheduledCount > 0 && !history) {
         const scheduleTimes = await fetchScheduleTimes(event.tournamentGuid, event.drawId);
         if (Object.keys(scheduleTimes).length > 0) {
           console.log(`   Found ${Object.keys(scheduleTimes).length} additional times`);
@@ -1043,6 +1044,27 @@ function getRoundSortOrder(name) {
  * in the `discovered_tournaments` table for admin review.
  * @param {string} [searchUrl] - Override the default discovery URL
  */
+/** Every tournament tournamentsoftware lists for one month (all result pages). */
+async function searchMonth(year, month) {
+  const SEARCH_ENDPOINT = 'https://ti.tournamentsoftware.com/find/tournament/DoSearch';
+  const found = [];
+  for (let page = 1; page <= 20; page++) {
+    const html = await postForm(SEARCH_ENDPOINT, {
+      'Page': page,
+      'TournamentExtendedFilter.SportID': 0,
+      'TournamentFilter.DateFilterType': 1,
+      'TournamentFilter.YearNr': year,
+      'TournamentFilter.MonthNr': month,
+      'TournamentFilter.Q': '',
+    });
+    const before = found.length;
+    for (const t of parseTournamentList(html)) if (!found.some(f => f.guid === t.guid)) found.push(t);
+    await delay(REQUEST_DELAY_MS);
+    if (found.length === before) break; // no new results on this page
+  }
+  return found;
+}
+
 async function discoverNewTournaments(searchUrl) {
   const db = getDb();
   const SEARCH_ENDPOINT = 'https://ti.tournamentsoftware.com/find/tournament/DoSearch';
@@ -1346,6 +1368,7 @@ function addScraperRoutes(app, adminAuth) {
 }
 
 module.exports = {
+  searchMonth,
   importParsedEvents,
   inferFormat,
   splitConsolation,

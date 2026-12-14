@@ -735,6 +735,65 @@ ScraperPanel.propTypes = {
   showToast: PropTypes.func.isRequired,
 };
 
+// Import past seasons so ratings and the form guide have history. Runs in the
+// background on the server; this card shows progress.
+function HistoryImport({ showToast }) {
+  const [job, setJob] = useState(null);
+  const year = new Date().getFullYear();
+  const [seasons, setSeasons] = useState([year - 2, year - 1, year]);
+
+  const load = () => fetch('/api/admin/import-history', { credentials: 'same-origin' }).then(r => r.json()).then(setJob).catch(() => {});
+  useEffect(() => {
+    load();
+    const t = setInterval(() => { if (job?.status === 'running') load(); }, 5000);
+    return () => clearInterval(t);
+  }, [job?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const start = async () => {
+    const res = await fetch('/api/admin/import-history', {
+      method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ seasons, circuit_id: 'ti-ulster' }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) return showToast(body.error || 'Could not start the import');
+    showToast('Import started. It runs in the background.');
+    load();
+  };
+
+  const toggle = (y) => setSeasons(s => (s.includes(y) ? s.filter(x => x !== y) : [...s, y].sort()));
+
+  return (
+    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
+      <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>📚 Import past seasons</div>
+      <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
+        Pulls finished Ulster senior tournaments from tournamentsoftware so ratings, underdog points and the form guide have history.
+        They stay out of the Draws list. Runs once by itself on first deploy; already-imported tournaments are skipped.
+      </p>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 12 }} role="group" aria-label="Seasons">
+        {[year - 3, year - 2, year - 1, year].map(y => (
+          <button key={y} type="button" aria-pressed={seasons.includes(y)} onClick={() => toggle(y)} style={{
+            flex: 1, padding: '8px 0', borderRadius: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600,
+            border: `1px solid ${seasons.includes(y) ? 'var(--accent)' : 'var(--border)'}`,
+            background: seasons.includes(y) ? 'var(--accent-glow)' : 'transparent', color: seasons.includes(y) ? 'var(--accent)' : 'var(--text-muted)',
+          }}>{y}</button>
+        ))}
+      </div>
+      <button onClick={start} disabled={job?.status === 'running' || !seasons.length} style={{
+        width: '100%', padding: 12, borderRadius: 10, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 13,
+        opacity: job?.status === 'running' || !seasons.length ? 0.6 : 1,
+      }}>{job?.status === 'running' ? 'Importing…' : 'Import selected seasons'}</button>
+      {job && job.status !== 'idle' && (
+        <div role="status" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 10, lineHeight: 1.6 }}>
+          {job.status === 'running' && <>Working on: {job.current || 'starting'}<br /></>}
+          {job.status === 'done' && <>Finished {job.finishedAt ? new Date(job.finishedAt).toLocaleString('en-GB') : ''}<br /></>}
+          {job.status === 'failed' && <>Stopped: {job.error}<br /></>}
+          {job.imported ?? 0} imported · {job.skipped ?? 0} already there · {job.failed ?? 0} failed
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ScraperPanel({ tournaments, showToast }) {
   const [selectedTournament, setSelectedTournament] = useState('');
   const [tiUrl, setTiUrl] = useState('');
@@ -840,6 +899,7 @@ function ScraperPanel({ tournaments, showToast }) {
 
   return (
     <div>
+      <HistoryImport showToast={showToast} />
       <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>🔗 How it works</div>
         <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
