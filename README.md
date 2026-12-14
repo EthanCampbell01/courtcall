@@ -40,6 +40,10 @@ cd server && npm test
 | `HISTORY_IMPORT` | No | `off` skips the automatic first-deploy import of the last three seasons. |
 | `HISTORY_CIRCUITS` | No | Circuits to import history for (default `ti-ulster`). |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | No | Push notification keys. Generated and stored automatically if not set. |
+| `PUBLIC_URL` | No | The site's address, e.g. `https://courtcall.app`, used in link previews. Worked out from each request if unset. |
+| `BACKUP_DIR` / `BACKUP_KEEP` | No | Where backups go (default: a `backups` folder next to the database) and how many to keep (default 14). |
+| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Recommended | Off-site copy of each backup to S3-compatible storage (see Backups). Optional: `BACKUP_S3_REGION` (default `auto`), `BACKUP_S3_PREFIX`. |
+| `RESTORE_BACKUP` | No | A backup's file name: restores it on the next start (see Backups). Remove it afterwards. |
 | `ENABLE_BUY_IN` | No | Leave unset. Paid-entry leagues are off by default because they sit close to gambling regulation. |
 
 ## Deploy to Railway (recommended)
@@ -65,6 +69,25 @@ On first boot the server waits two minutes, then imports the last three seasons 
 3. Render will use `render.yaml` for configuration
 4. Add a **Disk** at `/data` for SQLite persistence
 5. Set `DB_PATH=/data/courtcall.db` in environment variables
+
+## Backups
+
+Every pick and league lives in one SQLite file, so CourtCall copies it:
+
+- **Before each deploy's migrations** (unless there's a copy from the last 6 hours), **once a day**, and on demand from **Admin Panel → Backups**, where any copy can also be downloaded.
+- The newest 14 are kept in a `backups` folder beside the database, on the Railway volume.
+
+Those copies protect against bad data or a bad deploy, but they share the volume with the database. To survive losing the volume, add off-site storage. Cloudflare R2's free tier is plenty:
+
+1. In Cloudflare, create an R2 bucket (e.g. `courtcall-backups`) and an API token with **Object Read & Write** on that bucket.
+2. On Railway, set `BACKUP_S3_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`), `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID` and `BACKUP_S3_SECRET_ACCESS_KEY`.
+3. Admin Panel → Backups → **Back up now**, and check it says "Off-site copy: on". Backblaze B2 and AWS S3 work the same way (set `BACKUP_S3_REGION` for those).
+
+**Restoring:** set `RESTORE_BACKUP` to the backup's file name (as listed in the Admin Panel) and redeploy. The current database is kept beside it as `courtcall.db.before-restore-<time>`, and the restore only happens once. Remove the setting afterwards. To restore from a downloaded file on your own machine: `cd server && npm run restore -- /path/to/backup.db.gz` with the server stopped.
+
+## Forgotten PINs
+
+Accounts have no email, so a forgotten PIN is reset by an admin: **Admin Panel → Players → Reset PIN** shows a one-time 6-digit PIN to send to the player. Their devices are signed out; they sign in with the one-time PIN and must choose a new one before doing anything else. Players can change their own PIN from the account menu (their other devices are signed out).
 
 ## How to add a real tournament
 

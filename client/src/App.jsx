@@ -26,6 +26,7 @@ const CircuitBrowser = lazy(() => import('./pages/CircuitBrowser'));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 const Standings = lazy(() => import('./pages/Standings'));
 const Profile = lazy(() => import('./pages/Profile'));
+const ChangePin = lazy(() => import('./pages/ChangePin'));
 
 const ONBOARDED_KEY = 'courtcall_onboarded';
 const knownOnboarded = (userId) => {
@@ -95,6 +96,7 @@ export default function App() {
   }, [user?.id]);
 
   if (!user) return checking ? <div aria-busy="true" style={{ minHeight: '100dvh' }} /> : <AuthScreen />;
+  if (user.must_change_pin) return <Suspense fallback={null}><ChangePin forced /></Suspense>;
   if (checkingOnboarding) return <div style={{ maxWidth: 480, margin: '0 auto', padding: '84px 20px 0' }}><Skeleton rows={4} /></div>;
   if (needsOnboarding) return (
     <Suspense fallback={null}>
@@ -181,6 +183,12 @@ export default function App() {
                     }}>
                       👤 My profile
                     </button>
+                    <button role="menuitem" onClick={() => { setShowUserMenu(false); navigate('/account/pin'); }} style={{
+                      width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
+                      color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 10,
+                    }}>
+                      🔑 Change PIN
+                    </button>
                     <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                     {user.is_admin && (<>
                     <button role="menuitem" onClick={() => { setShowUserMenu(false); navigate('/admin'); }} style={{
@@ -235,6 +243,7 @@ export default function App() {
           <Route path="/circuits" element={<CircuitBrowser />} />
           <Route path="/circuits/:slug/standings" element={<Standings />} />
           <Route path="/u/:username" element={<Profile />} />
+          <Route path="/account/pin" element={<ChangePin showToast={showToast} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>

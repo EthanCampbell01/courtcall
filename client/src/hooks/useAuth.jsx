@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../utils/api';
 
 const AuthContext = createContext(null);
@@ -37,18 +37,33 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const onSignedOut = () => setUser(null);
+    const onMustChange = () => setUser(prev => (prev ? { ...prev, must_change_pin: true } : prev));
     window.addEventListener('courtcall:signed-out', onSignedOut);
-    return () => window.removeEventListener('courtcall:signed-out', onSignedOut);
+    window.addEventListener('courtcall:must-change-pin', onMustChange);
+    return () => {
+      window.removeEventListener('courtcall:signed-out', onSignedOut);
+      window.removeEventListener('courtcall:must-change-pin', onMustChange);
+    };
   }, []);
 
-  const login = useCallback((userData) => { setChecking(false); setUser(userData); }, []);
+  // The PIN just used to sign in, kept in memory only: after signing in with a
+  // one-time PIN, choosing a new one doesn't make you type the old one again.
+  const lastPin = useRef(null);
+
+  const login = useCallback((userData, pin) => {
+    setChecking(false);
+    if (pin) lastPin.current = pin;
+    if (userData && !userData.must_change_pin) lastPin.current = null;
+    setUser(userData);
+  }, []);
   const logout = useCallback(() => {
+    lastPin.current = null;
     api.logout().catch(() => {});
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, checking, login, logout }}>
+    <AuthContext.Provider value={{ user, checking, login, logout, lastPin: lastPin.current }}>
       {children}
     </AuthContext.Provider>
   );

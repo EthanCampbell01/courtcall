@@ -80,9 +80,9 @@ export default function AdminPanel({ showToast }) {
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>Add tournaments, input draws, enter results</p>
 
       <div style={{ display: 'flex', gap: 6, marginBottom: 20, overflowX: 'auto' }}>
-        {['scraper', 'matches', 'tournament', 'results', 'users'].map(t => (
+        {['scraper', 'matches', 'tournament', 'results', 'users', 'backups'].map(t => (
           <button key={t} onClick={() => setTab(t)} style={tabStyle(tab === t)}>
-            {t === 'scraper' ? '🔗 TI Scraper' : t === 'matches' ? 'Add Matches' : t === 'tournament' ? 'Add Tournament' : t === 'results' ? 'Enter Results' : '👥 Users'}
+            {t === 'scraper' ? '🔗 TI Scraper' : t === 'matches' ? 'Add Matches' : t === 'tournament' ? 'Add Tournament' : t === 'results' ? 'Enter Results' : t === 'users' ? '👥 Players' : '💾 Backups'}
           </button>
         ))}
       </div>
@@ -92,6 +92,7 @@ export default function AdminPanel({ showToast }) {
       {tab === 'matches' && <AddMatches tournaments={tournaments} showToast={showToast} selectedTournament={selectedTournament} setSelectedTournament={setSelectedTournament} tournamentDetail={tournamentDetail} onAdded={() => selectedTournament && api.getTournament(selectedTournament).then(setTournamentDetail).catch(console.error)} />}
       {tab === 'results' && <EnterResults tournaments={tournaments} showToast={showToast} selectedTournament={selectedTournament} setSelectedTournament={setSelectedTournament} tournamentDetail={tournamentDetail} onResultSaved={() => selectedTournament && api.getTournament(selectedTournament).then(setTournamentDetail).catch(console.error)} />}
       {tab === 'users' && <UsersPanel showToast={showToast} />}
+      {tab === 'backups' && <BackupsPanel showToast={showToast} />}
       </>
       )}
     </div>
@@ -1205,6 +1206,17 @@ UsersPanel.propTypes = {
 function UsersPanel({ showToast }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const [confirmReset, setConfirmReset] = useState(null); // user id awaiting a second tap
+  const [issued, setIssued] = useState(null); // { username, temp_pin }
+
+  const resetPin = async (user) => {
+    if (confirmReset !== user.id) { setConfirmReset(user.id); return; }
+    setConfirmReset(null);
+    try { setIssued(await api.resetPin(user.id)); }
+    catch (e) { showToast(e.message || "Couldn't reset the PIN"); }
+  };
+  const shown = users.filter(u => !query.trim() || `${u.display_name} ${u.username}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   const getUserId = () => { try { return JSON.parse(window.localStorage.getItem('courtcall_user'))?.id; } catch { return null; } };
 
@@ -1236,9 +1248,24 @@ function UsersPanel({ showToast }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>{users.length} registered users</p>
-      {users.map(user => (
-        <div key={user.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      {issued && (
+        <div role="status" style={{ background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.3)', borderRadius: 14, padding: 16, marginBottom: 8 }}>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>One-time PIN for <strong style={{ color: 'var(--text)' }}>@{issued.username}</strong></div>
+          <div style={{ fontSize: 32, fontWeight: 700, fontFamily: 'var(--mono)', letterSpacing: 6, color: 'var(--accent)', margin: '6px 0' }}>{issued.temp_pin}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            Send it to them privately. They sign in with it once and then choose their own PIN. It isn't shown again.
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button onClick={() => { navigator.clipboard?.writeText(issued.temp_pin).then(() => showToast('PIN copied')).catch(() => {}); }} style={smallBtn}>📋 Copy</button>
+            <button onClick={() => setIssued(null)} style={{ ...smallBtn, background: 'transparent', color: 'var(--text-muted)' }}>Done</button>
+          </div>
+        </div>
+      )}
+      <label htmlFor="player-search" style={{ ...labelStyle, display: 'block' }}>Find a player</label>
+      <input id="player-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or username" style={{ ...inputStyle2, marginTop: 0, marginBottom: 4 }} autoCapitalize="off" autoCorrect="off" />
+      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>{shown.length} of {users.length} players</p>
+      {shown.map(user => (
+        <div key={user.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 22 }}>{user.avatar}</span>
             <div>
@@ -1246,14 +1273,21 @@ function UsersPanel({ showToast }) {
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>@{user.username}</div>
             </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <button onClick={() => resetPin(user)} onBlur={() => setConfirmReset(c => (c === user.id ? null : c))} style={{
+              ...smallBtn, background: confirmReset === user.id ? 'var(--orange-glow)' : 'transparent',
+              border: `1px solid ${confirmReset === user.id ? 'var(--orange)' : 'var(--border)'}`,
+              color: confirmReset === user.id ? 'var(--orange)' : 'var(--text-muted)',
+            }}>
+              {confirmReset === user.id ? 'Tap again to reset' : 'Reset PIN'}
+            </button>
             {user.is_admin && <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600, background: 'var(--accent-glow)', padding: '2px 8px', borderRadius: 6 }}>Admin</span>}
             <button
               onClick={() => toggleAdmin(user)}
               disabled={user.is_env_admin}
               title={user.is_env_admin ? 'Set via environment variable' : ''}
               style={{
-                padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: user.is_env_admin ? 'not-allowed' : 'pointer',
+                padding: '0 12px', minHeight: 40, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: user.is_env_admin ? 'not-allowed' : 'pointer',
                 border: `1px solid ${user.is_admin ? 'var(--red)' : 'var(--accent)'}`,
                 background: user.is_admin ? 'var(--red-glow)' : 'var(--accent-glow)',
                 color: user.is_admin ? 'var(--red)' : 'var(--accent)',
@@ -1265,6 +1299,68 @@ function UsersPanel({ showToast }) {
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+const smallBtn = { padding: '0 12px', minHeight: 40, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'var(--accent)', color: 'var(--bg)' };
+
+BackupsPanel.propTypes = {
+  showToast: PropTypes.func.isRequired,
+};
+
+// Copies of the database: when they were made, a manual one, and downloads.
+function BackupsPanel({ showToast }) {
+  const [data, setData] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const load = () => api.listBackups().then(setData).catch(e => showToast(e.message));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const makeNow = async () => {
+    setBusy(true);
+    try { const made = await api.makeBackup(); showToast(`Backed up (${Math.round(made.bytes / 1024)} KB)`); await load(); }
+    catch (e) { showToast(e.message || 'Backup failed'); }
+    setBusy(false);
+  };
+
+  if (!data) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Loading backups…</div>;
+  const st = data.status || {};
+  const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Automatic backups</div>
+        <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+          Daily, and before every deploy. The newest 14 are kept.<br />
+          Last backup: <strong style={{ color: 'var(--text)' }}>{when(st.last_backup)}</strong><br />
+          Off-site copy: {data.offsite
+            ? (st.last_upload_error
+              ? <strong style={{ color: 'var(--red)' }}>failing ({st.last_upload_error})</strong>
+              : <strong style={{ color: 'var(--accent)' }}>on, last {when(st.last_upload)}</strong>)
+            : <strong style={{ color: 'var(--orange)' }}>off</strong>}
+        </div>
+        {!data.offsite && (
+          <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 8, lineHeight: 1.5 }}>
+            These copies sit on the same disk as the database. To survive losing it, set the BACKUP_S3_* settings (see README), or download a copy now and then.
+          </div>
+        )}
+        <button onClick={makeNow} disabled={busy} style={{ ...smallBtn, marginTop: 12, minHeight: 44, padding: '0 16px', opacity: busy ? 0.6 : 1 }}>
+          {busy ? 'Backing up…' : '💾 Back up now'}
+        </button>
+      </div>
+      {data.backups.map(b => (
+        <div key={b.name} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 13, fontWeight: 600 }}>{when(b.created_at)} <span style={{ color: 'var(--text-dim)', fontWeight: 400 }}>· {b.name.match(/-([a-z]+)\.db/)?.[1]}</span></div>
+            <div style={{ fontSize: 11, color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{Math.round(b.bytes / 1024)} KB</div>
+          </div>
+          <a href={`/api/admin/backups/${b.name}`} download style={{ ...smallBtn, display: 'inline-flex', alignItems: 'center', background: 'transparent', border: '1px solid var(--border)', color: 'var(--text-muted)' }}>⬇ Download</a>
+        </div>
+      ))}
+      {data.backups.length === 0 && <div style={{ fontSize: 13, color: 'var(--text-dim)', textAlign: 'center', padding: 20 }}>No backups yet.</div>}
+      <div style={{ fontSize: 12, color: 'var(--text-dim)', lineHeight: 1.5 }}>
+        To restore one, set RESTORE_BACKUP to its file name on Railway and redeploy. The current database is kept beside it.
+      </div>
     </div>
   );
 }

@@ -13,6 +13,7 @@ export default function AuthScreen() {
   const [avatar, setAvatar] = useState('🎾');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
 
   const canSubmit = !loading && !!username && pin.length >= 4 && (mode === 'login' || (!!displayName.trim() && username.length >= 3));
   const handleSubmit = async (e) => {
@@ -27,7 +28,7 @@ export default function AuthScreen() {
       } else {
         user = await api.register(username, displayName, pin, avatar);
       }
-      login(user);
+      login(user, pin);
     } catch (err) {
       setError(err.message);
     }
@@ -142,9 +143,27 @@ export default function AuthScreen() {
           </button>
         </form>
 
-        <p style={{ textAlign: 'center', marginTop: 20, fontSize: 12, color: 'var(--text-dim)' }}>
-          No email needed — just a username and PIN
-        </p>
+        {mode === 'login' ? (
+          <div style={{ textAlign: 'center', marginTop: 14 }}>
+            <button type="button" onClick={() => setShowForgot(v => !v)} aria-expanded={showForgot} style={{
+              background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 13, cursor: 'pointer', minHeight: 44, padding: '0 8px',
+            }}>
+              Forgot your PIN?
+            </button>
+            {showForgot && (
+              <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55, margin: '4px 8px 0', textAlign: 'left',
+                background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
+                There's no email to reset it with, so ask whoever runs your CourtCall (your league organiser or club).
+                They can give you a one-time PIN from the Admin Panel, and you'll choose a new one as soon as you sign in.
+                Your picks and leagues stay as they are.
+              </p>
+            )}
+          </div>
+        ) : (
+          <p style={{ textAlign: 'center', marginTop: 20, fontSize: 12, color: 'var(--text-dim)' }}>
+            No email needed: just a username and PIN. Pick a PIN you'll remember.
+          </p>
+        )}
       </div>
     </main>
   );
