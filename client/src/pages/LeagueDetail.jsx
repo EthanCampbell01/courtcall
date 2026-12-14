@@ -8,9 +8,11 @@ import { plural } from '../utils/plural';
 import ReactionBar from '../components/ReactionBar';
 import { leagueCard, shareImage } from '../utils/shareCard';
 import ClubhouseKit from '../components/ClubhouseKit';
+import LeagueWeek, { useLeagueWeek } from '../components/LeagueWeek';
 
 export default function LeagueDetail() {
   const { id } = useParams();
+  const week = useLeagueWeek(id);
   const { user } = useAuth();
   const [league, setLeague] = useState(null);
   const [activity, setActivity] = useState([]);
@@ -116,18 +118,11 @@ export default function LeagueDetail() {
     fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
   });
 
-  return (
-    <div>
-      <BackButton to="/leagues" label="Leagues" />
-
-      <div style={{ marginBottom: 16 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 4px' }}>{league.name}</h2>
-        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-          {league.tournament_name || 'All tournaments'} · {league.members?.length || 0} {league.members?.length === 1 ? 'player' : 'players'}
-          {league.buy_in > 0 && <> · £{league.buy_in} buy-in · Pot: £{pot}</>}
-        </div>
-      </div>
-
+  // A new league leads with the invite; once it has a few players, the table comes first
+  // and the invite and club tools sit underneath it.
+  const small = (league.members?.length || 0) < 3;
+  const growBlock = (
+    <>
       {/* Invite code + share */}
       <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
@@ -187,6 +182,22 @@ export default function LeagueDetail() {
       )}
 
       <ClubhouseKit league={league} onTokenChange={(tv_token) => setLeague(l => ({ ...l, tv_token }))} />
+    </>
+  );
+
+  return (
+    <div>
+      <BackButton to="/leagues" label="Leagues" />
+
+      <div style={{ marginBottom: 16 }}>
+        <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 4px' }}>{league.name}</h2>
+        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+          {league.tournament_name || 'All tournaments'} · {league.members?.length || 0} {league.members?.length === 1 ? 'player' : 'players'}
+          {league.buy_in > 0 && <> · £{league.buy_in} buy-in · Pot: £{pot}</>}
+        </div>
+      </div>
+
+      {!!small && growBlock}
 
       {/* Prize pot */}
       {pot > 0 && (
@@ -206,6 +217,8 @@ export default function LeagueDetail() {
           </div>
         </div>
       )}
+
+      <LeagueWeek week={week} />
 
       {/* Tabs */}
       <div role="tablist" aria-label="League views" style={{ display: 'flex', gap: 4, marginBottom: 16, overflowX: 'auto' }}>
@@ -249,9 +262,17 @@ export default function LeagueDetail() {
                   <span style={{ fontSize: 22 }}>{m.avatar}</span>
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 600 }}>
-                      {m.username ? <Link to={`/u/${m.username}`} style={{ color: 'inherit', textDecoration: 'none' }}>{m.display_name}</Link> : m.display_name} {isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
+                      {m.username ? <Link to={`/u/${m.username}`} style={{ color: 'inherit', textDecoration: 'none' }}>{m.display_name}</Link> : m.display_name} {!!isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{m.predictions_made ? `${plural(m.predictions_made, 'pick')} scored` : 'No results yet'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>
+                      {m.predictions_made ? `${plural(m.predictions_made, 'pick')} scored` : 'No results yet'}
+                      {week?.moves?.[m.id] ? (
+                        <span style={{ marginLeft: 6, fontWeight: 700, color: week.moves[m.id] > 0 ? 'var(--accent)' : 'var(--red)' }}
+                          aria-label={`${week.moves[m.id] > 0 ? 'up' : 'down'} ${plural(Math.abs(week.moves[m.id]), 'place')} this week`}>
+                          {week.moves[m.id] > 0 ? '▲' : '▼'}{Math.abs(week.moves[m.id])}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
                 <div style={{
@@ -278,7 +299,7 @@ export default function LeagueDetail() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {activity.map((a, i) => {
                 const isYou = a.user_id === user.id;
-                const won = a.is_scored && a.points_earned > 0;
+                const won = !!a.is_scored && a.points_earned > 0;
                 return (
                   <div key={a.id} className="fade-in" style={{
                     background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
@@ -350,7 +371,7 @@ export default function LeagueDetail() {
             </div>
           </div>
 
-          {h2h && (
+          {!!h2h && (
             <div>
               {/* Score summary */}
               <div style={{
@@ -426,6 +447,15 @@ export default function LeagueDetail() {
             </div>
           )}
         </div>
+      )}
+
+      {!small && (
+        <section aria-labelledby="grow-h" style={{ marginTop: 28 }}>
+          <h3 id="grow-h" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, margin: '0 0 10px' }}>
+            Invite more players
+          </h3>
+          {growBlock}
+        </section>
       )}
     </div>
   );

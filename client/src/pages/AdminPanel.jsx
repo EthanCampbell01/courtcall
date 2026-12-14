@@ -81,8 +81,7 @@ export default function AdminPanel({ showToast }) {
           ) : 'Checking access...'}</div>
       )}
 
-      {isAdmin && (
-      <>
+      {!!isAdmin && <>
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>Add tournaments, input draws, enter results</p>
 
       <div style={{ display: 'flex', gap: 6, marginBottom: 20, overflowX: 'auto' }}>
@@ -101,8 +100,7 @@ export default function AdminPanel({ showToast }) {
       {tab === 'users' && <UsersPanel showToast={showToast} />}
       {tab === 'backups' && <BackupsPanel showToast={showToast} />}
       {tab === 'bucs' && <BucsPanel showToast={showToast} />}
-      </>
-      )}
+      </>}
     </div>
   );
 }
@@ -148,7 +146,7 @@ function LaunchPanel() {
               <span style={{ fontSize: 14, fontWeight: 600 }}>{c.label}<span className="sr-only"> ({c.state === 'todo' ? 'must fix' : c.state === 'warn' ? 'should fix' : c.state === 'ok' ? 'done' : 'note'})</span></span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{c.detail}</div>
-            {c.fix && c.state !== 'ok' && <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 4, lineHeight: 1.5 }}>→ {c.fix}</div>}
+            {!!c.fix && c.state !== 'ok' && <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 4, lineHeight: 1.5 }}>→ {c.fix}</div>}
           </li>
         ))}
       </ul>
@@ -347,8 +345,7 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
         </div>
       )}
 
-      {selectedRound && (
-        <>
+      {!!selectedRound && <>
           <div style={{ marginBottom: 14 }}>
             <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Matches (one per line)</label>
             <textarea
@@ -370,12 +367,9 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
           </button>
 
           <MatchTimePicker roundId={selectedRound} tournamentDetail={tournamentDetail} showToast={showToast} />
-        </>
-      )}
+        </>}
 
-      {selectedTournament && allRounds.length === 0 && (
-        <QuickSetup tournamentId={selectedTournament} showToast={showToast} onCreated={onAdded} />
-      )}
+      {!!selectedTournament && allRounds.length === 0 && <QuickSetup tournamentId={selectedTournament} showToast={showToast} onCreated={onAdded} />}
     </div>
   );
 }
@@ -639,8 +633,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
         </div>
       )}
 
-      {currentMatch && (
-        <>
+      {!!currentMatch && <>
           <div style={{ marginBottom: 14 }}>
             <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Winner</label>
             <select aria-label="Winner" value={winnerName} onChange={e => setWinnerName(e.target.value)} style={selectStyle}>
@@ -700,7 +693,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
           }}>
             {isCorrection ? 'Update Result & Rescore' : 'Save Result & Score Predictions'}
           </button>
-          {isCorrection && (
+          {!!isCorrection && (
             <button onClick={handleUndo} disabled={saving} style={{
               width: '100%', padding: 12, borderRadius: 12, marginTop: 8, cursor: 'pointer',
               background: 'transparent', border: '1px solid var(--red)', color: 'var(--red)', fontWeight: 600, fontSize: 13,
@@ -708,8 +701,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
               Clear this result
             </button>
           )}
-        </>
-      )}
+        </>}
 
       {tournamentDetail?.events?.length > 0 && (
         <RoundDeadlines key={tournamentDetail.id} tournamentDetail={tournamentDetail} showToast={showToast} onSaved={onResultSaved} />
@@ -841,7 +833,7 @@ function HistoryImport({ showToast }) {
         width: '100%', padding: 12, borderRadius: 10, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 13,
         opacity: job?.status === 'running' || !seasons.length ? 0.6 : 1,
       }}>{job?.status === 'running' ? 'Importing…' : 'Import selected seasons'}</button>
-      {job && job.status !== 'idle' && (
+      {!!job && job.status !== 'idle' && (
         <div role="status" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 10, lineHeight: 1.6 }}>
           {job.status === 'running' && <>Working on: {job.current || 'starting'}<br /></>}
           {job.status === 'done' && <>Finished {job.finishedAt ? new Date(job.finishedAt).toLocaleString('en-GB') : ''}<br /></>}
@@ -1196,8 +1188,8 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{disc.name}</div>
-          {disc.location && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 2 }}>📍 {disc.location}</div>}
-          {disc.start_date && <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>📅 {disc.start_date}</div>}
+          {!!disc.location && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 2 }}>📍 {disc.location}</div>}
+          {!!disc.start_date && <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>📅 {disc.start_date}</div>}
         </div>
         <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           <button onClick={() => setExpanded(e => !e)} style={{
@@ -1215,7 +1207,7 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
         </div>
       </div>
 
-      {expanded && (
+      {!!expanded && (
         <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
           <div style={{ marginBottom: 10 }}>
             <label style={labelStyle}>Circuit</label>
@@ -1299,7 +1291,7 @@ function UsersPanel({ showToast }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      {issued && (
+      {!!issued && (
         <div role="status" style={{ background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.3)', borderRadius: 14, padding: 16, marginBottom: 8 }}>
           <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>One-time PIN for <strong style={{ color: 'var(--text)' }}>@{issued.username}</strong></div>
           <div style={{ fontSize: 32, fontWeight: 700, fontFamily: 'var(--mono)', letterSpacing: 6, color: 'var(--accent)', margin: '6px 0' }}>{issued.temp_pin}</div>
@@ -1332,7 +1324,7 @@ function UsersPanel({ showToast }) {
             }}>
               {confirmReset === user.id ? 'Tap again to reset' : 'Reset PIN'}
             </button>
-            {user.is_admin && <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600, background: 'var(--accent-glow)', padding: '2px 8px', borderRadius: 6 }}>Admin</span>}
+            {!!user.is_admin && <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600, background: 'var(--accent-glow)', padding: '2px 8px', borderRadius: 6 }}>Admin</span>}
             <button
               onClick={() => toggleAdmin(user)}
               disabled={user.is_env_admin}

@@ -45,7 +45,7 @@ export default function CircuitBrowser() {
         Join a circuit to see tournaments and make predictions
       </p>
 
-      {error && (
+      {!!error && (
         <div style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, marginBottom: 14 }}>
           {error}
         </div>
@@ -68,7 +68,7 @@ export default function CircuitBrowser() {
                       <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{c.country}</div>
                     </div>
                   </div>
-                  {c.description && (
+                  {!!c.description && (
                     <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 8 }}>
                       {c.description}
                     </p>

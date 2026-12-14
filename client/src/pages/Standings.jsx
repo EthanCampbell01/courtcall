@@ -33,10 +33,10 @@ export default function Standings() {
         </select>
       </div>
 
-      {error && <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>{error}</div>}
+      {!!error && <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>{error}</div>}
       {!error && !data && <Skeleton rows={6} label="Loading standings" />}
 
-      {data && data.standings.length === 0 && (
+      {!!data && data.standings.length === 0 && (
         <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
           <div style={{ fontSize: 44, marginBottom: 12 }}>🏆</div>
           <div style={{ fontSize: 15, fontWeight: 600 }}>No results yet this season</div>
@@ -44,9 +44,8 @@ export default function Standings() {
         </div>
       )}
 
-      {data && data.standings.length > 0 && (
-        <>
-          {data.me && (
+      {!!data && data.standings.length > 0 && <>
+          {!!data.me && (
             <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}>
               You're <strong style={{ color: 'var(--accent)' }}>#{data.me.rank}</strong> with {data.me.points} pts
             </div>
@@ -77,8 +76,7 @@ export default function Standings() {
               ))}
             </tbody>
           </table>
-        </>
-      )}
+        </>}
     </div>
   );
 }

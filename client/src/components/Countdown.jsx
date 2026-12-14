@@ -32,6 +32,17 @@ export default function Countdown({ deadline, label = 'Predictions lock in' }) {
     );
   }
 
+  // Weeks away: a date reads better than a counter in the thousands of days.
+  if (diff > 1000 * 60 * 60 * 24 * 14) {
+    const when = new Date(target).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.15)', borderRadius: 14, marginBottom: 14 }}>
+        <span style={{ fontSize: 14 }}>🟢</span>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>Picks open until <strong style={{ color: 'var(--text)' }}>{when}</strong></span>
+      </div>
+    );
+  }
+
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
   const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));

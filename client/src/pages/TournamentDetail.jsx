@@ -126,7 +126,10 @@ export default function TournamentDetail() {
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              {predictedCount === predictableMatches.length ? '✅ All predictions made!' : `${predictedCount}/${predictableMatches.length} matches predicted`}
+              {/* This draw's count; the button below counts open matches across the tournament */}
+              {predictedCount === predictableMatches.length
+                ? `✅ All picked in ${currentEvent?.name || 'this draw'}`
+                : `${currentEvent?.name || 'This draw'}: ${predictedCount} of ${predictableMatches.length} picked`}
             </span>
             <span style={{ fontSize: 12, fontFamily: 'var(--mono)', fontWeight: 700, color: progressPct === 100 ? 'var(--accent)' : 'var(--orange)' }}>
               {progressPct}%
@@ -164,7 +167,7 @@ export default function TournamentDetail() {
               textAlign: 'left',
             }}
           >
-            <span>🎾 {currentEvent?.code || currentEvent?.name || 'Select Draw'}
+            <span>🎾 {currentEvent?.name || currentEvent?.code || 'Select Draw'}
               {currentEvent?.format === 'one_set' && (
                 <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· one set</span>
               )}
@@ -179,7 +182,7 @@ export default function TournamentDetail() {
           </button>
 
           {/* Full-screen draw picker sheet */}
-          {drawPickerOpen && (
+          {!!drawPickerOpen && (
             <div
               onClick={() => setDrawPickerOpen(false)}
               role="dialog" aria-modal="true" aria-label="Select draw"
@@ -217,7 +220,7 @@ export default function TournamentDetail() {
                       cursor: 'pointer', textAlign: 'left',
                     }}
                   >
-                    <span>{e.code || e.name}{e.format === 'one_set' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· one set</span>}{e.format === 'team_tie' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· team ties</span>}{e.format === 'team_ko' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· cup</span>}</span>
+                    <span>{e.name || e.code}{e.format === 'one_set' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· one set</span>}{e.format === 'team_tie' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· team ties</span>}{e.format === 'team_ko' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· cup</span>}</span>
                     {i === activeEvent && <span style={{ fontSize: 16 }}>✓</span>}
                   </button>
                 ))}
@@ -244,11 +247,16 @@ export default function TournamentDetail() {
             ))}
           </div>
 
-          {/* Deadline countdown */}
-          {currentRound && currentRound.prediction_deadline && !deadlinePassed && (
-            <Countdown deadline={currentRound.prediction_deadline} />
-          )}
-          {currentRound && deadlinePassed && (
+          {/* When the next pick in this round locks: a match locks at its start or the round deadline, whichever is first */}
+          {!!currentRound && !deadlinePassed && (() => {
+            const locks = (currentRound.matches || []).filter(isOpen)
+              .map(m => [m.scheduled_time, currentRound.prediction_deadline].filter(Boolean).sort()[0])
+              .filter(Boolean).sort();
+            if (!locks.length) return null;
+            const byStart = locks[0] !== currentRound.prediction_deadline;
+            return <Countdown deadline={locks[0]} label={byStart ? 'Next pick locks in' : 'Picks lock in'} />;
+          })()}
+          {!!currentRound && !!deadlinePassed && (
             <div style={{ fontSize: 11, color: 'var(--red)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
               🔒 Predictions locked for this round
             </div>
@@ -320,7 +328,7 @@ export default function TournamentDetail() {
                 <button
                   key={match.id}
                   onClick={() => !isLocked && navigate(`/predict/${id}/${match.id}`)}
-                  disabled={isLocked && !isCompleted}
+                  disabled={!!isLocked && !isCompleted}
                   style={{
                     background: isLocked && !isCompleted && !pred ? 'var(--bg-raised)' : 'var(--card)', border: `1px solid ${borderColor}`,
                     borderRadius: 14, padding: 14, cursor: isLocked ? 'default' : 'pointer',
@@ -329,20 +337,20 @@ export default function TournamentDetail() {
                     position: 'relative', overflow: 'hidden',
                   }}
                 >
-                  {stripeColor && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, ${stripeColor}, transparent)` }} />}
+                  {!!stripeColor && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, ${stripeColor}, transparent)` }} />}
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ flex: 1 }}>
-                      <PlayerLine name={match.player1_name} seed={match.player1_seed} isWinner={p1Won} isLoser={isCompleted && !p1Won} isPick={pred?.predicted_winner === match.player1_name} pays={match.odds?.player1} />
+                      <PlayerLine name={match.player1_name} seed={match.player1_seed} isWinner={p1Won} isLoser={!!isCompleted && !p1Won} isPick={pred?.predicted_winner === match.player1_name} pays={match.odds?.player1} />
                       <div style={{ fontSize: 10, color: 'var(--text-dim)', margin: '3px 0', letterSpacing: 1 }}>
                         VS
                         {/* BUCS team ties can be drawn: show a drawn result, a draw pick and what a draw pays */}
-                        {isCompleted && match.winner_name === 'Draw' && <span style={{ marginLeft: 8, color: 'var(--text-muted)', fontWeight: 700 }}>DRAW</span>}
+                        {!!isCompleted && match.winner_name === 'Draw' && <span style={{ marginLeft: 8, color: 'var(--text-muted)', fontWeight: 700 }}>DRAW</span>}
                         {pred?.predicted_winner === 'Draw' && <span style={{ marginLeft: 8, color: 'var(--accent)', fontWeight: 700 }}>· YOUR PICK: DRAW</span>}
                         {!pred && match.odds?.draw != null && <span style={{ marginLeft: 8, fontFamily: 'var(--mono)', letterSpacing: 0 }}>draw +{match.odds.draw}</span>}
                       </div>
-                      <PlayerLine name={match.player2_name} seed={match.player2_seed} isWinner={p2Won} isLoser={isCompleted && !p2Won} isPick={pred?.predicted_winner === match.player2_name} pays={match.odds?.player2} />
-                      {scheduleLabel && (
+                      <PlayerLine name={match.player2_name} seed={match.player2_seed} isWinner={p2Won} isLoser={!!isCompleted && !p2Won} isPick={pred?.predicted_winner === match.player2_name} pays={match.odds?.player2} />
+                      {!!scheduleLabel && (
                         <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
                           <span>🕐</span>{scheduleLabel}
                         </div>
@@ -352,9 +360,7 @@ export default function TournamentDetail() {
                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, minWidth: 70, paddingLeft: 8 }}>
                       {isCompleted ? (
                         <>
-                          {match.score && (
-                            <div style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--text-muted)', textAlign: 'right' }}>{match.score}</div>
-                          )}
+                          {!!match.score && <div style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--text-muted)', textAlign: 'right' }}>{match.score}</div>}
                           {pred ? (
                             <div style={{
                               padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700, fontFamily: 'var(--mono)',
@@ -423,12 +429,12 @@ function PlayerLine({ name, seed, isWinner, isLoser, isPick, pays }) {
   const color = isWinner ? 'var(--accent)' : isLoser ? 'var(--text-dim)' : isPick ? 'var(--blue)' : 'var(--text)';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: isLoser ? 'var(--text-dim)' : undefined }}>
-      {isWinner && <span style={{ fontSize: 10 }}>✅</span>}
-      {!isWinner && isPick && <span style={{ fontSize: 10 }}>⭐</span>}
+      {!!isWinner && <span style={{ fontSize: 10 }}>✅</span>}
+      {!isWinner && !!isPick && <span style={{ fontSize: 10 }}>⭐</span>}
       <span style={{ fontSize: 14, fontWeight: isWinner ? 700 : 500, color }}>
         {name}
       </span>
-      {seed && <span style={{ fontSize: 10, fontWeight: 700, color: isLoser ? 'var(--text-dim)' : 'var(--orange)', fontFamily: 'var(--mono)' }}>[{seed}]</span>}
+      {!!seed && <span style={{ fontSize: 10, fontWeight: 700, color: isLoser ? 'var(--text-dim)' : 'var(--orange)', fontFamily: 'var(--mono)' }}>[{seed}]</span>}
       {pays != null && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: pays > 10 ? 'var(--orange)' : 'var(--text-dim)' }}>+{pays}</span>}
     </div>
   );

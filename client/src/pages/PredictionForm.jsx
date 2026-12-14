@@ -36,7 +36,7 @@ const Message = ({ tournamentId, icon, title, body }) => (
   <div>
     <BackButton to={`/tournament/${tournamentId}`} label="Back to draw" />
     <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
-      {icon && <div aria-hidden="true" style={{ fontSize: 50, marginBottom: 16 }}>{icon}</div>}
+      {!!icon && <div aria-hidden="true" style={{ fontSize: 50, marginBottom: 16 }}>{icon}</div>}
       <div style={{ fontSize: 16, fontWeight: 600 }}>{title}</div>
       <div style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 4 }}>{body}</div>
     </div>
@@ -165,12 +165,12 @@ function PredictionForm({ showToast }) {
               }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
                 <span aria-hidden="true" style={{ width: 22, height: 22, flexShrink: 0, borderRadius: 11, border: `2px solid ${on ? 'var(--accent)' : 'var(--border-light)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {on && <span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--accent)' }} />}
+                  {!!on && <span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--accent)' }} />}
                 </span>
                 <span style={{ fontSize: 16, fontWeight: on ? 700 : 600 }}>{p.name}</span>
-                {p.seed && <span style={{ fontSize: 11, color: 'var(--orange)', fontFamily: 'var(--mono)', fontWeight: 700 }}>[{p.seed}]</span>}
+                {!!p.seed && <span style={{ fontSize: 11, color: 'var(--orange)', fontFamily: 'var(--mono)', fontWeight: 700 }}>[{p.seed}]</span>}
               </span>
-              {p.o && (
+              {!!p.o && (
                 <span style={{ textAlign: 'right', flexShrink: 0 }}>
                   <span style={{ display: 'block', fontFamily: 'var(--mono)', fontWeight: 700, fontSize: 16, color: p.o.points > 10 ? 'var(--orange)' : 'var(--accent)' }}>+{p.o.points}</span>
                   <span style={{ display: 'block', fontSize: 11, color: 'var(--text-dim)' }}>{Math.round(p.o.chance * 100)}% chance</span>
@@ -180,14 +180,14 @@ function PredictionForm({ showToast }) {
           );
         })}
       </div>
-      {odds && (
+      {!!odds && (
         <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 20 }}>
           {odds.basis === 'none' ? 'No results or seeds yet, so this one starts even.' : `Chances from ${odds.basis}. Points are fixed when you save.`}
         </div>
       )}
 
       <div ref={howRef} style={{ scrollMarginTop: 'calc(var(--safe-top) + 12px)' }}>
-        {winner && (
+        {!!winner && (
           <section className="fade-in" aria-label="Score" style={{ marginBottom: 8 }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: '4px 0 2px' }}>
               {oneSet ? 'Final score' : `How does ${winnerShort} do it?`}
@@ -197,7 +197,7 @@ function PredictionForm({ showToast }) {
             </div>
             <ScorePicker format={match.format} winner={winner} winnerIsPlayer1={winnerIsP1} sets={sets} onSets={setSets}
               score={score} onScore={setScore} target={match.target} />
-            {scoreError && <div role="alert" style={{ fontSize: 12, color: 'var(--red)', marginTop: 6 }}>{scoreError}</div>}
+            {!!scoreError && <div role="alert" style={{ fontSize: 12, color: 'var(--red)', marginTop: 6 }}>{scoreError}</div>}
           </section>
         )}
       </div>
@@ -211,7 +211,7 @@ function PredictionForm({ showToast }) {
         position: 'sticky', bottom: 0, zIndex: 5, margin: '0 -20px', padding: '10px 20px calc(10px + var(--safe-bottom))',
         background: 'linear-gradient(to top, var(--bg) 75%, rgba(8,11,16,0))',
       }}>
-        {summary && (
+        {!!summary && (
           <div aria-live="polite" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 8, fontSize: 13 }}>
             <span style={{ color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{summary}</span>
             <span style={{ fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--accent)', flexShrink: 0 }}>up to +{total}</span>

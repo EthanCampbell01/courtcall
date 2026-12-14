@@ -60,7 +60,7 @@ export default function Leagues() {
                   <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{lg.name}</div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                     {lg.member_count} {lg.member_count === 1 ? 'player' : 'players'}{lg.buy_in > 0 ? ` · £${lg.buy_in} buy-in` : ''}
-                    {lg.tournament_name && ` · ${lg.tournament_name}`}
+                    {!!lg.tournament_name && ` · ${lg.tournament_name}`}
                   </div>
                 </div>
                 <span style={{ color: 'var(--text-dim)' }}>→</span>

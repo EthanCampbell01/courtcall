@@ -786,6 +786,11 @@ app.get('/api/leagues/:id', requireLeagueMember, (req, res) => {
   res.json(league);
 });
 
+// The league's week in review (league page)
+app.get('/api/leagues/:id/week', requireLeagueMember, (req, res) => {
+  res.json(require('./play').leagueWeek(getDb(), req.league));
+});
+
 // ─── CLUBHOUSE TV ─────────────────────────────────────────────────────
 // The owner switches on a secret link; anyone with it sees the league's board, no sign-in.
 function requireLeagueOwner(req, res, next) {

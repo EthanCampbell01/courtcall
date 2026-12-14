@@ -50,7 +50,7 @@ export default class ErrorBoundary extends React.Component {
             >
               Back to Home
             </button>
-            {import.meta.env?.DEV && this.state.error && (
+            {!!import.meta.env?.DEV && !!this.state.error && (
               <pre style={{ marginTop: 20, padding: 12, background: '#1a1a24', borderRadius: 8, fontSize: 11, textAlign: 'left', overflow: 'auto', color: '#ef4444' }}>
                 {this.state.error.toString()}
               </pre>

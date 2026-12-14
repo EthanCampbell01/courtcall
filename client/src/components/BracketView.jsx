@@ -126,7 +126,7 @@ function PlayerRow({ name, seed, isWinner, isPicked, score }) {
       background: isWinner ? 'var(--blue-glow)' : 'transparent',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', flex: 1 }}>
-        {isPicked && <span style={{ fontSize: 8, color: 'var(--accent)' }}>⭐</span>}
+        {!!isPicked && <span style={{ fontSize: 8, color: 'var(--accent)' }}>⭐</span>}
         <span style={{
           fontSize: 11, fontWeight: isWinner ? 700 : 400,
           color: isWinner ? 'var(--blue)' : isPicked ? 'var(--accent)' : name === 'TBD' ? 'var(--text-dim)' : 'var(--text)',
@@ -134,9 +134,9 @@ function PlayerRow({ name, seed, isWinner, isPicked, score }) {
         }}>
           {displayName}
         </span>
-        {seed && <span style={{ fontSize: 9, color: 'var(--orange)', fontFamily: 'var(--mono)' }}>{seed}</span>}
+        {!!seed && <span style={{ fontSize: 9, color: 'var(--orange)', fontFamily: 'var(--mono)' }}>{seed}</span>}
       </div>
-      {score && (
+      {!!score && (
         <span style={{ fontSize: 10, fontFamily: 'var(--mono)', color: 'var(--text-dim)', marginLeft: 4 }}>
           {score}
         </span>
