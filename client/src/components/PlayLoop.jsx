@@ -5,6 +5,7 @@ import { api, peek } from '../utils/api';
 import { clearSkipped } from '../utils/pickRun';
 import { plural } from '../utils/plural';
 import { winnerFirst } from '../utils/shareCard';
+import { useAuth } from '../hooks/useAuth';
 
 const SEEN_KEY = 'courtcall_recap_seen';
 const getSeen = () => { try { return localStorage.getItem(SEEN_KEY); } catch { return null; } };
@@ -29,6 +30,7 @@ const ordinal = (n) => {
  */
 export function ResultsRecap() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [recap, setRecap] = useState(null);
   const [since] = useState(() => getSeen() || new Date(Date.now() - 7 * 864e5).toISOString());
 
@@ -63,6 +65,20 @@ export function ResultsRecap() {
         {recap.streak >= 2 && <Chip>🔥 {recap.streak} in a row</Chip>}
         {!!top && <Chip>🏆 {ordinal(top.rank)} in {top.name}</Chip>}
       </div>
+      {recap.new_badges?.length > 0 && (
+        <button type="button" onClick={() => { markSeen(); navigate(user ? `/u/${user.username}` : '/predictions'); }} style={{
+          display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, margin: '0 0 10px', padding: '8px 12px',
+          borderRadius: 12, border: '1px solid var(--gold)', background: 'rgba(255,200,60,0.08)', color: 'var(--text)', cursor: 'pointer', textAlign: 'left',
+        }}>
+          <span aria-hidden="true" style={{ fontSize: 22 }}>{recap.new_badges[0].icon}</span>
+          <span style={{ flex: 1, fontSize: 13 }}>
+            <span style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+              {recap.new_badges.length > 1 ? `${recap.new_badges.length} new badges` : 'New badge'}
+            </span>
+            {recap.new_badges.map(b => b.label).join(' · ')}
+          </span>
+        </button>
+      )}
       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {recap.results.slice(0, 3).map(r => (
           <li key={r.match_id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, padding: '5px 0', borderTop: '1px solid rgba(255,255,255,0.05)' }}>

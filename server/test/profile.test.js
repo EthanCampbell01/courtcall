@@ -48,3 +48,45 @@ test('a new player has no form, no badges and nothing to divide by', async () =>
   assert.equal(p.best_streak, 0);
   assert.equal(p.underdog_share, null);
 });
+
+test("a rival's profile shows your head-to-head on the matches you both picked", async () => {
+  const { c: me, user: mine } = await registerUser(ctx.base, 'rivalme');
+  const { c: them, user: theirs } = await registerUser(ctx.base, 'rivalthem');
+  const lg = (await me.post('/api/leagues', { name: 'Rivals' })).body;
+  await them.post('/api/leagues/join', { invite_code: lg.invite_code });
+  const { matches: ms } = await seedDraw(ctx.base, { deadline: '2099-01-01T10:00', matches: [
+    { player1_name: 'R1', player2_name: 'S1' }, { player1_name: 'R2', player2_name: 'S2' }, { player1_name: 'R3', player2_name: 'S3' },
+  ] });
+  // Match 1: I'm right, they're wrong. Match 2: both right, same pick. Match 3: only I picked.
+  await me.post('/api/predictions', { match_id: ms[0].id, predicted_winner: 'R1', predicted_sets: 2 });
+  await them.post('/api/predictions', { match_id: ms[0].id, predicted_winner: 'S1', predicted_sets: 3 });
+  await me.post('/api/predictions', { match_id: ms[1].id, predicted_winner: 'R2', predicted_sets: 2 });
+  await them.post('/api/predictions', { match_id: ms[1].id, predicted_winner: 'R2', predicted_sets: 2 });
+  await me.post('/api/predictions', { match_id: ms[2].id, predicted_winner: 'R3', predicted_sets: 2 });
+  const anon = client(ctx.base);
+  for (const m of ms) await anon.post('/api/admin/results', { match_id: m.id, winner_name: m.player1_name, score: '6-1 6-1' }, admin);
+
+  const p = (await me.get(`/api/users/${theirs.username}`)).body;
+  assert.equal(p.rivalry.shared, 2);
+  assert.equal(p.rivalry.you_won, 1);
+  assert.equal(p.rivalry.they_won, 0);
+  assert.equal(p.rivalry.level, 1);
+  assert.equal(p.rivalry.agree, 50, 'same pick on 1 of 2');
+  assert.ok(p.rivalry.you_points > p.rivalry.their_points);
+
+  const mineSelf = (await me.get(`/api/users/${mine.username}`)).body;
+  assert.equal(mineSelf.rivalry, null, 'no rivalry with yourself');
+});
+
+test('the recap names badges earned since the last visit', async () => {
+  const { c, user } = await registerUser(ctx.base, 'badgefresh');
+  const { matches: ms } = await seedDraw(ctx.base, { deadline: '2099-01-01T10:00', matches: [{ player1_name: 'T1', player2_name: 'U1' }] });
+  await c.post('/api/predictions', { match_id: ms[0].id, predicted_winner: 'T1', predicted_sets: 2 });
+  const since = new Date(Date.now() - 1000).toISOString();
+  await client(ctx.base).post('/api/admin/results', { match_id: ms[0].id, winner_name: 'T1', score: '6-1 6-1' }, admin);
+  const r = (await c.get(`/api/me/recap?since=${encodeURIComponent(since)}`)).body;
+  assert.deepEqual(r.new_badges.map(b => b.id), ['first_win']);
+  assert.ok(user.id);
+  const later = (await c.get(`/api/me/recap?since=${encodeURIComponent(new Date().toISOString())}`)).body;
+  assert.deepEqual(later.new_badges, [], 'already earned before this visit');
+});
