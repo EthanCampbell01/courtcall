@@ -556,8 +556,8 @@ app.get('/api/predictions/:userId/:tournamentId', requireSelf(), (req, res) => {
 app.get('/api/predictions/:userId', requireSelf(), (req, res) => {
   const predictions = getDb().prepare(`
     SELECT p.*, m.player1_name, m.player2_name, m.player1_seed, m.player2_seed,
-           m.winner_name, m.score as actual_score, m.sets_played, m.status as match_status,
-           r.name as round_name, r.prediction_deadline, e.code as event_code,
+           m.winner_name, m.score as actual_score, m.sets_played, m.status as match_status, m.scheduled_time,
+           r.name as round_name, r.prediction_deadline, e.code as event_code, e.format,
            t.name as tournament_name, t.id as tournament_id
     FROM predictions p
     JOIN matches m ON p.match_id = m.id
@@ -567,7 +567,9 @@ app.get('/api/predictions/:userId', requireSelf(), (req, res) => {
     WHERE p.user_id = ?
     ORDER BY p.created_at DESC
   `).all(req.user.id);
-  res.json(predictions);
+  // Whether the pick can still be changed (so the app can offer "Change").
+  const now = new Date();
+  res.json(predictions.map(p => ({ ...p, is_locked: p.match_status !== 'upcoming' || isLocked(p, now) })));
 });
 
 // ─── PUSH NOTIFICATIONS ───────────────────────────────────────────────
