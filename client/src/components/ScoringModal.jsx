@@ -20,7 +20,7 @@ export default function ScoringModal({ onClose }) {
     }}>
       <div onClick={(e) => e.stopPropagation()} className="slide-up" style={{
         width: '100%', maxWidth: 480, background: 'var(--card)', borderRadius: '24px 24px 0 0',
-        padding: '20px 24px 40px', maxHeight: '85vh', overflowY: 'auto',
+        padding: '20px 24px calc(24px + var(--safe-bottom))', maxHeight: 'calc(100dvh - var(--safe-top) - 24px)', overflowY: 'auto',
         boxShadow: '0 -8px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04)',
       }}>
         <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border-light)', margin: '0 auto 20px' }} />

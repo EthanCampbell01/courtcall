@@ -224,6 +224,14 @@ app.get('/api/auth/me', requireUser, (req, res) => {
   res.json({ ...publicUser(req.user), is_admin: isAdminUser(req.user) });
 });
 
+// Same as /me, but "not signed in" is an answer rather than an error, so a
+// fresh visit can check quietly (an iPhone Home Screen app starts with
+// Safari's cookies, so it may already be signed in).
+app.get('/api/auth/session', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ user: req.user ? { ...publicUser(req.user), is_admin: isAdminUser(req.user) } : null });
+});
+
 app.get('/api/auth/is-admin', (req, res) => {
   res.json({ isAdmin: isAdminUser(req.user) || hasAdminKey(req) });
 });

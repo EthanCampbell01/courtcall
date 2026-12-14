@@ -82,7 +82,7 @@ export default function Predictions() {
               {p.predicted_score && ` · ${p.predicted_score}`}
             </div>
             <button onClick={() => sharePick(p)} disabled={sharing === p.id} aria-label={`${p.is_scored ? 'Share result' : 'Share pick'}: ${p.player1_name} v ${p.player2_name}`} style={{
-              marginTop: 10, padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent',
+              marginTop: 10, padding: '0 14px', minHeight: 40, borderRadius: 10, border: '1px solid var(--border)', background: 'transparent',
               color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
             }}>
               {sharing === p.id ? 'Making image…' : p.is_scored ? '📸 Share result' : '📸 Share pick'}

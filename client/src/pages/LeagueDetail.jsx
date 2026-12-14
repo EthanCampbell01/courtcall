@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
+import Skeleton from '../components/Skeleton';
 import { plural } from '../utils/plural';
 import ReactionBar from '../components/ReactionBar';
 import { leagueCard, shareImage } from '../utils/shareCard';
@@ -18,6 +19,11 @@ export default function LeagueDetail() {
   const [tab, setTab] = useState('leaderboard');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [copied, setCopied] = useState(null); // which button just copied, for a moment
+  const flash = (which) => { setCopied(which); setTimeout(() => setCopied(c => (c === which ? null : c)), 1800); };
+  const copy = async (text, which) => {
+    try { await navigator.clipboard.writeText(text); flash(which); } catch { /* clipboard blocked: the code is on screen */ }
+  };
 
   useEffect(() => {
     Promise.all([
@@ -96,17 +102,17 @@ export default function LeagueDetail() {
       </div>
     </div>
   );
-  if (loading || !league) return <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>Loading...</div>;
+  if (loading || !league) return <Skeleton rows={4} label="Loading league" />;
 
   const pot = league.buy_in * (league.members?.length || 0);
   const joinUrl = `${window.location.origin}/leagues/join?code=${league.invite_code}`;
   const medals = ['🥇', '🥈', '🥉'];
 
   const tabStyle = (active) => ({
-    padding: '8px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+    padding: '0 12px', minHeight: 40, borderRadius: 10, border: 'none', cursor: 'pointer',
     background: active ? 'var(--accent-glow)' : 'transparent',
     color: active ? 'var(--accent)' : 'var(--text-dim)',
-    fontSize: 12, fontWeight: 600,
+    fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
   });
 
   return (
@@ -131,13 +137,14 @@ export default function LeagueDetail() {
             </div>
           </div>
           <button
-            onClick={() => { navigator.clipboard?.writeText(league.invite_code); }}
+            onClick={() => copy(league.invite_code, 'code')}
+            aria-label={copied === 'code' ? 'Invite code copied' : 'Copy invite code'}
             style={{
-              background: 'var(--accent-glow)', border: 'none', borderRadius: 10, padding: '8px 12px',
-              cursor: 'pointer', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
+              background: 'var(--accent-glow)', border: 'none', borderRadius: 10, padding: '0 14px', minHeight: 40,
+              cursor: 'pointer', color: 'var(--accent)', fontSize: 13, fontWeight: 600,
             }}
           >
-            📋 Copy
+            {copied === 'code' ? '✓ Copied' : '📋 Copy'}
           </button>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -147,30 +154,36 @@ export default function LeagueDetail() {
               window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             }}
             style={{
-              flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
+              flex: 1, padding: '0 4px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
               background: '#25D366', color: '#05230F', fontSize: 13, fontWeight: 600,
             }}
           >
-            📱 Share via WhatsApp
+            📱 WhatsApp
           </button>
           <button
             onClick={() => {
               const msg = `🎾 Join my CourtCall league "${league.name}"! ${joinUrl}`;
               if (navigator.share) {
-                navigator.share({ title: 'Join CourtCall', text: msg });
+                navigator.share({ title: 'Join CourtCall', text: msg }).catch(() => {});
               } else {
-                navigator.clipboard?.writeText(msg);
+                copy(msg, 'link');
               }
             }}
             style={{
-              flex: 1, padding: '10px 0', borderRadius: 10, border: '1px solid var(--border)',
+              flex: 1, padding: '0 4px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)',
               background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600,
             }}
           >
-            🔗 Share Link
+            {copied === 'link' ? '✓ Link copied' : '🔗 Share link'}
           </button>
         </div>
       </div>
+
+      {(league.members?.length || 0) < 2 && (
+        <div style={{ fontSize: 13, color: 'var(--text-muted)', margin: '-6px 2px 16px', lineHeight: 1.5 }}>
+          It's just you so far. Send the link to your mates: they'll land straight in this league.
+        </div>
+      )}
 
       {/* Prize pot */}
       {pot > 0 && (
@@ -192,13 +205,13 @@ export default function LeagueDetail() {
       )}
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: 4, marginBottom: 16 }}>
+      <div role="tablist" aria-label="League views" style={{ display: 'flex', gap: 4, marginBottom: 16, overflowX: 'auto' }}>
         {[
           { id: 'leaderboard', label: '🏆 Board' },
           { id: 'activity', label: '📢 Activity' },
           { id: 'h2h', label: '⚔️ Head-to-Head' },
         ].map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)} style={tabStyle(tab === t.id)}>{t.label}</button>
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} style={tabStyle(tab === t.id)}>{t.label}</button>
         ))}
       </div>
 
@@ -208,7 +221,7 @@ export default function LeagueDetail() {
           const blob = await leagueCard({ name: league.name, rows: league.members, inviteCode: league.invite_code });
           await shareImage(blob, 'courtcall-league.png', `${league.name} on CourtCall`);
         }} style={{
-          width: '100%', marginBottom: 10, padding: '10px 0', borderRadius: 10, border: '1px solid var(--border)',
+          width: '100%', marginBottom: 10, padding: '0', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)',
           background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
         }}>
           📸 Share the table
@@ -235,7 +248,7 @@ export default function LeagueDetail() {
                     <div style={{ fontSize: 14, fontWeight: 600 }}>
                       {m.username ? <Link to={`/u/${m.username}`} style={{ color: 'inherit', textDecoration: 'none' }}>{m.display_name}</Link> : m.display_name} {isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{plural(m.predictions_made, 'prediction')}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{m.predictions_made ? `${plural(m.predictions_made, 'pick')} scored` : 'No results yet'}</div>
                   </div>
                 </div>
                 <div style={{
@@ -323,7 +336,7 @@ export default function LeagueDetail() {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {(league.members || []).filter(m => m.id !== user.id).map(m => (
                 <button key={m.id} onClick={() => setH2hTarget(m.id)} style={{
-                  padding: '8px 14px', borderRadius: 10, cursor: 'pointer', border: 'none',
+                  padding: '0 14px', minHeight: 40, borderRadius: 10, cursor: 'pointer', border: 'none',
                   background: h2hTarget === m.id ? 'var(--accent-glow)' : 'var(--card)',
                   color: h2hTarget === m.id ? 'var(--accent)' : 'var(--text-muted)',
                   fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6,

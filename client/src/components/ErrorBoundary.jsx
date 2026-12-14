@@ -23,7 +23,7 @@ export default class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <div style={{
-          minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: 24, background: '#080B10', color: '#ECF0F6', fontFamily: "'DM Sans', -apple-system, sans-serif",
         }}>
           <div style={{ maxWidth: 380, textAlign: 'center' }}>

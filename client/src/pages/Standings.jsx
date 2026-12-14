@@ -27,7 +27,7 @@ export default function Standings() {
         <h2 style={{ fontSize: 20, fontWeight: 700 }}>{data?.circuit?.name || 'Standings'}</h2>
         <label htmlFor="season" style={{ position: 'absolute', left: -9999 }}>Season</label>
         <select id="season" value={season} onChange={e => setSeason(e.target.value)} style={{
-          padding: '6px 10px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13,
+          padding: '0 10px', minHeight: 40, borderRadius: 10, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13,
         }}>
           {[thisYear + 1, thisYear, thisYear - 1].map(y => <option key={y} value={y}>{y} season</option>)}
         </select>

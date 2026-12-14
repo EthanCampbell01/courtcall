@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useSheet } from '../hooks/useSheet';
 import { useAuth } from '../hooks/useAuth';
 import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
@@ -17,10 +18,17 @@ export default function TournamentDetail() {
   const toPredMap = (preds) => Object.fromEntries((preds || []).map(p => [p.match_id, p]));
   const [tournament, setTournament] = useState(() => peek(`/tournaments/${id}`) || null);
   const [predictions, setPredictions] = useState(() => toPredMap(peek(`/predictions/${user.id}/${id}`)));
-  const [activeEvent, setActiveEvent] = useState(0);
-  const [activeRound, setActiveRound] = useState(0);
-  const [viewMode, setViewMode] = useState('list');
+  // The chosen draw, round and view live in the address, so coming back from
+  // a pick (or refreshing) lands on the same place.
+  const [params, setParams] = useSearchParams();
+  const setParam = (changes) => setParams(prev => {
+    const next = new URLSearchParams(prev);
+    for (const [k, v] of Object.entries(changes)) { if (v == null) next.delete(k); else next.set(k, String(v)); }
+    return next;
+  }, { replace: true });
   const [drawPickerOpen, setDrawPickerOpen] = useState(false);
+  const closePicker = useCallback(() => setDrawPickerOpen(false), []);
+  useSheet(drawPickerOpen, closePicker);
   const [loading, setLoading] = useState(() => !peek(`/tournaments/${id}`));
 
   // Re-fetch whenever we navigate to this page (location.key changes on every navigation)
@@ -43,8 +51,24 @@ export default function TournamentDetail() {
   if (!tournament) return <div>Tournament not found</div>;
 
   const events = tournament.events || [];
+  const activeEvent = Math.max(0, events.findIndex(e => String(e.id) === params.get('event')));
   const currentEvent = events[activeEvent];
   const rounds = currentEvent?.rounds || [];
+  const isOpen = (m) => m.status === 'upcoming' && m.is_predictable !== false && !m.is_locked
+    && m.player1_name !== 'TBD' && m.player2_name !== 'TBD';
+  // Without a choice in the address: the first round with picks still to make.
+  const defaultRound = (() => {
+    const toPick = rounds.findIndex(r => (r.matches || []).some(m => isOpen(m) && !predictions[m.id]));
+    if (toPick >= 0) return toPick;
+    const open = rounds.findIndex(r => (r.matches || []).some(isOpen));
+    return open >= 0 ? open : 0;
+  })();
+  const chosenRound = rounds.findIndex(r => String(r.id) === params.get('round'));
+  const activeRound = chosenRound >= 0 ? chosenRound : defaultRound;
+  const viewMode = params.get('view') === 'bracket' ? 'bracket' : 'list';
+  const selectEvent = (i) => setParam({ event: events[i]?.id, round: null });
+  const selectRound = (i) => setParam({ round: rounds[i]?.id });
+  const setViewMode = (v) => setParam({ view: v === 'bracket' ? 'bracket' : null });
   const currentRound = rounds[activeRound];
   const matches = currentRound?.matches || [];
 
@@ -70,8 +94,22 @@ export default function TournamentDetail() {
         </div>
       </div>
 
-      {/* Prediction progress */}
-      {predictableMatches.length > 0 && (
+      {/* Finished: how you did. Still running: how many picks are left. */}
+      {tournament.status === 'completed' && (() => {
+        const made = Object.values(predictions);
+        const scored = made.filter(p => p.points_earned != null);
+        const right = scored.filter(p => p.points_earned > 0).length;
+        const pts = scored.reduce((sum, p) => sum + (p.points_earned || 0), 0);
+        return (
+          <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              🏁 Final results{made.length ? ` · you called ${right} of ${made.length}` : ' · you made no picks here'}
+            </span>
+            {made.length > 0 && <span style={{ fontSize: 13, fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--accent)' }}>{pts} pts</span>}
+          </div>
+        );
+      })()}
+      {tournament.status !== 'completed' && predictableMatches.length > 0 && (
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -96,9 +134,10 @@ export default function TournamentDetail() {
         <>
           <button
             onClick={() => setDrawPickerOpen(true)}
+            aria-haspopup="dialog"
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              width: '100%', padding: '10px 14px', borderRadius: 12, marginBottom: 12,
+              width: '100%', padding: '0 14px', minHeight: 46, borderRadius: 12, marginBottom: 12,
               border: '1px solid var(--accent)', background: 'var(--accent-glow)',
               color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
               textAlign: 'left',
@@ -116,6 +155,7 @@ export default function TournamentDetail() {
           {drawPickerOpen && (
             <div
               onClick={() => setDrawPickerOpen(false)}
+              role="dialog" aria-modal="true" aria-label="Select draw"
               style={{
                 position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)',
                 zIndex: 1000, display: 'flex', alignItems: 'flex-end',
@@ -125,8 +165,8 @@ export default function TournamentDetail() {
                 onClick={e => e.stopPropagation()}
                 style={{
                   background: 'var(--card)', borderRadius: '20px 20px 0 0',
-                  padding: '8px 0 32px', width: '100%',
-                  maxHeight: '75vh', overflowY: 'auto',
+                  padding: '8px 0 calc(16px + var(--safe-bottom))', width: '100%', maxWidth: 480, margin: '0 auto',
+                  maxHeight: 'calc(85dvh - var(--safe-top))', overflowY: 'auto', overscrollBehavior: 'contain',
                   border: '1px solid var(--border)',
                 }}
               >
@@ -138,7 +178,8 @@ export default function TournamentDetail() {
                 {events.map((e, i) => (
                   <button
                     key={e.id}
-                    onClick={() => { setActiveEvent(i); setActiveRound(0); setDrawPickerOpen(false); }}
+                    onClick={() => { selectEvent(i); setDrawPickerOpen(false); }}
+                    aria-current={i === activeEvent ? 'true' : undefined}
                     style={{
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                       width: '100%', padding: '14px 16px',
@@ -149,7 +190,7 @@ export default function TournamentDetail() {
                       cursor: 'pointer', textAlign: 'left',
                     }}
                   >
-                    <span>{e.code || e.name}</span>
+                    <span>{e.code || e.name}{e.format === 'one_set' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· one set</span>}</span>
                     {i === activeEvent && <span style={{ fontSize: 16 }}>✓</span>}
                   </button>
                 ))}
@@ -162,14 +203,14 @@ export default function TournamentDetail() {
       {/* Round tabs */}
       {rounds.length > 0 && (
         <>
-          <div style={{ display: 'flex', gap: 6, marginBottom: 12, overflowX: 'auto' }}>
+          <div role="tablist" aria-label="Rounds" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -20px 12px', padding: '0 20px', scrollPaddingInline: 20 }}>
             {rounds.map((r, i) => (
-              <button key={r.id} onClick={() => setActiveRound(i)} style={{
-                padding: '7px 14px', borderRadius: 10,
+              <button key={r.id} role="tab" aria-selected={activeRound === i} onClick={() => selectRound(i)} style={{
+                padding: '0 14px', minHeight: 40, borderRadius: 10, flexShrink: 0,
                 border: `1px solid ${activeRound === i ? 'var(--accent)' : 'var(--border)'}`,
                 background: activeRound === i ? 'var(--accent-glow)' : 'transparent',
                 color: activeRound === i ? 'var(--accent)' : 'var(--text-muted)',
-                fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+                fontSize: 13, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
               }}>
                 {r.name}
               </button>
@@ -190,11 +231,11 @@ export default function TournamentDetail() {
           {rounds.length > 1 && (
             <div style={{ display: 'flex', gap: 4, marginBottom: 14, background: 'var(--card)', borderRadius: 8, padding: 3, width: 'fit-content' }}>
               {[{ id: 'list', label: '📋 List' }, { id: 'bracket', label: '🏆 Bracket' }].map(v => (
-                <button key={v.id} onClick={() => setViewMode(v.id)} style={{
-                  padding: '6px 12px', borderRadius: 6, border: 'none', cursor: 'pointer',
+                <button key={v.id} onClick={() => setViewMode(v.id)} aria-pressed={viewMode === v.id} style={{
+                  padding: '0 14px', minHeight: 40, borderRadius: 6, border: 'none', cursor: 'pointer',
                   background: viewMode === v.id ? 'var(--accent-glow)' : 'transparent',
                   color: viewMode === v.id ? 'var(--accent)' : 'var(--text-dim)',
-                  fontSize: 11, fontWeight: 600,
+                  fontSize: 12, fontWeight: 600,
                 }}>
                   {v.label}
                 </button>

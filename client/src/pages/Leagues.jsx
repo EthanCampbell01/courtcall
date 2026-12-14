@@ -21,20 +21,32 @@ export default function Leagues() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <h2 style={{ fontSize: 17, fontWeight: 600 }}>Your Leagues</h2>
         <div style={{ display: 'flex', gap: 6 }}>
-          <button onClick={() => navigate('/leagues/join')} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '8px 12px', color: 'var(--text-muted)', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
+          <button onClick={() => navigate('/leagues/join')} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '0 14px', minHeight: 40, color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
             Join
           </button>
-          <button onClick={() => navigate('/leagues/create')} style={{ background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.2)', borderRadius: 10, padding: '8px 12px', color: 'var(--accent)', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={() => navigate('/leagues/create')} style={{ background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.2)', borderRadius: 10, padding: '0 14px', minHeight: 40, color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             + Create
           </button>
         </div>
       </div>
 
       {leagues.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
-          <div style={{ fontSize: 50, marginBottom: 16 }}>🏆</div>
-          <div style={{ fontSize: 16, fontWeight: 600 }}>No leagues yet</div>
-          <div style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 4 }}>Create a league or join one with an invite code</div>
+        <div style={{ textAlign: 'center', padding: '40px 8px', color: 'var(--text-muted)' }}>
+          <div aria-hidden="true" style={{ fontSize: 50, marginBottom: 16 }}>🏆</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>Play against your mates</div>
+          <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.5 }}>
+            Start a league and send the link to your club WhatsApp, or join one with a code someone sent you.
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 24 }}>
+            <button onClick={() => navigate('/leagues/create')} style={{
+              minHeight: 50, borderRadius: 14, border: 'none', cursor: 'pointer', fontSize: 15, fontWeight: 700,
+              background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)',
+            }}>Start a league 🏆</button>
+            <button onClick={() => navigate('/leagues/join')} style={{
+              minHeight: 48, borderRadius: 14, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer',
+              color: 'var(--text-muted)', fontSize: 14, fontWeight: 500,
+            }}>I have an invite code</button>
+          </div>
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

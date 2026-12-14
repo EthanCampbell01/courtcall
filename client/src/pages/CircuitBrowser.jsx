@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { plural } from '../utils/plural';
+import Skeleton from '../components/Skeleton';
 import { api } from '../utils/api';
 
 export default function CircuitBrowser() {
@@ -35,7 +36,7 @@ export default function CircuitBrowser() {
     setJoining(null);
   };
 
-  if (loading) return <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading circuits...</div>;
+  if (loading) return <Skeleton rows={4} label="Loading circuits" />;
 
   return (
     <div>
@@ -72,7 +73,7 @@ export default function CircuitBrowser() {
                       {c.description}
                     </p>
                   )}
-                  <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--text-dim)' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 11, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
                     <span>👥 {plural(c.member_count, 'member')}</span>
                     <span>🏆 {plural(c.tournament_count, 'tournament')}</span>
                     <span>📡 {c.data_source === 'tournamentsoftware' ? 'Auto-sync' : c.data_source === 'playwaze' ? 'Auto-sync' : c.data_source === 'manual' ? 'Manual entry' : c.data_source}</span>
@@ -83,13 +84,13 @@ export default function CircuitBrowser() {
                   {isMember ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <button onClick={() => navigate('/')} style={{
-                        padding: '8px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                        padding: '0 14px', minHeight: 40, borderRadius: 10, border: 'none', cursor: 'pointer',
                         background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
                       }}>
                         ✓ View
                       </button>
                       <button onClick={() => navigate(`/circuits/${c.slug}/standings`)} style={{
-                        padding: '8px 14px', borderRadius: 10, border: '1px solid var(--border)', cursor: 'pointer',
+                        padding: '0 14px', minHeight: 40, borderRadius: 10, border: '1px solid var(--border)', cursor: 'pointer',
                         background: 'transparent', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600,
                       }}>
                         🏆 Standings
@@ -97,7 +98,7 @@ export default function CircuitBrowser() {
                     </div>
                   ) : (
                     <button onClick={() => handleJoin(c.id)} disabled={joining === c.id} style={{
-                      padding: '8px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                      padding: '0 14px', minHeight: 40, borderRadius: 10, border: 'none', cursor: 'pointer',
                       background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
                       color: 'var(--bg)', fontSize: 12, fontWeight: 700,
                       opacity: joining === c.id ? 0.6 : 1,
