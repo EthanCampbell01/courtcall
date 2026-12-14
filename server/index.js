@@ -1284,33 +1284,10 @@ app.get('/api/h2h/:userId1/:userId2', requireUser, (req, res) => {
 });
 
 // ─── LEAGUE ACTIVITY FEED ─────────────────────────────────────────────
-// Shows that a member made a pick straight away, but not who they picked until it locks.
+// Joins, picks (who they backed stays hidden until it locks) and settled results.
 app.get('/api/leagues/:id/activity', requireLeagueMember, (req, res) => {
-  const db = getDb();
-  const league = req.league;
-  const activity = db.prepare(`
-    SELECT p.id, p.user_id, p.match_id, p.predicted_winner, p.predicted_sets, p.predicted_score,
-      p.points_earned, p.is_scored, p.created_at, p.updated_at,
-      u.display_name, u.avatar,
-      m.player1_name, m.player2_name, m.winner_name, m.status as match_status, m.scheduled_time,
-      r.name as round_name, r.prediction_deadline, e.code as event_code
-    FROM predictions p
-    JOIN league_members lm ON p.user_id = lm.user_id AND lm.league_id = ?
-    JOIN users u ON p.user_id = u.id
-    JOIN matches m ON p.match_id = m.id
-    JOIN rounds r ON m.round_id = r.id
-    JOIN events e ON r.event_id = e.id
-    ${league.tournament_id ? 'WHERE e.tournament_id = ?' : ''}
-    ORDER BY p.updated_at DESC
-    LIMIT 30
-  `).all(...[league.id, league.tournament_id].filter(Boolean));
-
-  const now = new Date();
-  res.json(activity.map(a => {
-    const locked = isLocked({ status: a.match_status, prediction_deadline: a.prediction_deadline, scheduled_time: a.scheduled_time }, now);
-    if (locked || a.user_id === req.user.id) return { ...a, is_hidden: false };
-    return { ...a, predicted_winner: '🔒 Hidden', predicted_score: null, predicted_sets: null, is_hidden: true };
-  }));
+  const { leagueFeed } = require('./feed');
+  res.json(leagueFeed(getDb(), req.league, req.user.id));
 });
 
 // ─── TOURNAMENT DISCOVERY ─────────────────────────────────────────────

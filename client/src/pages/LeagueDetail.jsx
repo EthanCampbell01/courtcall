@@ -5,7 +5,7 @@ import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
 import Skeleton from '../components/Skeleton';
 import { plural } from '../utils/plural';
-import ReactionBar from '../components/ReactionBar';
+import ActivityFeed from '../components/ActivityFeed';
 import { leagueCard, shareImage } from '../utils/shareCard';
 import ClubhouseKit from '../components/ClubhouseKit';
 import LeagueWeek, { useLeagueWeek } from '../components/LeagueWeek';
@@ -37,7 +37,7 @@ export default function LeagueDetail() {
       setActivity(act);
       // Load reactions for all activity predictions
       if (act.length > 0) {
-        const predIds = act.map(a => a.id).filter(Boolean).join(',');
+        const predIds = act.filter(a => a.kind === 'result').map(a => a.reaction_id).join(',');
         if (predIds) {
           fetch(`/api/reactions/${predIds}`).then(r => r.json()).then(setReactions).catch(() => {});
         }
@@ -289,67 +289,7 @@ export default function LeagueDetail() {
 
       {/* Activity Feed */}
       {tab === 'activity' && (
-        <div>
-          {activity.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
-              <div style={{ fontSize: 40, marginBottom: 12 }}>📢</div>
-              <div style={{ fontSize: 14 }}>No activity yet</div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {activity.map((a, i) => {
-                const isYou = a.user_id === user.id;
-                const won = !!a.is_scored && a.points_earned > 0;
-                return (
-                  <div key={a.id} className="fade-in" style={{
-                    background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
-                    padding: 12, animationDelay: `${i * 0.03}s`,
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                      <span style={{ fontSize: 16 }}>{a.avatar}</span>
-                      <span style={{ fontSize: 13, fontWeight: 600, color: isYou ? 'var(--accent)' : 'var(--text)' }}>
-                        {isYou ? 'You' : a.display_name}
-                      </span>
-                      <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>predicted</span>
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 24 }}>
-                      {a.is_hidden ? (
-                        <>
-                          {a.player1_name} v {a.player2_name}
-                          <span style={{ color: 'var(--text-dim)' }}> · pick revealed when play starts 🔒</span>
-                        </>
-                      ) : (
-                        <>
-                          <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{a.predicted_winner}</span>
-                          {' '}to beat{' '}
-                          {a.predicted_winner === a.player1_name ? a.player2_name : a.player1_name}
-                        </>
-                      )}
-                      <span style={{ color: 'var(--text-dim)' }}> · {a.event_code} {a.round_name}</span>
-                    </div>
-                    {!!a.is_scored && (
-                      <div style={{
-                        fontSize: 11, marginTop: 4, marginLeft: 24, fontFamily: 'var(--mono)',
-                        color: won ? 'var(--accent)' : 'var(--red)',
-                      }}>
-                        {won ? `✅ +${a.points_earned} pts` : '❌ Wrong'}
-                      </div>
-                    )}
-                    {!a.is_hidden && <div style={{ marginLeft: 24 }}>
-                      <ReactionBar
-                        predictionId={a.id}
-                        reactions={reactions[a.id] || []}
-                        currentUserId={user.id}
-                        onReact={handleReact}
-                        onRemove={handleRemoveReaction}
-                      />
-                    </div>}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <ActivityFeed items={activity} user={user} reactions={reactions} onReact={handleReact} onRemove={handleRemoveReaction} />
       )}
 
       {/* Head-to-Head */}
