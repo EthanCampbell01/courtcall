@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { recordLocation, saveScroll, savedScroll } from '../utils/nav';
 
@@ -9,6 +9,7 @@ import { recordLocation, saveScroll, savedScroll } from '../utils/nav';
 export default function ScrollManager() {
   const location = useLocation();
   const type = useNavigationType();
+  const lastPathname = useRef(null);
 
   useEffect(() => {
     if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
@@ -16,7 +17,9 @@ export default function ScrollManager() {
 
   useLayoutEffect(() => {
     recordLocation(location.pathname + location.search);
-    if (type === 'REPLACE') return undefined; // same screen, e.g. a tab changed: stay put
+    const sameScreen = lastPathname.current === location.pathname;
+    lastPathname.current = location.pathname;
+    if (type === 'REPLACE' && sameScreen) return undefined; // e.g. a round tab changed: stay put
     const y = type === 'POP' ? savedScroll(location.key) : undefined;
     if (y == null) { window.scrollTo(0, 0); return undefined; }
     // Cached screens draw at once; others need a moment for their data.
