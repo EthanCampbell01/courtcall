@@ -10,14 +10,18 @@ import { api } from '../utils/api';
  */
 export default function Onboarding({ onComplete }) {
   const { user, logout } = useAuth();
-  const [step, setStep] = useState(1);
-  const [circuits, setCircuits] = useState([]);
-  const [joined, setJoined] = useState([]);
   const location = useLocation();
   const navigate = useNavigate();
   // Arrived from an invite link (/leagues/join?code=…): the code is waiting for them.
   const [leagueCode, setLeagueCode] = useState(() => (location.pathname === '/leagues/join'
     ? (new URLSearchParams(location.search).get('code') || '') : '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8));
+  // Step 0 is the one-tap path for an invited player: join the league and the circuits it plays in.
+  const [step, setStep] = useState(() => (leagueCode.length >= 4 ? 0 : 1));
+  const [invite, setInvite] = useState(null); // { name, members, circuits }
+  const [picked, setPicked] = useState([]); // circuits ticked on the invited step
+  const [busy, setBusy] = useState(false);
+  const [circuits, setCircuits] = useState([]);
+  const [joined, setJoined] = useState([]);
   const [joinedLeague, setJoinedLeague] = useState(null);
   const [leagueError, setLeagueError] = useState('');
   const [joinError, setJoinError] = useState('');
@@ -31,7 +35,40 @@ export default function Onboarding({ onComplete }) {
       .catch(() => setFetchError(true))
       .finally(() => setLoading(false));
   };
-  useEffect(() => { loadCircuits(); }, []);  
+  useEffect(() => { loadCircuits(); }, []);
+
+  // Invited: find out which league, and tick the circuits its players follow.
+  useEffect(() => {
+    if (step !== 0) return;
+    api.inviteInfo(leagueCode)
+      .then((info) => { setInvite(info); setPicked(info.circuits || []); })
+      .catch(() => setStep(1)); // unknown code: the normal steps, code still filled in
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the code they arrived with
+  }, []);
+
+  const joinInvited = async () => {
+    if (!picked.length || busy) return;
+    setBusy(true);
+    setLeagueError('');
+    try {
+      for (const id of picked) {
+        try { await api.joinCircuit(id, user.id); } catch (e) { if (e.status !== 409) throw e; }
+      }
+      setJoined(picked);
+      try {
+        const res = await api.joinLeague(leagueCode, user.id);
+        setJoinedLeague(res.league);
+      } catch (e) {
+        if (!e.data?.league) throw e;
+        setJoinedLeague(e.data.league); // already in it
+      }
+      setStep(3);
+    } catch (e) {
+      setLeagueError(e.message || 'That didn’t work. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleJoinCircuit = async (circuitId) => {
     setJoinError('');
@@ -57,9 +94,10 @@ export default function Onboarding({ onComplete }) {
     }
   };
 
-  const finish = () => {
+  // Straight to the picks (Draws has "N picks to make"), or to the league table.
+  const finish = (to = joinedLeague ? `/leagues/${joinedLeague.id}` : null) => {
     onComplete();
-    if (joinedLeague) navigate(`/leagues/${joinedLeague.id}`, { replace: true });
+    if (to) navigate(to, { replace: true });
     else if (location.pathname === '/leagues/join') navigate('/', { replace: true });
   };
 
@@ -93,8 +131,8 @@ export default function Onboarding({ onComplete }) {
       </div>
 
       <div style={{ position: 'relative', zIndex: 1 }}>
-        {/* Progress bar */}
-        <div aria-label={`Step ${step} of 3`} role="img" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 32 }}>
+        {/* Progress bar (not on the invited one-tap step) */}
+        {step > 0 && <div aria-label={`Step ${step} of 3`} role="img" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 32 }}>
           {steps.map((s, i) => (
             <div key={s.num} style={{ display: 'flex', alignItems: 'center', gap: 8, flex: i < steps.length - 1 ? 1 : 0 }}>
               <div style={{
@@ -112,7 +150,62 @@ export default function Onboarding({ onComplete }) {
               )}
             </div>
           ))}
-        </div>
+        </div>}
+
+        {/* Step 0: invited, one tap to join */}
+        {step === 0 && !invite && (
+          <div aria-busy="true" style={{ paddingTop: 80, display: 'flex', justifyContent: 'center' }}>
+            <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--card)' }} className="pulse" />
+          </div>
+        )}
+        {step === 0 && invite && (() => {
+          const suggested = circuits.filter(c => (invite.circuits || []).includes(c.id));
+          const shown = suggested.length ? suggested : circuits;
+          const toggle = (id) => setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
+          return (
+            <div className="fade-in" style={{ paddingTop: 24 }}>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 4 }}>You&apos;re invited to</div>
+              <h2 style={{ fontSize: 26, fontWeight: 700, marginBottom: 8, overflowWrap: 'anywhere' }}>{invite.name}</h2>
+              <p style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 24 }}>
+                {plural(invite.members, 'player')} so far. Pick who wins each match before it starts: the right winner scores, underdogs score more, and the table updates as the results come in.
+              </p>
+              <h3 style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, margin: '0 0 8px' }}>
+                {suggested.length ? 'They’re predicting' : 'What do you want to predict?'}
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
+                {shown.map(c => {
+                  const on = picked.includes(c.id);
+                  return (
+                    <button key={c.id} type="button" onClick={() => toggle(c.id)} aria-pressed={on} style={{
+                      display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', minHeight: 56,
+                      background: on ? 'var(--accent-glow)' : 'var(--card)',
+                      border: `1px solid ${on ? 'rgba(0,232,123,0.3)' : 'var(--border)'}`,
+                      borderRadius: 16, cursor: 'pointer', width: '100%', textAlign: 'left', color: 'var(--text)',
+                    }}>
+                      <span style={{ fontSize: 26, flexShrink: 0 }} aria-hidden="true">{c.logo_emoji}</span>
+                      <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{c.name}</span>
+                      <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, background: on ? 'var(--accent)' : 'transparent', border: on ? 'none' : '1px solid var(--border)', color: 'var(--bg)' }}>{on ? '✓' : ''}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {leagueError && <div role="alert" style={{ fontSize: 13, color: 'var(--red)', marginBottom: 12, textAlign: 'center' }}>{leagueError}</div>}
+              <button type="button" onClick={joinInvited} disabled={!picked.length || busy} style={{
+                width: '100%', padding: 18, borderRadius: 16, border: 'none', cursor: picked.length ? 'pointer' : 'default',
+                background: picked.length ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+                color: picked.length ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700,
+                boxShadow: picked.length ? '0 4px 24px var(--accent-glow)' : 'none', overflowWrap: 'anywhere',
+              }}>
+                {busy ? 'Joining…' : picked.length ? `Join ${invite.name}` : 'Pick at least one'}
+              </button>
+              <button type="button" onClick={() => setStep(1)} style={{
+                width: '100%', minHeight: 44, marginTop: 8, border: 'none', background: 'none', color: 'var(--text-muted)', fontSize: 13, cursor: 'pointer',
+              }}>
+                Set things up myself instead
+              </button>
+            </div>
+          );
+        })()}
 
         {/* Step 1: Join circuits */}
         {step === 1 && (
@@ -252,15 +345,22 @@ export default function Onboarding({ onComplete }) {
                 : 'Head to the draws, pick your winners, and see if you can out-predict your mates.'}
             </p>
 
-            <button onClick={finish} style={{
+            <button onClick={() => finish(joinedLeague ? '/' : undefined)} style={{
               width: '100%', padding: 18, borderRadius: 16, border: 'none', cursor: 'pointer',
               background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
               color: 'var(--bg)', fontSize: 16, fontWeight: 700,
               boxShadow: '0 4px 24px var(--accent-glow)',
               transition: 'all 0.2s',
             }}>
-              {joinedLeague ? 'See the league 🏆' : "Let's Go 🎾"}
+              {joinedLeague ? 'Make my first picks 🎾' : "Let's Go 🎾"}
             </button>
+            {joinedLeague && (
+              <button onClick={() => finish()} style={{
+                width: '100%', minHeight: 44, marginTop: 8, border: 'none', background: 'none', color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer',
+              }}>
+                See the league table 🏆
+              </button>
+            )}
           </div>
         )}
       </div>

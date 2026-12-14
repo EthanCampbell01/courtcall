@@ -1,12 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../utils/api';
 
 const AVATARS = ['🎾', '🏆', '🔥', '⭐', '💪', '🎯', '👑', '🦁', '🐉', '☘️', '🍀', '⚡'];
 
+/** The code from an invite link (/leagues/join?code=ABC123), if that's how they arrived. */
+function inviteCodeFromLink() {
+  if (!/^\/leagues\/join\/?$/.test(window.location.pathname)) return null;
+  const code = (new URLSearchParams(window.location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return code.length >= 4 ? code : null;
+}
+
 export default function AuthScreen() {
   const { login } = useAuth();
-  const [mode, setMode] = useState('login');
+  const [inviteCode] = useState(inviteCodeFromLink);
+  const [invite, setInvite] = useState(null); // { name, members } of the league they were invited to
+  // Someone who scanned a poster or tapped an invite is almost always new: start on Create Account.
+  const [mode, setMode] = useState(() => (inviteCode ? 'register' : 'login'));
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [pin, setPin] = useState('');
@@ -14,6 +24,11 @@ export default function AuthScreen() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
+
+  useEffect(() => {
+    if (!inviteCode) return;
+    api.inviteInfo(inviteCode).then(setInvite).catch(() => {});
+  }, [inviteCode]);
 
   const canSubmit = !loading && !!username && pin.length >= 4 && (mode === 'login' || (!!displayName.trim() && username.length >= 3));
   const handleSubmit = async (e) => {
@@ -49,20 +64,34 @@ export default function AuthScreen() {
 
       <div style={{ position: 'relative', zIndex: 1 }}>
         {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: 40 }}>
+        {/* Smaller when there's an invite to show, so the form still fits on a phone */}
+        <div style={{ textAlign: 'center', marginBottom: inviteCode ? 20 : 40 }}>
           <div style={{
-            width: 72, height: 72, borderRadius: 20, margin: '0 auto 16px',
+            width: inviteCode ? 56 : 72, height: inviteCode ? 56 : 72, borderRadius: 20, margin: '0 auto 12px',
             background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: inviteCode ? 28 : 36,
             boxShadow: '0 8px 32px var(--accent-glow), 0 2px 8px rgba(0,0,0,0.3)',
           }}>
             🎾
           </div>
-          <h1 className="gradient-text" style={{ fontSize: 36, fontWeight: 700, letterSpacing: '-1px' }}>
+          <h1 className="gradient-text" style={{ fontSize: inviteCode ? 30 : 36, fontWeight: 700, letterSpacing: '-1px' }}>
             CourtCall
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-dim)', marginTop: 6 }}>Predict. Compete. Win.</p>
         </div>
+
+        {invite && (
+          <div role="status" style={{
+            background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.35)', borderRadius: 16,
+            padding: '14px 16px', marginBottom: 16, textAlign: 'center',
+          }}>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>You&apos;re invited to join</div>
+            <div style={{ fontSize: 18, fontWeight: 700, margin: '2px 0', overflowWrap: 'anywhere' }}>{invite.name}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {invite.members === 1 ? '1 player so far' : `${invite.members} players so far`} · {mode === 'register' ? 'pick a name and a PIN to join' : 'sign in to join'}
+            </div>
+          </div>
+        )}
 
         {/* Card */}
         <form onSubmit={handleSubmit} noValidate style={{

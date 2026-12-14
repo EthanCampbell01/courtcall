@@ -108,8 +108,9 @@ export default function App() {
     </Suspense>
   );
 
+  // The Admin Panel is opened from the account menu, so no tab lights up there.
   const tab = location.pathname.startsWith('/circuits') ? 'circuits'
-    : location.pathname.startsWith('/admin') ? 'circuits'
+    : location.pathname.startsWith('/admin') ? null
     : location.pathname.startsWith('/stats') ? 'stats'
     : location.pathname.startsWith('/leagues') ? 'leagues'
     : location.pathname.startsWith('/predictions') ? 'predictions'
