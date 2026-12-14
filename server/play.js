@@ -92,6 +92,7 @@ function recap(db, userId, since) {
     points: results.reduce((s, r) => s + (r.points_earned || 0), 0),
     streak: streakFor(db, userId),
     leagues: leagueStandings(db, userId),
+    new_badges: require('./story').newBadges(db, userId, since),
   };
 }
 

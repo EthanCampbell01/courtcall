@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
+import { plural } from '../utils/plural';
 import BackButton from '../components/BackButton';
 
 const clean = (n) => String(n || '').replace(/\s*\[\d+\]/g, '');
@@ -56,6 +57,26 @@ export default function Profile() {
           </div>
         ))}
       </div>
+
+      {p.rivalry?.shared > 0 && (
+        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>You v {p.display_name} · {plural(p.rivalry.shared, 'match', 'matches')} you both picked</div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
+            <span style={{ fontSize: 24, fontWeight: 700, fontFamily: 'var(--mono)' }}>
+              <span style={{ color: p.rivalry.you_won >= p.rivalry.they_won ? 'var(--accent)' : 'var(--text)' }}>{p.rivalry.you_won}</span>
+              <span style={{ color: 'var(--text-dim)' }}>–</span>
+              <span style={{ color: p.rivalry.they_won > p.rivalry.you_won ? 'var(--red)' : 'var(--text)' }}>{p.rivalry.they_won}</span>
+            </span>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              {p.rivalry.you_won > p.rivalry.they_won ? 'you have the edge' : p.rivalry.they_won > p.rivalry.you_won ? `${p.display_name} has the edge` : 'dead level'}
+              {p.rivalry.level > 0 ? ` · ${p.rivalry.level} level` : ''}
+            </span>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 6 }}>
+            {p.rivalry.you_points} pts to {p.rivalry.their_points} · same pick {p.rivalry.agree}% of the time
+          </div>
+        </div>
+      )}
 
       {p.form?.length > 0 && (
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
