@@ -39,5 +39,5 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
-      - run: npm run lint -- --max-warnings 20
+      - run: npm run lint -- --max-warnings 0
       - run: npm run build

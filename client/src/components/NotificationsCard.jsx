@@ -29,7 +29,7 @@ export default function NotificationsCard() {
       </div>
       {state === 'off' && (
         <button onClick={async () => setState(await enablePush().catch(() => 'off'))} style={{
-          padding: '0 14px', minHeight: 40, borderRadius: 10, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontSize: 13, fontWeight: 700, flexShrink: 0,
+          padding: '0 14px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontSize: 13, fontWeight: 700, flexShrink: 0,
         }}>Turn on</button>
       )}
       <button onClick={dismiss} aria-label="Dismiss" style={{ background: 'none', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: 20, width: 44, height: 44, margin: '-8px -10px -8px -4px', flexShrink: 0 }}>×</button>

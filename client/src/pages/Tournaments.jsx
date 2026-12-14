@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { api, peek } from '../utils/api';
@@ -25,7 +25,7 @@ export default function Tournaments() {
   const [loading, setLoading] = useState(!(cachedCircuits && cachedTournaments));
   const navigate = useNavigate();
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     try {
       const [circs, allTournaments] = await Promise.all([
         api.getUserCircuits(user.id),
@@ -34,11 +34,11 @@ export default function Tournaments() {
       setMyCircuits(circs);
       setTournaments(visibleTo(circs, allTournaments));
     } catch (e) { console.error(e); }
-  };
+  }, [user.id]);
 
   useEffect(() => {
     loadData().finally(() => setLoading(false));
-  }, [user.id]);
+  }, [loadData]);
 
   if (loading) return <Skeleton rows={4} label="Loading tournaments" />;
 

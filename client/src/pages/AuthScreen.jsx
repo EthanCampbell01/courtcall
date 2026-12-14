@@ -73,7 +73,7 @@ export default function AuthScreen() {
           <div role="tablist" aria-label="Sign in or create an account" style={{ display: 'flex', background: 'var(--bg)', borderRadius: 12, padding: 3, marginBottom: 24 }}>
             {['login', 'register'].map(m => (
               <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setError(''); }} style={{
-                flex: 1, padding: '0', minHeight: 42, borderRadius: 10, border: 'none', cursor: 'pointer',
+                flex: 1, padding: '0', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
                 background: mode === m ? 'var(--border)' : 'transparent',
                 color: mode === m ? 'var(--text)' : 'var(--text-dim)',
                 fontSize: 14, fontWeight: 600, transition: 'all 0.2s',

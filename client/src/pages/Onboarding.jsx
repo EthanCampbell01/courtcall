@@ -86,7 +86,7 @@ export default function Onboarding({ onComplete }) {
         <button onClick={logout} style={{
           background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10,
           color: 'var(--text-dim)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
-          padding: '0 12px', minHeight: 40, transition: 'all 0.2s',
+          padding: '0 12px', minHeight: 44, transition: 'all 0.2s',
         }}>
           Sign out
         </button>
@@ -128,7 +128,7 @@ export default function Onboarding({ onComplete }) {
               {fetchError && (
                 <div style={{ padding: '14px 16px', borderRadius: 12, background: 'var(--red-glow)', border: '1px solid rgba(255,71,87,0.2)', textAlign: 'center' }}>
                   <div role="alert" style={{ fontSize: 13, color: 'var(--red)', fontWeight: 500 }}>Couldn't load the circuits. Check your connection.</div>
-                  <button onClick={loadCircuits} style={{ marginTop: 10, minHeight: 40, padding: '0 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+                  <button onClick={loadCircuits} style={{ marginTop: 10, minHeight: 44, padding: '0 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Try again</button>
                 </div>
               )}
               {joinError && (

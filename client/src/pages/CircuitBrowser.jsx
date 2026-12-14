@@ -84,13 +84,13 @@ export default function CircuitBrowser() {
                   {isMember ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <button onClick={() => navigate('/')} style={{
-                        padding: '0 14px', minHeight: 40, borderRadius: 10, border: 'none', cursor: 'pointer',
+                        padding: '0 14px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
                         background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
                       }}>
                         ✓ View
                       </button>
                       <button onClick={() => navigate(`/circuits/${c.slug}/standings`)} style={{
-                        padding: '0 14px', minHeight: 40, borderRadius: 10, border: '1px solid var(--border)', cursor: 'pointer',
+                        padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)', cursor: 'pointer',
                         background: 'transparent', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600,
                       }}>
                         🏆 Standings
@@ -98,7 +98,7 @@ export default function CircuitBrowser() {
                     </div>
                   ) : (
                     <button onClick={() => handleJoin(c.id)} disabled={joining === c.id} style={{
-                      padding: '0 14px', minHeight: 40, borderRadius: 10, border: 'none', cursor: 'pointer',
+                      padding: '0 14px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
                       background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
                       color: 'var(--bg)', fontSize: 12, fontWeight: 700,
                       opacity: joining === c.id ? 0.6 : 1,

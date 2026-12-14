@@ -119,12 +119,12 @@ export default function Predictions() {
             <div style={{ display: 'flex', gap: 8 }}>
             {!p.is_scored && p.is_locked === false && (
               <button onClick={() => navigate(`/predict/${p.tournament_id}/${p.match_id}`)} aria-label={`Change pick: ${p.player1_name} v ${p.player2_name}`} style={{
-                marginTop: 10, padding: '0 14px', minHeight: 40, borderRadius: 10, border: '1px solid var(--accent)', background: 'var(--accent-glow)',
+                marginTop: 10, padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--accent)', background: 'var(--accent-glow)',
                 color: 'var(--accent)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
               }}>✏️ Change</button>
             )}
             <button onClick={() => sharePick(p)} disabled={sharing === p.id} aria-label={`${p.is_scored ? 'Share result' : 'Share pick'}: ${p.player1_name} v ${p.player2_name}`} style={{
-              marginTop: 10, padding: '0 14px', minHeight: 40, borderRadius: 10, border: '1px solid var(--border)', background: 'transparent',
+              marginTop: 10, padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)', background: 'transparent',
               color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
             }}>
               {sharing === p.id ? 'Making image…' : p.is_scored ? '📸 Share result' : '📸 Share pick'}

@@ -1,8 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import PropTypes from 'prop-types';
 import { api } from '../utils/api';
 import { plural } from '../utils/plural';
 import BackButton from '../components/BackButton';
+
+// Older admin routes still read a user_id; the server goes by the session cookie.
+const storedUserId = () => {
+  try { return JSON.parse(window.localStorage.getItem('courtcall_user'))?.id; }
+  catch { return null; }
+};
 
 AdminPanel.propTypes = {
   showToast: PropTypes.func.isRequired,
@@ -807,21 +813,15 @@ function ScraperPanel({ tournaments, showToast }) {
   const [discovering, setDiscovering] = useState(false);
   const [circuits, setCircuits] = useState([]);
 
-  // Get user_id for auth
-  const getUserId = () => {
-    try { return JSON.parse(window.localStorage.getItem('courtcall_user'))?.id; }
-    catch { return null; }
-  };
-
-  const loadDiscovered = () =>
-    fetch(`/api/admin/discovered?user_id=${getUserId() || ''}`)
-      .then(r => r.json()).then(d => setDiscovered(Array.isArray(d) ? d : [])).catch(() => {});
+  const loadDiscovered = useCallback(() =>
+    fetch(`/api/admin/discovered?user_id=${storedUserId() || ''}`)
+      .then(r => r.json()).then(d => setDiscovered(Array.isArray(d) ? d : [])).catch(() => {}), []);
 
   useEffect(() => {
-    fetch(`/api/admin/scraper-status?user_id=${getUserId() || ''}`).then(r => r.json()).then(setStatus).catch(console.error);
+    fetch(`/api/admin/scraper-status?user_id=${storedUserId() || ''}`).then(r => r.json()).then(setStatus).catch(console.error);
     loadDiscovered();
     fetch('/api/circuits').then(r => r.json()).then(d => setCircuits(Array.isArray(d) ? d : [])).catch(() => {});
-  }, []);
+  }, [loadDiscovered]);
 
   const handleLink = async () => {
     if (!selectedTournament || !tiUrl.trim()) return;
@@ -829,11 +829,11 @@ function ScraperPanel({ tournaments, showToast }) {
     try {
       await fetch('/api/admin/link-ti', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tournament_id: selectedTournament, ti_url: tiUrl.trim(), user_id: getUserId() }),
+        body: JSON.stringify({ tournament_id: selectedTournament, ti_url: tiUrl.trim(), user_id: storedUserId() }),
       }).then(r => r.json());
       showToast('Tournament linked to TI! 🔗');
       setTiUrl('');
-      fetch(`/api/admin/scraper-status?user_id=${getUserId() || ''}`).then(r => r.json()).then(setStatus).catch(() => {});
+      fetch(`/api/admin/scraper-status?user_id=${storedUserId() || ''}`).then(r => r.json()).then(setStatus).catch(() => {});
     } catch (err) { alert(err.message); }
     finally { setLinking(false); }
   };
@@ -848,7 +848,7 @@ function ScraperPanel({ tournaments, showToast }) {
     try {
       const result = await fetch('/api/admin/scrape', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tournament_id: selectedTournament, ti_guid: guidMatch[1], user_id: getUserId() }),
+        body: JSON.stringify({ tournament_id: selectedTournament, ti_guid: guidMatch[1], user_id: storedUserId() }),
       }).then(r => r.json());
 
       if (result.success) {
@@ -856,7 +856,7 @@ function ScraperPanel({ tournaments, showToast }) {
       } else {
         alert(result.error || 'Scrape failed');
       }
-      fetch(`/api/admin/scraper-status?user_id=${getUserId() || ''}`).then(r => r.json()).then(setStatus).catch(() => {});
+      fetch(`/api/admin/scraper-status?user_id=${storedUserId() || ''}`).then(r => r.json()).then(setStatus).catch(() => {});
     } catch (err) { alert(err.message); }
     finally { setScraping(false); }
   };
@@ -866,7 +866,7 @@ function ScraperPanel({ tournaments, showToast }) {
     try {
       const result = await fetch('/api/admin/discover', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: getUserId() }),
+        body: JSON.stringify({ user_id: storedUserId() }),
       }).then(r => r.json());
       if (result.success) {
         showToast(result.newCount > 0 ? `Found ${result.newCount} new tournament(s)! 🔍` : 'No new tournaments found');
@@ -881,7 +881,7 @@ function ScraperPanel({ tournaments, showToast }) {
   const handleApprove = async (disc, circuit_id, surface, province) => {
     const result = await fetch(`/api/admin/discovered/${disc.id}/approve`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: getUserId(), circuit_id, surface, province }),
+      body: JSON.stringify({ user_id: storedUserId(), circuit_id, surface, province }),
     }).then(r => r.json());
     if (result.success) {
       showToast('Tournament added! Scrape will run automatically 🎾');
@@ -894,7 +894,7 @@ function ScraperPanel({ tournaments, showToast }) {
   const handleDismiss = async (disc) => {
     await fetch(`/api/admin/discovered/${disc.id}/dismiss`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: getUserId() }),
+      body: JSON.stringify({ user_id: storedUserId() }),
     });
     setDiscovered(prev => prev.filter(d => d.id !== disc.id));
   };
@@ -975,11 +975,11 @@ function ScraperPanel({ tournaments, showToast }) {
                     if (!guidMatch) return;
                     const res = await fetch('/api/admin/scrape', {
                       method: 'POST', headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ tournament_id: t.id, ti_guid: guidMatch[1], user_id: getUserId() }),
+                      body: JSON.stringify({ tournament_id: t.id, ti_guid: guidMatch[1], user_id: storedUserId() }),
                     }).then(r => r.json());
                     if (res.success) {
                       showToast(`Scraped! ${res.matches} matches imported 🎾`);
-                      fetch(`/api/admin/scraper-status?user_id=${getUserId() || ''}`).then(r => r.json()).then(setStatus).catch(() => {});
+                      fetch(`/api/admin/scraper-status?user_id=${storedUserId() || ''}`).then(r => r.json()).then(setStatus).catch(() => {});
                     } else {
                       showToast('Scrape failed: ' + (res.error || 'Unknown error'));
                     }
@@ -1219,10 +1219,9 @@ function UsersPanel({ showToast }) {
   };
   const shown = users.filter(u => !query.trim() || `${u.display_name} ${u.username}`.toLowerCase().includes(query.trim().toLowerCase()));
 
-  const getUserId = () => { try { return JSON.parse(window.localStorage.getItem('courtcall_user'))?.id; } catch { return null; } };
 
   useEffect(() => {
-    fetch(`/api/admin/users?user_id=${getUserId()}`)
+    fetch(`/api/admin/users?user_id=${storedUserId()}`)
       .then(r => r.json())
       .then(d => { setUsers(d); setLoading(false); })
       .catch(() => setLoading(false));
@@ -1233,7 +1232,7 @@ function UsersPanel({ showToast }) {
     fetch(`/api/admin/users/${user.id}/set-admin`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user_id: getUserId(), admin: newVal }),
+      body: JSON.stringify({ user_id: storedUserId(), admin: newVal }),
     })
       .then(r => r.json())
       .then(d => {
@@ -1288,7 +1287,7 @@ function UsersPanel({ showToast }) {
               disabled={user.is_env_admin}
               title={user.is_env_admin ? 'Set via environment variable' : ''}
               style={{
-                padding: '0 12px', minHeight: 40, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: user.is_env_admin ? 'not-allowed' : 'pointer',
+                padding: '0 12px', minHeight: 44, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: user.is_env_admin ? 'not-allowed' : 'pointer',
                 border: `1px solid ${user.is_admin ? 'var(--red)' : 'var(--accent)'}`,
                 background: user.is_admin ? 'var(--red-glow)' : 'var(--accent-glow)',
                 color: user.is_admin ? 'var(--red)' : 'var(--accent)',
@@ -1304,7 +1303,7 @@ function UsersPanel({ showToast }) {
   );
 }
 
-const smallBtn = { padding: '0 12px', minHeight: 40, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'var(--accent)', color: 'var(--bg)' };
+const smallBtn = { padding: '0 12px', minHeight: 44, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'var(--accent)', color: 'var(--bg)' };
 
 BucsPanel.propTypes = {
   showToast: PropTypes.func.isRequired,
