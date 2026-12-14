@@ -1285,6 +1285,18 @@ app.get('/api/h2h/:userId1/:userId2', requireUser, (req, res) => {
   });
 });
 
+// ─── NUDGES ───────────────────────────────────────────────────────────
+// Who still has picks to make before the next lock, and a push to hurry them along.
+app.get('/api/leagues/:id/waiting', requireLeagueMember, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(require('./nudge').waiting(getDb(), req.league, req.user.id));
+});
+
+app.post('/api/leagues/:id/nudge', requireLeagueMember, async (req, res) => {
+  const out = await require('./nudge').nudge(getDb(), req.league, req.user, str(req.body.user_id));
+  res.status(out.status).json(out.body);
+});
+
 // ─── LEAGUE ACTIVITY FEED ─────────────────────────────────────────────
 // Joins, picks (who they backed stays hidden until it locks) and settled results.
 app.get('/api/leagues/:id/activity', requireLeagueMember, (req, res) => {

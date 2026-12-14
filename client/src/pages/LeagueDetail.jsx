@@ -9,6 +9,7 @@ import ActivityFeed from '../components/ActivityFeed';
 import { leagueCard, shareImage } from '../utils/shareCard';
 import ClubhouseKit from '../components/ClubhouseKit';
 import LeagueWeek, { useLeagueWeek } from '../components/LeagueWeek';
+import NudgeCard from '../components/NudgeCard';
 
 export default function LeagueDetail() {
   const { id } = useParams();
@@ -218,6 +219,7 @@ export default function LeagueDetail() {
         </div>
       )}
 
+      <NudgeCard leagueId={id} />
       <LeagueWeek week={week} />
 
       {/* Tabs */}
