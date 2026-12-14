@@ -1000,6 +1000,7 @@ app.post('/api/admin/results', adminAuth, (req, res) => {
     .run(winner_name, displayScore, sets_played, match_id);
 
   const results = scoreMatch(db, match_id);
+  require('./tournament-status').refreshTournamentStatuses(db); // the last result finishes the tournament
   res.json({
     success: true,
     scored: results.length,
@@ -1239,6 +1240,8 @@ if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') startScheduledScraper();
 if (!IS_TEST) notifications.startReminderLoop();
 if (!IS_TEST) require('./backup').startBackupSchedule(getDb());
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') require('./bucs').startBucsSchedule(getDb());
+// Finished tournaments move to "Past tournaments" by themselves (hourly)
+if (!IS_TEST) require('./tournament-status').startStatusSchedule(getDb());
 // First deploy: quietly import the last three seasons so ratings have history
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') require('./history').scheduleFirstRunImport();
 

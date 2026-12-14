@@ -49,9 +49,10 @@ export default function Tournaments() {
     return isNaN(d) ? Infinity : d.getTime();
   };
 
+  // Draws you can pick first; tournaments whose draw isn't out yet after them.
   const upcoming = tournaments
     .filter(t => t.status === 'upcoming' || t.status === 'active')
-    .sort((a, b) => parseStartDate(a) - parseStartDate(b));
+    .sort((a, b) => (a.match_count > 0 ? 0 : 1) - (b.match_count > 0 ? 0 : 1) || parseStartDate(a) - parseStartDate(b));
   const completed = tournaments
     .filter(t => t.status === 'completed')
     .sort((a, b) => parseStartDate(b) - parseStartDate(a));
@@ -99,6 +100,7 @@ export default function Tournaments() {
                     {t.status === 'active' && <Tag text="LIVE" color="var(--red)" />}
                     {t.event_count > 0 && <Tag text={plural(t.event_count, 'event')} color="var(--purple)" />}
                     {t.match_count > 0 && <Tag text={plural(t.match_count, 'match', 'matches')} color="var(--orange)" />}
+                    {!t.match_count && <Tag text="Draw not out yet" color="var(--text-muted)" />}
                   </div>
                 </div>
                 <span style={{ color: 'var(--text-dim)', fontSize: 18 }}>→</span>
