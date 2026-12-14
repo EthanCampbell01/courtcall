@@ -21,6 +21,8 @@ export default function PredictionForm({ showToast }) {
   const [saving, setSaving] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
+  const [odds, setOdds] = useState(null);
+  useEffect(() => { api.getMatchOdds(matchId).then(setOdds).catch(() => {}); }, [matchId]);
 
   useEffect(() => {
     api.getTournament(tournamentId).then(t => {
@@ -79,12 +81,11 @@ export default function PredictionForm({ showToast }) {
 
   const canSave = !!winner && !scoreError;
 
-  const isUpset = match && (
-    (winner === match.player2_name && match.player1_seed && (!match.player2_seed || match.player2_seed > match.player1_seed)) ||
-    (winner === match.player1_name && match.player2_seed && (!match.player1_seed || match.player1_seed > match.player2_seed))
-  );
+  const winnerPoints = odds && winner ? (winner === match?.player1_name ? odds.player1.points : odds.player2.points) : SCORING.correctWinner;
+  // Backing the outsider (pays more than an even match)
+  const isUpset = !!odds && !!winner && winnerPoints > 10;
 
-  const maxPoints = SCORING.correctWinner + (oneSet ? 0 : SCORING.correctSets) + (scoreString ? SCORING.correctScore + SCORING.perfectMatch : 0) + (isUpset ? SCORING.upsetBonus : 0);
+  const maxPoints = winnerPoints + (oneSet ? 0 : SCORING.correctSets) + (scoreString ? SCORING.correctScore + SCORING.perfectMatch : 0);
 
   const handleSave = async () => {
     if (!winner) return;
@@ -187,9 +188,9 @@ export default function PredictionForm({ showToast }) {
       {/* Winner */}
       <div style={{ marginBottom: 24 }}>
         <label style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10, display: 'block' }}>
-          Who wins? <span style={{ color: 'var(--accent)' }}>+{SCORING.correctWinner} pts</span>
+          Who wins? <span style={{ color: 'var(--accent)' }}>underdogs pay more</span>
         </label>
-        {[{ name: match.player1_name, seed: match.player1_seed }, { name: match.player2_name, seed: match.player2_seed }].map(p => {
+        {[{ name: match.player1_name, seed: match.player1_seed, o: odds?.player1 }, { name: match.player2_name, seed: match.player2_seed, o: odds?.player2 }].map(p => {
           const selected = winner === p.name;
           return (
             <button key={p.name} onClick={() => setWinner(p.name)} style={{
@@ -205,11 +206,22 @@ export default function PredictionForm({ showToast }) {
                 <span style={{ fontSize: 15, fontWeight: selected ? 700 : 500 }}>{p.name}</span>
                 {p.seed && <span style={{ fontSize: 11, color: 'var(--orange)', fontFamily: 'var(--mono)', fontWeight: 700 }}>[{p.seed}]</span>}
               </div>
-              {selected && isUpset && <Tag text="UPSET!" color="var(--red)" />}
+              {p.o && (
+                <span style={{ textAlign: 'right' }}>
+                  <span style={{ display: 'block', fontFamily: 'var(--mono)', fontWeight: 700, fontSize: 15, color: p.o.points > 10 ? 'var(--orange)' : 'var(--accent)' }}>+{p.o.points}</span>
+                  <span style={{ display: 'block', fontSize: 11, color: 'var(--text-dim)' }}>{Math.round(p.o.chance * 100)}% chance</span>
+                </span>
+              )}
             </button>
           );
         })}
-        {isUpset && <div style={{ fontSize: 12, color: 'var(--orange)', marginTop: 4 }}>🔥 Upset bonus: +{SCORING.upsetBonus} pts if correct</div>}
+        {odds && (
+          <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 4 }}>
+            {odds.basis === 'none'
+              ? 'No results or seeds yet, so this one is even.'
+              : `Chances from ${odds.basis}. Your points are fixed when you save the pick.`}
+          </div>
+        )}
       </div>
 
       <FormGuide matchId={match.id} player1={match.player1_name} player2={match.player2_name} />
@@ -312,7 +324,7 @@ export default function PredictionForm({ showToast }) {
                 <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{winner}</span> to win
                 {scoreString ? ` ${scoreString}` : oneSet ? '' : ` in ${sets} sets`}
               </div>
-              {isUpset && <div style={{ fontSize: 12, color: 'var(--orange)', marginTop: 4 }}>🔥 Upset call!</div>}
+              {isUpset && <div style={{ fontSize: 12, color: 'var(--orange)', marginTop: 4 }}>🔥 Backing the underdog: +{winnerPoints} if right</div>}
             </div>
 
             <button onClick={handleSave} disabled={saving} style={{

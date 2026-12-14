@@ -1,8 +1,7 @@
 const SCORING = [
-  { label: 'Correct Winner', pts: 10, icon: '🎯', color: 'var(--accent)', desc: 'Pick the right player to win the match' },
+  { label: 'Correct Winner', pts: '5–30', icon: '🎯', color: 'var(--accent)', desc: 'Underdogs pay more. Even match: 10. A 25% outsider: 20. A 75% favourite: 7. Chances come from CourtCall ratings (every result, weighted by who you beat and by how much) plus seeding. Your points are fixed when you save the pick.' },
   { label: 'Correct Sets', pts: 5, icon: '📊', color: 'var(--blue)', desc: 'Predict straight sets or 3 sets correctly' },
   { label: 'Correct Score', pts: 15, icon: '🔢', color: 'var(--purple)', desc: 'Nail the exact scoreline (requires correct winner)' },
-  { label: 'Upset Bonus', pts: 8, icon: '🔥', color: 'var(--orange)', desc: 'Correctly predict a lower seed winning' },
   { label: 'Perfect Match', pts: 10, icon: '⭐', color: 'var(--gold)', desc: 'Winner + sets + score all correct' },
 ];
 
@@ -71,7 +70,7 @@ export default function ScoringModal({ onClose }) {
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 4 }}>
             Maximum per match
           </div>
-          <span style={{ fontSize: 36, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--accent)' }}>48</span>
+          <span style={{ fontSize: 36, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--accent)' }}>60</span>
           <span style={{ fontSize: 14, color: 'var(--text-dim)', marginLeft: 4 }}>pts</span>
         </div>
 

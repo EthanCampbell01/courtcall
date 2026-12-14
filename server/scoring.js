@@ -92,12 +92,16 @@ function scorePrediction(prediction, result) {
   if (!result.winner_name) return { total: 0, breakdown };
 
   const winnerCorrect = prediction.predicted_winner === result.winner_name;
-  if (winnerCorrect) breakdown.winner = SCORING.correctWinner;
+  // Underdog points: picks saved with a payout get it in place of the flat
+  // winner points and the seed-based upset bonus (older picks keep the old rules).
+  const underdogScoring = prediction.winner_points != null;
+  if (winnerCorrect) breakdown.winner = underdogScoring ? Number(prediction.winner_points) : SCORING.correctWinner;
+  const upsetBonus = (r) => !underdogScoring && isUpset(r);
 
   // Walkovers, byes and retirements: only winner (and upset) points.
   const isSpecialResult = result.score && SPECIAL_RESULT.test(result.score);
   if (isSpecialResult) {
-    if (winnerCorrect && isUpset(result)) breakdown.upset = SCORING.upsetBonus;
+    if (winnerCorrect && upsetBonus(result)) breakdown.upset = SCORING.upsetBonus;
     return { total: sum(breakdown), breakdown };
   }
 
@@ -112,7 +116,7 @@ function scorePrediction(prediction, result) {
   const scoreCorrect = winnerCorrect && !!prediction.predicted_score && scoresEqual(prediction.predicted_score, result.score);
   if (scoreCorrect) breakdown.score = SCORING.correctScore;
 
-  if (winnerCorrect && isUpset(result)) breakdown.upset = SCORING.upsetBonus;
+  if (winnerCorrect && upsetBonus(result)) breakdown.upset = SCORING.upsetBonus;
   if (winnerCorrect && scoreCorrect && (setsCorrect || oneSet)) breakdown.perfect = SCORING.perfectMatch;
 
   return { total: sum(breakdown), breakdown };
@@ -158,6 +162,7 @@ function scoreMatch(db, matchId) {
   const update = db.prepare('UPDATE predictions SET points_earned = ?, is_scored = 1 WHERE id = ?');
   db.transaction(() => { for (const r of results) update.run(r.points, r.predictionId); })();
   updateTournamentStatus(db, matchId);
+  require('./ratings').invalidate(); // new result: ratings need rebuilding
   try { require('./notifications').notifyMatchResult(db, matchId); } catch (e) { console.error('notify failed:', e.message); }
   return results;
 }

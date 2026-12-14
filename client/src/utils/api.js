@@ -47,6 +47,7 @@ export const api = {
   getTournaments: (circuitId) => request(`/tournaments${circuitId ? `?circuit=${circuitId}` : ''}`),
   getTournament: (id) => request(`/tournaments/${id}`),
   getMatchForm: (matchId) => request(`/matches/${matchId}/form`),
+  getMatchOdds: (matchId) => request(`/matches/${matchId}/odds`),
   getStandings: (slug, season) => request(`/circuits/${slug}/standings?season=${season}`),
   getProfile: (username) => request(`/users/${username}`),
   pushPublicKey: () => request('/push/public-key'),
