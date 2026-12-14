@@ -161,9 +161,8 @@ ensureSessionTable();
 const notifications = require('./notifications');
 notifications.ensureTables();
 
-if (!configuredAdminKey()) {
-  console.warn('⚠️  ADMIN_KEY is not set (or is the old default). Admin access works only through admin accounts, and the Chrome extension cannot import draws.');
-}
+// Anything a live server still needs, in the start-up log (Admin Panel → Launch has the same list)
+if (!IS_TEST) require('./readiness').logReadiness(getDb());
 
 app.use(attachUser);
 app.use(requirePinChange);
@@ -789,6 +788,11 @@ app.get('/api/tv/:token', (req, res) => {
 });
 
 // ─── ADMIN ROUTES ─────────────────────────────────────────────────────
+
+// The launch checklist (Admin Panel → Launch)
+app.get('/api/admin/readiness', adminAuth, (_req, res) => {
+  res.json(require('./readiness').readiness(getDb()));
+});
 
 app.get('/api/admin/users', adminAuth, (_req, res) => {
   const db = getDb();

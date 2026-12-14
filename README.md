@@ -40,6 +40,7 @@ cd server && npm test
 | `HISTORY_IMPORT` | No | `off` skips the automatic first-deploy import of the last three seasons. |
 | `HISTORY_CIRCUITS` | No | Circuits to import history for (default `ti-ulster`). |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | No | Push notification keys. Generated and stored automatically if not set. |
+| `VAPID_SUBJECT` | Recommended | `mailto:` address push services can contact about this server, e.g. `mailto:you@example.com`. |
 | `PUBLIC_URL` | No | The site's address, e.g. `https://courtcall.app`, used in link previews. Worked out from each request if unset. |
 | `BACKUP_DIR` / `BACKUP_KEEP` | No | Where backups go (default: a `backups` folder next to the database) and how many to keep (default 14). |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Recommended | Off-site copy of each backup to S3-compatible storage (see Backups). Optional: `BACKUP_S3_REGION` (default `auto`), `BACKUP_S3_PREFIX`. |
@@ -55,6 +56,8 @@ cd server && npm test
 4. Generate a domain under **Settings → Networking**.
 
 Health check path: `/api/health`.
+
+**Launch checklist:** after the first deploy, sign up in the app (the first account is the admin) and open **Admin Panel → 🚀 Launch**. It lists what the live server still needs, worst first, with how to fix each: the volume, `ADMIN_KEY`, backups and their off-site copy, notification settings, and whether past results and BUCS have been imported. The same list is printed in Railway's deploy log at every start (lines starting ⛔ must be fixed; ⚠️ should be).
 
 On first boot the server waits two minutes, then imports the last three seasons of finished Ulster senior tournaments from tournamentsoftware (about an hour at one request every two seconds). These are hidden from the Draws list and feed ratings, underdog points and the form guide. Progress is shown under Admin Panel → TI Scraper → Import past seasons, where you can also import other seasons.
 
