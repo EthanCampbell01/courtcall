@@ -15,7 +15,7 @@ AdminPanel.propTypes = {
 };
 
 export default function AdminPanel({ showToast }) {
-  const [tab, setTab] = useState('matches');
+  const [tab, setTab] = useState('launch');
   const [tournaments, setTournaments] = useState([]);
   const [selectedTournament, setSelectedTournament] = useState(null);
   const [tournamentDetail, setTournamentDetail] = useState(null);
@@ -49,7 +49,7 @@ export default function AdminPanel({ showToast }) {
   }, [selectedTournament]);
 
   const tabStyle = (active) => ({
-    padding: '8px 16px', borderRadius: 10, border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,
+    padding: '0 16px', minHeight: 44, borderRadius: 10, border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`, whiteSpace: 'nowrap',
     background: active ? 'var(--accent-glow)' : 'transparent', color: active ? 'var(--accent)' : 'var(--text-muted)',
     fontSize: 12, fontWeight: 600, cursor: 'pointer',
   });
@@ -86,13 +86,14 @@ export default function AdminPanel({ showToast }) {
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>Add tournaments, input draws, enter results</p>
 
       <div style={{ display: 'flex', gap: 6, marginBottom: 20, overflowX: 'auto' }}>
-        {['scraper', 'bucs', 'matches', 'tournament', 'results', 'users', 'backups'].map(t => (
+        {['launch', 'scraper', 'bucs', 'matches', 'tournament', 'results', 'users', 'backups'].map(t => (
           <button key={t} onClick={() => setTab(t)} style={tabStyle(tab === t)}>
-            {t === 'scraper' ? '🔗 TI Scraper' : t === 'bucs' ? '🎓 BUCS' : t === 'matches' ? 'Add Matches' : t === 'tournament' ? 'Add Tournament' : t === 'results' ? 'Enter Results' : t === 'users' ? '👥 Players' : '💾 Backups'}
+            {t === 'launch' ? '🚀 Launch' : t === 'scraper' ? '🔗 TI Scraper' : t === 'bucs' ? '🎓 BUCS' : t === 'matches' ? 'Add Matches' : t === 'tournament' ? 'Add Tournament' : t === 'results' ? 'Enter Results' : t === 'users' ? '👥 Players' : '💾 Backups'}
           </button>
         ))}
       </div>
 
+      {tab === 'launch' && <LaunchPanel />}
       {tab === 'scraper' && <ScraperPanel tournaments={tournaments} showToast={showToast} />}
       {tab === 'tournament' && <AddTournament showToast={showToast} onAdded={() => api.getTournaments().then(setTournaments).catch(console.error)} />}
       {tab === 'matches' && <AddMatches tournaments={tournaments} showToast={showToast} selectedTournament={selectedTournament} setSelectedTournament={setSelectedTournament} tournamentDetail={tournamentDetail} onAdded={() => selectedTournament && api.getTournament(selectedTournament).then(setTournamentDetail).catch(console.error)} />}
@@ -102,6 +103,56 @@ export default function AdminPanel({ showToast }) {
       {tab === 'bucs' && <BucsPanel showToast={showToast} />}
       </>
       )}
+    </div>
+  );
+}
+
+const LAUNCH_ICON = { ok: '✅', todo: '⛔', warn: '⚠️', info: 'ℹ️' };
+
+/** What the live server still needs, worst first (from GET /api/admin/readiness). */
+function LaunchPanel() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const load = useCallback(() => {
+    setError(null);
+    fetch('/api/admin/readiness', { credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(`Couldn't load the checklist (${r.status})`))))
+      .then(setData).catch(e => setError(e.message));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  if (error) return <div role="alert" style={{ color: 'var(--red)', fontSize: 13 }}>{error} <button type="button" onClick={load} style={smallBtn}>Retry</button></div>;
+  if (!data) return <div style={{ color: 'var(--text-muted)', fontSize: 13 }} aria-busy="true">Checking…</div>;
+
+  const order = { todo: 0, warn: 1, info: 2, ok: 3 };
+  const checks = [...data.checks].sort((a, b) => order[a.state] - order[b.state]);
+  const todo = checks.filter(c => c.state === 'todo').length;
+  const warn = checks.filter(c => c.state === 'warn').length;
+  return (
+    <div>
+      <div style={{
+        background: todo ? 'var(--red-glow)' : warn ? 'var(--orange-glow)' : 'var(--accent-glow)',
+        border: `1px solid ${todo ? 'var(--red)' : warn ? 'var(--orange)' : 'var(--accent)'}`,
+        borderRadius: 14, padding: 14, marginBottom: 14,
+      }}>
+        <div style={{ fontSize: 16, fontWeight: 700 }}>
+          {todo ? `${todo} thing${todo === 1 ? '' : 's'} to fix before players sign up` : warn ? 'Ready, with a few things worth doing' : 'Ready to launch 🚀'}
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>The same list is printed in the server log at every start.</div>
+      </div>
+      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {checks.map(c => (
+          <li key={c.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+              <span aria-hidden="true">{LAUNCH_ICON[c.state]}</span>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>{c.label}<span className="sr-only"> ({c.state === 'todo' ? 'must fix' : c.state === 'warn' ? 'should fix' : c.state === 'ok' ? 'done' : 'note'})</span></span>
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.5, overflowWrap: 'anywhere' }}>{c.detail}</div>
+            {c.fix && c.state !== 'ok' && <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 4, lineHeight: 1.5 }}>→ {c.fix}</div>}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={load} style={{ ...smallBtn, marginTop: 12 }}>Check again</button>
     </div>
   );
 }
