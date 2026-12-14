@@ -543,6 +543,37 @@ app.post('/api/predictions', requireUser, (req, res) => {
 });
 
 // Your own picks for one tournament.
+// How everyone picked each match, once it no longer takes picks. Hidden below 3 picks,
+// where a split would give away whose pick was whose.
+const CROWD_MIN = 3;
+app.get('/api/tournaments/:id/crowd', requireUser, (req, res) => {
+  const db = getDb();
+  const now = new Date();
+  const rows = db.prepare(`
+    SELECT m.id, m.status, m.scheduled_time, m.player1_name, m.player2_name, m.winner_name, r.prediction_deadline,
+      SUM(CASE WHEN p.predicted_winner = m.player1_name THEN 1 ELSE 0 END) AS p1,
+      SUM(CASE WHEN p.predicted_winner = m.player2_name THEN 1 ELSE 0 END) AS p2,
+      SUM(CASE WHEN p.predicted_winner = 'Draw' THEN 1 ELSE 0 END) AS draw,
+      SUM(CASE WHEN m.status = 'completed' AND p.predicted_winner = COALESCE(m.winner_name, '') THEN 1 ELSE 0 END) AS called,
+      COUNT(p.id) AS total
+    FROM matches m
+    JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id
+    JOIN predictions p ON p.match_id = m.id
+    WHERE e.tournament_id = ?
+    GROUP BY m.id
+    HAVING COUNT(p.id) >= ?
+  `).all(str(req.params.id), CROWD_MIN);
+  const out = {};
+  for (const r of rows) {
+    if (r.status === 'upcoming' && !isLocked(r, now)) continue;
+    out[r.id] = { p1: r.p1, p2: r.p2, total: r.total };
+    if (r.draw) out[r.id].draw = r.draw;
+    if (r.status === 'completed') out[r.id].called = r.called;
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(out);
+});
+
 app.get('/api/predictions/:userId/:tournamentId', requireSelf(), (req, res) => {
   const predictions = getDb().prepare(`
     SELECT p.*, m.player1_name, m.player2_name, m.player1_seed, m.player2_seed,

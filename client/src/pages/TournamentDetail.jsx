@@ -9,6 +9,7 @@ import Skeleton from '../components/Skeleton';
 import BackButton from '../components/BackButton';
 import Tag from '../components/Tag';
 import Countdown from '../components/Countdown';
+import CrowdBar from '../components/CrowdBar';
 import BracketView from '../components/BracketView';
 
 export default function TournamentDetail() {
@@ -30,6 +31,9 @@ export default function TournamentDetail() {
   const [drawPickerOpen, setDrawPickerOpen] = useState(false);
   // Open matches you haven't picked: "Pick all 7" walks through them.
   const [toPick, setToPick] = useState(() => peek('/me/to-pick')?.tournaments?.find(t => t.id === id) || null);
+  // How everyone picked the matches that are locked (and how many called the finished ones)
+  const [crowd, setCrowd] = useState(() => peek(`/tournaments/${id}/crowd`) || {});
+  useEffect(() => { api.crowd(id).then(setCrowd).catch(() => {}); }, [id]);
   useEffect(() => { api.toPick().then(d => setToPick(d.tournaments.find(t => t.id === id) || null)).catch(() => {}); }, [id]);
   // Keep the chosen round's tab in view (it can open on a later round).
   const roundTabs = useRef(null);
@@ -350,7 +354,10 @@ export default function TournamentDetail() {
                         {!pred && match.odds?.draw != null && <span style={{ marginLeft: 8, fontFamily: 'var(--mono)', letterSpacing: 0 }}>draw +{match.odds.draw}</span>}
                       </div>
                       <PlayerLine name={match.player2_name} seed={match.player2_seed} isWinner={p2Won} isLoser={!!isCompleted && !p2Won} isPick={pred?.predicted_winner === match.player2_name} pays={match.odds?.player2} />
-                      {!!scheduleLabel && (
+                      {!!crowd[match.id] && <CrowdBar crowd={crowd[match.id]} match={match} />}
+                      {match.status === 'in_progress' ? (
+                        <div style={{ fontSize: 10, color: 'var(--accent)', fontWeight: 700, marginTop: 6, letterSpacing: 0.3 }}>● ON COURT NOW</div>
+                      ) : !!scheduleLabel && (
                         <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
                           <span>🕐</span>{scheduleLabel}
                         </div>

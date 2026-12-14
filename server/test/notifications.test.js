@@ -68,3 +68,35 @@ test('expired subscriptions are removed when the push service says they are gone
   await notifications.sendToUser(ctx.db, user.id, { title: 't', body: 'b' });
   assert.equal(ctx.db.prepare('SELECT COUNT(*) c FROM push_subscriptions WHERE user_id = ?').get(user.id).c, 0);
 });
+
+test("on Monday morning each league's players get one 'your week' notification, and not on other days", async () => {
+  // The test before leaves a sender that says every subscription is gone: record again.
+  notifications.setSender(async (subscription, payload) => { sent.push({ endpoint: subscription.endpoint, ...JSON.parse(payload) }); });
+  const { c: a } = await registerUser(ctx.base, 'weeka');
+  const { c: b } = await registerUser(ctx.base, 'weekb');
+  const league = (await a.post('/api/leagues', { name: 'Monday League' })).body;
+  await b.post('/api/leagues/join', { invite_code: league.invite_code });
+  const subRes = await a.post('/api/push/subscribe', sub(5));
+  assert.equal(subRes.status, 200, JSON.stringify(subRes.body));
+  const t = await seedDraw(ctx.base, { deadline: '2099-01-01T10:00', matches: [{ player1_name: 'Mon One', player2_name: 'Mon Two' }] });
+  await a.post('/api/predictions', { match_id: t.matches[0].id, predicted_winner: 'Mon One', predicted_sets: 2 });
+  await b.post('/api/predictions', { match_id: t.matches[0].id, predicted_winner: 'Mon Two', predicted_sets: 2 });
+  await client(ctx.base).post('/api/admin/results', { match_id: t.matches[0].id, winner_name: 'Mon One', score: '6-0 6-0' }, admin);
+  // The result came in two days before "now".
+  const monday = new Date(Date.now() + 2 * 864e5);
+  while (monday.getUTCDay() !== 1) monday.setUTCDate(monday.getUTCDate() + 1);
+  monday.setUTCHours(10, 0, 0, 0); // 10:00 in the UK in winter (10:00 or 11:00 in summer: both inside 9-12)
+  ctx.db.prepare('UPDATE predictions SET scored_at = ? WHERE match_id = ?').run(new Date(monday.getTime() - 2 * 864e5).toISOString(), t.matches[0].id);
+
+  sent.length = 0;
+  const tuesday = new Date(monday.getTime() + 864e5);
+  await notifications.sendWeeklyRecaps(ctx.db, tuesday);
+  assert.equal(sent.filter(s => s.endpoint.endsWith('test-5')).length, 0);
+  await notifications.sendWeeklyRecaps(ctx.db, monday);
+  await notifications.sendWeeklyRecaps(ctx.db, new Date(monday.getTime() + 30 * 60e3)); // the loop runs again: no repeat
+  const mine = sent.filter(s => s.endpoint.endsWith('test-5') && /Your week/.test(s.title));
+  assert.equal(mine.length, 1);
+  assert.match(mine[0].title, /Your week in Monday League/);
+  assert.match(mine[0].body, /top scored with \+\d+/);
+  assert.match(mine[0].body, /You're 1st/);
+});

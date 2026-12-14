@@ -120,7 +120,7 @@ function leagueWeek(db, league, now = new Date()) {
     SELECT COUNT(DISTINCT p.match_id) AS n FROM predictions p JOIN league_members lm ON lm.user_id = p.user_id
     WHERE lm.league_id = @lid AND p.is_scored = 1 AND p.scored_at >= @since ${scope}
   `).get(params).n;
-  if (!results) return { results: 0, moves: {}, player: null, call: null, climber: null };
+  if (!results) return { results: 0, moves: {}, ranks: {}, player: null, call: null, climber: null };
 
   // Rank with ties shared (two on 40 are both 1st, the next is 3rd).
   const rankBy = (key) => {
@@ -153,9 +153,12 @@ function leagueWeek(db, league, now = new Date()) {
   const moves = {};
   if (hadTable) for (const r of rows) { const up = before.get(r.id) - after.get(r.id); if (up) moves[r.id] = up; }
 
+  const ranks = Object.fromEntries(rows.map(r => [r.id, after.get(r.id)]));
+
   return {
     results,
     moves,
+    ranks,
     player: top ? { display_name: top.display_name, avatar: top.avatar, points: top.week_pts, level_with: level } : null,
     call: call ? {
       display_name: call.display_name, avatar: call.avatar, backed: call.backed, points: call.points,

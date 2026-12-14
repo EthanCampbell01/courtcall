@@ -68,7 +68,7 @@ test('a quiet week has nothing to show, and only members can see it', async () =
   const { c: owner } = await registerUser(ctx.base, 'quiet');
   const league = (await owner.post('/api/leagues', { name: 'Quiet League' })).body;
   const week = (await owner.get(`/api/leagues/${league.id}/week`)).body;
-  assert.deepEqual(week, { results: 0, moves: {}, player: null, call: null, climber: null });
+  assert.deepEqual(week, { results: 0, moves: {}, ranks: {}, player: null, call: null, climber: null });
   const { c: stranger } = await registerUser(ctx.base, 'stranger');
   assert.equal((await stranger.get(`/api/leagues/${league.id}/week`)).status, 403);
 });
