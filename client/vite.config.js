@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false, // public/manifest.json is used as-is
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,png}'],
         globIgnores: ['**/*latin-ext*'], // fetched on demand only if a name needs it
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/status/],

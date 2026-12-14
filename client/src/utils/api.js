@@ -27,7 +27,12 @@ async function request(path, options = {}) {
   } catch {
     throw new Error(res.ok ? 'Invalid response from server' : `Server error (${res.status})`);
   }
-  if (!res.ok) throw new Error(data.error || 'Request failed');
+  if (!res.ok) {
+    const err = new Error(data.error || 'Request failed');
+    err.status = res.status;
+    err.data = data; // e.g. the league you're already in
+    throw err;
+  }
   const method = (options.method || 'GET').toUpperCase();
   if (method === 'GET') cache.set(path, data);
   else clearCache(); // any change can affect any list; refetches repopulate it
@@ -41,6 +46,7 @@ export const api = {
   login: (username, pin) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ username, pin }) }),
   me: () => request('/auth/me'),
+  session: () => request('/auth/session'),
   logout: () => request('/auth/logout', { method: 'POST', body: '{}' }),
 
   // Tournaments

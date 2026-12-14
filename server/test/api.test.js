@@ -53,6 +53,18 @@ test('protected endpoints reject requests without a session', async () => {
   assert.equal((await c.post('/api/predictions', { match_id: 'x', predicted_winner: 'y' })).status, 401);
 });
 
+test('session check answers quietly whether or not you are signed in', async () => {
+  const anon = await client(ctx.base).get('/api/auth/session');
+  assert.equal(anon.status, 200);
+  assert.equal(anon.body.user, null);
+  const { c, user } = await registerUser(ctx.base, 'homescreen');
+  const signedIn = await c.get('/api/auth/session');
+  assert.equal(signedIn.status, 200);
+  assert.equal(signedIn.body.user.id, user.id);
+  assert.equal(signedIn.body.user.pin_hash, undefined);
+  assert.equal(typeof signedIn.body.user.is_admin, 'boolean');
+});
+
 test('logout ends the session', async () => {
   const { c } = await registerUser(ctx.base, 'leaver');
   await c.post('/api/auth/logout');

@@ -65,9 +65,9 @@ export default function Tournaments() {
   return (
     <div>
       {urgentTournament && (
-        <div onClick={() => navigate(`/tournament/${urgentTournament.id}`)} style={{ cursor: 'pointer', marginBottom: 14 }}>
+        <button type="button" onClick={() => navigate(`/tournament/${urgentTournament.id}`)} style={{ cursor: 'pointer', marginBottom: 14, display: 'block', width: '100%', padding: 0, background: 'none', border: 'none', textAlign: 'left', color: 'inherit' }}>
           <Countdown deadline={urgentTournament.next_deadline} label={`⚠️ ${urgentTournament.name} — lock your picks!`} />
-        </div>
+        </button>
       )}
 
       <NotificationsCard />
@@ -81,8 +81,8 @@ export default function Tournaments() {
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 16, textAlign: 'center' }}>
           <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>Join a circuit to see tournaments</div>
           <button onClick={() => navigate('/circuits')} style={{
-            padding: '8px 16px', borderRadius: 10, border: 'none', cursor: 'pointer',
-            background: 'var(--accent)', color: 'var(--bg)', fontSize: 13, fontWeight: 600,
+            padding: '0 18px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
+            background: 'var(--accent)', color: 'var(--bg)', fontSize: 14, fontWeight: 600,
           }}>Browse Circuits 🌍</button>
         </div>
       )}
@@ -116,14 +116,24 @@ export default function Tournaments() {
         </div>
       )}
 
+      {upcoming.length === 0 && completed.length > 0 && (
+        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '22px 18px', marginBottom: 24, textAlign: 'center' }}>
+          <div aria-hidden="true" style={{ fontSize: 32, marginBottom: 8 }}>🗓️</div>
+          <div style={{ fontSize: 15, fontWeight: 600 }}>No draws open right now</div>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, lineHeight: 1.5 }}>
+            New tournaments show up here as soon as their draws are published. Look back at past results below in the meantime.
+          </div>
+        </div>
+      )}
+
       {completed.length > 0 && (
         <>
           <h3 style={{ fontSize: 13, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10, fontWeight: 500 }}>Past tournaments</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {(showAllPast ? completed : completed.slice(0, 3)).map((t, i) => (
               <button key={t.id} onClick={() => navigate(`/tournament/${t.id}`)} style={{
-                background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 14,
-                cursor: 'pointer', textAlign: 'left', width: '100%', color: 'var(--text-muted)', background: 'var(--bg-raised)',
+                background: 'var(--bg-raised)', border: '1px solid var(--border)', borderRadius: 16, padding: 14,
+                cursor: 'pointer', textAlign: 'left', width: '100%', color: 'var(--text-muted)',
               }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{t.name}</div>
                 <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{t.club} · {t.dates}</div>
@@ -131,7 +141,7 @@ export default function Tournaments() {
             ))}
             {completed.length > 3 && (
               <button onClick={() => setShowAllPast(v => !v)} style={{
-                background: 'none', border: '1px dashed var(--border)', borderRadius: 12, padding: 10,
+                background: 'none', border: '1px dashed var(--border)', borderRadius: 12, padding: 10, minHeight: 44,
                 color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer',
               }}>
                 {showAllPast ? 'Show fewer' : `Show all ${completed.length} past tournaments`}

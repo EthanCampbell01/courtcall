@@ -6,8 +6,9 @@ Toast.propTypes = {
 
 export default function Toast({ message }) {
   return (
-    <div style={{
-      position: 'fixed', top: 20, left: '50%', transform: 'translateX(-50%)',
+    <div role="status" aria-live="polite" style={{
+      position: 'fixed', top: 'calc(12px + var(--safe-top))', left: '50%', transform: 'translateX(-50%)',
+      width: 'max-content', maxWidth: 'calc(100% - 32px)', lineHeight: 1.35,
       background: 'var(--card)', color: 'var(--text)', padding: '12px 24px',
       borderRadius: 14, fontSize: 14, fontWeight: 600, zIndex: 100,
       border: '1px solid var(--accent)',

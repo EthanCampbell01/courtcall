@@ -1,38 +1,49 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { api } from '../utils/api';
+import { api, peek } from '../utils/api';
+import Skeleton from '../components/Skeleton';
 import BackButton from '../components/BackButton';
+import { useGoBack } from '../utils/nav';
+import { useSheet } from '../hooks/useSheet';
 import Tag from '../components/Tag';
 import { validatePredictedScore } from '../utils/score';
 import FormGuide from '../components/FormGuide';
+
+const findMatch = (t, matchId) => {
+  for (const ev of t?.events || []) {
+    for (const rd of ev.rounds || []) {
+      const m = (rd.matches || []).find(x => x.id === matchId);
+      if (m) return { ...m, format: ev.format || 'best_of_3' };
+    }
+  }
+  return null;
+};
 
 const SCORING = { correctWinner: 10, correctSets: 5, correctScore: 15, upsetBonus: 8, perfectMatch: 10 };
 
 export default function PredictionForm({ showToast }) {
   const { tournamentId, matchId } = useParams();
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [match, setMatch] = useState(null);
+  const goBack = useGoBack();
+  // Coming from the draw, the tournament is already cached: open instantly.
+  const [match, setMatch] = useState(() => findMatch(peek(`/tournaments/${tournamentId}`), matchId));
   const [winner, setWinner] = useState(null);
   const [sets, setSets] = useState(2);
   const [scores, setScores] = useState([['', ''], ['', ''], ['', '']]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !findMatch(peek(`/tournaments/${tournamentId}`), matchId));
   const [saving, setSaving] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const closeConfirm = useCallback(() => setShowConfirm(false), []);
+  useSheet(showConfirm, closeConfirm);
+  const scoreInputs = useRef({});
   const [isEdit, setIsEdit] = useState(false);
   const [odds, setOdds] = useState(null);
   useEffect(() => { api.getMatchOdds(matchId).then(setOdds).catch(() => {}); }, [matchId]);
 
   useEffect(() => {
-    api.getTournament(tournamentId).then(t => {
-      for (const ev of t.events) {
-        for (const rd of ev.rounds) {
-          const m = rd.matches.find(m => m.id === matchId);
-          if (m) { setMatch({ ...m, format: ev.format || 'best_of_3' }); break; }
-        }
-      }
-    }).catch(console.error).finally(() => setLoading(false));
+    api.getTournament(tournamentId).then(t => setMatch(findMatch(t, matchId)))
+      .catch(console.error).finally(() => setLoading(false));
 
     // Load existing prediction
     api.getTournamentPredictions(user.id, tournamentId).then(preds => {
@@ -102,7 +113,7 @@ export default function PredictionForm({ showToast }) {
       });
       showToast(isEdit ? 'Prediction updated! 🎾' : 'Prediction locked in! 🎾');
       setShowConfirm(false);
-      navigate(`/tournament/${tournamentId}`);
+      goBack(`/tournament/${tournamentId}`); // back to the same draw, round and scroll position
     } catch (err) {
       setShowConfirm(false);
       showToast('Error: ' + err.message);
@@ -114,10 +125,26 @@ export default function PredictionForm({ showToast }) {
     const newScores = scores.map(s => [...s]);
     newScores[setIdx][playerIdx] = val;
     setScores(newScores);
+    // Normal sets never go past 7, so one digit is a whole entry: move on
+    // set by set (yours, theirs, next set). One-set and match-tiebreak
+    // scores can reach 10+, so those wait for you.
+    if (!oneSet && setIdx < 2 && /^\d$/.test(val)) {
+      const next = playerIdx === 0 ? `${setIdx}-1` : `${setIdx + 1}-0`;
+      const el = setIdx + (playerIdx === 0 ? 0 : 1) < setCount ? scoreInputs.current[next] : null;
+      if (el) el.focus(); else document.activeElement?.blur?.();
+    }
   };
 
-  if (loading) return <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>Loading...</div>;
-  if (!match) return <div>Match not found</div>;
+  if (loading) return <Skeleton rows={4} label="Loading match" />;
+  if (!match) return (
+    <div>
+      <BackButton to={`/tournament/${tournamentId}`} label="Back to draw" />
+      <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: 16, fontWeight: 600 }}>Match not found</div>
+        <div style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 4 }}>The draw may have changed since this link was shared.</div>
+      </div>
+    </div>
+  );
 
   if (match.is_predictable === false || match.player1_name === 'TBD' || match.player2_name === 'TBD') {
     return (
@@ -264,6 +291,8 @@ export default function PredictionForm({ showToast }) {
                   <input
                     type="number" min="0" max={oneSet || sIdx === 2 ? 30 : 7} inputMode="numeric"
                     aria-label={`${pName}, set ${sIdx + 1} games`}
+                    ref={el => { scoreInputs.current[`${sIdx}-${pIdx}`] = el; }}
+                    enterKeyHint={sIdx + 1 < setCount || pIdx === 0 ? 'next' : 'done'}
                     value={scores[sIdx][pIdx]}
                     onChange={e => updateScore(sIdx, pIdx, e.target.value)}
                     style={inputStyle} placeholder="-"
@@ -298,19 +327,25 @@ export default function PredictionForm({ showToast }) {
         </div>
       )}
 
+      {/* Kept in reach at the bottom of the screen, above the iPhone home bar */}
+      <div style={{
+        position: 'sticky', bottom: 0, zIndex: 5, margin: '0 -20px', padding: '12px 20px calc(12px + var(--safe-bottom))',
+        background: 'linear-gradient(to top, var(--bg) 70%, rgba(8,11,16,0))',
+      }}>
       <button onClick={() => setShowConfirm(true)} disabled={!canSave || saving} style={{
         width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
         background: canSave ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
         color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700,
         boxShadow: canSave ? '0 4px 20px var(--accent-glow)' : 'none', opacity: saving ? 0.6 : 1,
       }}>
-        {saving ? 'Saving...' : isEdit ? 'Update Prediction 🎾' : 'Lock It In 🎾'}
+        {saving ? 'Saving...' : !winner ? 'Pick a winner' : isEdit ? 'Update Prediction 🎾' : 'Lock It In 🎾'}
       </button>
+      </div>
 
       {/* Confirmation overlay */}
       {showConfirm && (
-        <div onClick={() => setShowConfirm(false)} style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)',
+        <div onClick={() => setShowConfirm(false)} role="dialog" aria-modal="true" aria-label={isEdit ? 'Update your call' : 'Confirm your call'} style={{
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
           zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24,
         }}>
           <div onClick={e => e.stopPropagation()} style={{

@@ -14,7 +14,10 @@ export default function AuthScreen() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async () => {
+  const canSubmit = !loading && !!username && pin.length >= 4 && (mode === 'login' || (!!displayName.trim() && username.length >= 3));
+  const handleSubmit = async (e) => {
+    e?.preventDefault();
+    if (!canSubmit) return;
     setError('');
     setLoading(true);
     try {
@@ -39,7 +42,7 @@ export default function AuthScreen() {
   };
 
   return (
-    <main style={{ maxWidth: 420, margin: '0 auto', padding: '0 24px', minHeight: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+    <main style={{ maxWidth: 420, margin: '0 auto', padding: 'calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom))', minHeight: '100dvh', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
       {/* Ambient background glow */}
       <div style={{ position: 'fixed', top: '20%', left: '50%', transform: 'translateX(-50%)', width: 500, height: 500, background: 'radial-gradient(circle, var(--accent-glow2), transparent 60%)', pointerEvents: 'none', zIndex: 0 }} />
 
@@ -61,18 +64,18 @@ export default function AuthScreen() {
         </div>
 
         {/* Card */}
-        <div style={{
+        <form onSubmit={handleSubmit} noValidate style={{
           background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 20, padding: 24,
           boxShadow: '0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03)',
         }}>
           {/* Toggle */}
-          <div style={{ display: 'flex', background: 'var(--bg)', borderRadius: 12, padding: 3, marginBottom: 24 }}>
+          <div role="tablist" aria-label="Sign in or create an account" style={{ display: 'flex', background: 'var(--bg)', borderRadius: 12, padding: 3, marginBottom: 24 }}>
             {['login', 'register'].map(m => (
-              <button key={m} onClick={() => { setMode(m); setError(''); }} style={{
-                flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setError(''); }} style={{
+                flex: 1, padding: '0', minHeight: 42, borderRadius: 10, border: 'none', cursor: 'pointer',
                 background: mode === m ? 'var(--border)' : 'transparent',
                 color: mode === m ? 'var(--text)' : 'var(--text-dim)',
-                fontSize: 13, fontWeight: 600, transition: 'all 0.2s',
+                fontSize: 14, fontWeight: 600, transition: 'all 0.2s',
               }}>
                 {m === 'login' ? 'Sign In' : 'Create Account'}
               </button>
@@ -82,7 +85,7 @@ export default function AuthScreen() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <label htmlFor="auth-username" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Username</label>
-              <input id="auth-username" value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20).toLowerCase())} placeholder="e.g. ciaran_tennis" style={inputStyle} autoCapitalize="off" autoCorrect="off" autoComplete="username" />
+              <input id="auth-username" value={username} onChange={e => setUsername(e.target.value.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20).toLowerCase())} placeholder="e.g. ciaran_tennis" style={inputStyle} autoCapitalize="off" autoCorrect="off" spellCheck={false} autoComplete="username" enterKeyHint="next" />
               {mode === 'register' && username.length > 0 && username.length < 3 && (
                 <div style={{ fontSize: 11, color: 'var(--orange)', marginTop: 4 }}>Min 3 characters</div>
               )}
@@ -91,22 +94,22 @@ export default function AuthScreen() {
             {mode === 'register' && (
               <div>
                 <label htmlFor="auth-display-name" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Display Name</label>
-                <input id="auth-display-name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="e.g. Ciaran" style={inputStyle} />
+                <input id="auth-display-name" value={displayName} onChange={e => setDisplayName(e.target.value)} placeholder="e.g. Ciaran" style={inputStyle} autoComplete="nickname" autoCapitalize="words" enterKeyHint="next" maxLength={30} />
               </div>
             )}
 
             {mode === 'register' && (
               <div>
-                <label style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Choose Your Avatar</label>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <div id="auth-avatar-label" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>Choose Your Avatar</div>
+                <div role="radiogroup" aria-labelledby="auth-avatar-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
                   {AVATARS.map(e => (
-                    <button key={e} onClick={() => setAvatar(e)} type="button" style={{
-                      width: 42, height: 42, borderRadius: 12,
+                    <button key={e} onClick={() => setAvatar(e)} type="button" role="radio" aria-checked={avatar === e} style={{
+                      width: '100%', height: 44, borderRadius: 12,
                       border: `2px solid ${avatar === e ? 'var(--accent)' : 'var(--border)'}`,
                       background: avatar === e ? 'var(--accent-glow)' : 'var(--bg)',
                       fontSize: 20, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
                       transition: 'all 0.15s',
-                      transform: avatar === e ? 'scale(1.1)' : 'scale(1)',
+                      transform: avatar === e ? 'scale(1.06)' : 'scale(1)',
                     }}>
                       {e}
                     </button>
@@ -117,27 +120,27 @@ export default function AuthScreen() {
 
             <div>
               <label htmlFor="auth-pin" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6, display: 'block', fontWeight: 600 }}>PIN (4+ digits)</label>
-              <input id="auth-pin" type="password" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="••••" style={{ ...inputStyle, letterSpacing: 8, textAlign: 'center', fontSize: 22, fontFamily: 'var(--mono)' }} maxLength={8} inputMode="numeric" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+              <input id="auth-pin" type="password" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="••••" style={{ ...inputStyle, letterSpacing: 8, textAlign: 'center', fontSize: 22, fontFamily: 'var(--mono)' }} maxLength={8} inputMode="numeric" enterKeyHint="go" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
             </div>
           </div>
 
           {error && (
-            <div style={{ marginTop: 16, padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>
+            <div role="alert" style={{ marginTop: 16, padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>
               {error}
             </div>
           )}
 
-          <button onClick={handleSubmit} disabled={loading || !username || pin.length < 4 || (mode === 'register' && (!displayName || username.length < 3))} style={{
+          <button type="submit" disabled={!canSubmit} style={{
             width: '100%', padding: 16, borderRadius: 14, border: 'none', marginTop: 20, cursor: 'pointer',
             background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
             color: 'var(--bg)', fontSize: 15, fontWeight: 700,
-            opacity: loading || !username || pin.length < 4 ? 0.5 : 1,
+            opacity: canSubmit ? 1 : 0.5,
             boxShadow: '0 4px 20px var(--accent-glow)',
             transition: 'all 0.2s',
           }}>
-            {loading ? '...' : mode === 'login' ? 'Sign In' : 'Create Account'}
+            {loading ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign In' : 'Create Account'}
           </button>
-        </div>
+        </form>
 
         <p style={{ textAlign: 'center', marginTop: 20, fontSize: 12, color: 'var(--text-dim)' }}>
           No email needed — just a username and PIN

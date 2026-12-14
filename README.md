@@ -94,13 +94,22 @@ curl -X POST http://localhost:3001/api/admin/events \
   -d '{"tournament_id":"my-tournament","code":"MS","name":"Mens Singles","user_id":"YOUR_ADMIN_ID"}'
 ```
 
+## On a phone
+
+CourtCall is built to be added to the Home Screen and used like an app.
+
+- **iPhone:** open the site in Safari, tap Share, then **Add to Home Screen**. Push notifications on iPhone only work from the Home Screen app (iOS 16.4+). If you were signed in in Safari when you added it, the app opens signed in.
+- **Android:** Chrome offers **Install app** from the menu.
+
+The installed app has no browser toolbar, so everything works without one: every screen has its own way back (and opening a shared link straight into a screen still gets you home), **pull down to refresh**, and data refreshes when you come back to the app after a while. Layout stays clear of the notch, status bar and home indicator. Going back from a pick returns you to the same draw, round and scroll position.
+
 ## Tech Stack
 
 | Layer | Tech |
 |-------|------|
 | Frontend | React 18 + Vite (PWA) |
 | Backend | Express + SQLite (better-sqlite3) |
-| Scoring | Custom engine (10pt winner, 5pt sets, 15pt score, 8pt upset, 10pt perfect) |
+| Scoring | Custom engine (5–30pt winner by underdog odds, 5pt sets, 15pt score, 10pt perfect) |
 | Deploy | Docker / Railway / Render |
 
 ## Project Structure

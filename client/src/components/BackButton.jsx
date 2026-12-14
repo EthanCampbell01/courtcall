@@ -1,22 +1,27 @@
 import PropTypes from 'prop-types';
-import { useNavigate } from 'react-router-dom';
+import { useGoBack } from '../utils/nav';
 
 BackButton.propTypes = {
   to: PropTypes.string,
   label: PropTypes.string,
 };
 
+// Goes back to the named screen (keeping its tab and scroll position) when
+// that's where you came from; otherwise straight to it. Never a dead end,
+// even in the Home Screen app, which has no browser back button.
 export default function BackButton({ to, label = 'Back' }) {
-  const navigate = useNavigate();
+  const goBack = useGoBack();
   return (
     <button
-      onClick={() => to ? navigate(to) : navigate(-1)}
+      type="button"
+      onClick={() => goBack(to)}
       style={{
         background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer',
-        padding: 0, fontSize: 13, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 4, marginBottom: 16,
+        fontSize: 14, fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 4,
+        minHeight: 44, padding: '0 12px 0 0', margin: '-6px 0 6px',
       }}
     >
-      ← {label}
+      <span aria-hidden="true">←</span> {label}
     </button>
   );
 }

@@ -22,9 +22,16 @@ export function AuthProvider({ children }) {
   }, [user]);
 
   // Confirm the cached profile still has a live session (and refresh admin status).
+  // With nothing cached (a new device, or an iPhone Home Screen app, which
+  // starts with Safari's cookies but not its storage) ask the server whether
+  // there's already a session before showing the sign-in screen.
+  const [checking, setChecking] = useState(() => !user);
   useEffect(() => {
-    if (!user) return;
-    api.me().then(me => setUser(prev => (prev ? { ...prev, ...me } : prev))).catch(() => {});
+    if (user) {
+      api.me().then(me => setUser(prev => (prev ? { ...prev, ...me } : prev))).catch(() => {});
+      return;
+    }
+    api.session().then(({ user: me }) => { if (me) setUser(me); }).catch(() => {}).finally(() => setChecking(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -34,14 +41,14 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('courtcall:signed-out', onSignedOut);
   }, []);
 
-  const login = useCallback((userData) => setUser(userData), []);
+  const login = useCallback((userData) => { setChecking(false); setUser(userData); }, []);
   const logout = useCallback(() => {
     api.logout().catch(() => {});
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, checking, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
