@@ -65,7 +65,7 @@ export default function App() {
     try {
       const next = push === 'on' ? await disablePush() : await enablePush();
       setPush(next);
-      showToast(next === 'on' ? 'Notifications on 🔔' : next === 'blocked' ? 'Notifications are blocked in your browser settings' : 'Notifications off');
+      showToast(next === 'on' ? 'Notifications on' : next === 'blocked' ? 'Notifications are blocked in your browser settings' : 'Notifications off');
     } catch { showToast("Couldn't change notifications"); }
   };
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
@@ -126,8 +126,6 @@ export default function App() {
   return (
     <div style={{ maxWidth: 480, margin: '0 auto', minHeight: '100dvh', position: 'relative' }}>
       {/* Ambient glow */}
-      <div style={{ position: 'fixed', top: -200, right: -150, width: 400, height: 400, background: 'radial-gradient(circle, var(--accent-glow2), transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
-      <div style={{ position: 'fixed', bottom: -200, left: -150, width: 350, height: 350, background: 'radial-gradient(circle, rgba(77,163,255,0.04), transparent 70%)', pointerEvents: 'none', zIndex: 0 }} />
 
       <ScrollManager />
       <PullToRefresh onRefresh={refresh} enabled={refreshable} />
@@ -140,16 +138,10 @@ export default function App() {
       <header style={{ padding: 'calc(10px + var(--safe-top)) calc(20px + var(--safe-right)) 10px calc(20px + var(--safe-left))', position: 'relative', zIndex: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <button type="button" title="Go to draws" onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', background: 'none', border: 'none', padding: '4px 0', textAlign: 'left' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, boxShadow: '0 2px 12px var(--accent-glow)' }}>
-              🎾
-            </div>
             <div>
-              <h1 className="gradient-text" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.5px', lineHeight: 1 }}>
+              <h1 style={{ color: 'var(--accent)', fontSize: 20, fontWeight: 700, letterSpacing: '-0.5px', lineHeight: 1 }}>
                 CourtCall
               </h1>
-              <p style={{ fontSize: 9, color: 'var(--text-dim)', letterSpacing: '1.5px', textTransform: 'uppercase', marginTop: 2 }}>
-                Tennis Predictions
-              </p>
             </div>
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -183,13 +175,13 @@ export default function App() {
                       width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
                       color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 10,
                     }}>
-                      👤 My profile
+                      My profile
                     </button>
                     <button role="menuitem" onClick={() => { setShowUserMenu(false); navigate('/account/pin'); }} style={{
                       width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
                       color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 10,
                     }}>
-                      🔑 Change PIN
+                      Change PIN
                     </button>
                     <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                     {!!user.is_admin && (<>
@@ -198,7 +190,7 @@ export default function App() {
                       color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
                       textAlign: 'left', borderRadius: 10, transition: 'background 0.15s',
                     }}>
-                      ⚙️ Admin Panel
+                      Admin panel
                     </button>
                     <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                     </>)}
@@ -208,7 +200,7 @@ export default function App() {
                           color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
                           textAlign: 'left', borderRadius: 10,
                         }}>
-                          🔔 Notifications: {push === 'on' ? 'On' : push === 'blocked' ? 'Blocked' : push === 'needs-install' ? 'Add to Home Screen first' : 'Off'}
+                          Notifications: {push === 'on' ? 'On' : push === 'blocked' ? 'Blocked' : push === 'needs-install' ? 'Add to Home Screen first' : 'Off'}
                         </button>
                         <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                       </>}
@@ -259,11 +251,11 @@ export default function App() {
           padding: '4px calc(4px + var(--safe-right)) max(6px, var(--safe-bottom)) calc(4px + var(--safe-left))',
         }} aria-label="Main">
           {[
-            { id: 'tournaments', path: '/', icon: '📅', label: 'Draws' },
-            { id: 'predictions', path: '/predictions', icon: '🎯', label: 'Picks' },
-            { id: 'leagues', path: '/leagues', icon: '🏆', label: 'Leagues' },
-            { id: 'stats', path: '/stats', icon: '📊', label: 'Stats' },
-            { id: 'circuits', path: '/circuits', icon: '🌍', label: 'Circuits' },
+            { id: 'tournaments', path: '/', label: 'Draws' },
+            { id: 'predictions', path: '/predictions', label: 'Picks' },
+            { id: 'leagues', path: '/leagues', label: 'Leagues' },
+            { id: 'stats', path: '/stats', label: 'Stats' },
+            { id: 'circuits', path: '/circuits', label: 'Circuits' },
           ].map(t => {
             const active = tab === t.id;
             return (
@@ -274,8 +266,7 @@ export default function App() {
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
                 color: active ? 'var(--accent)' : 'var(--text-dim)', transition: 'all 0.2s',
               }}>
-                <span aria-hidden="true" style={{ fontSize: 19, filter: active ? 'none' : 'grayscale(0.8) opacity(0.5)' }}>{t.icon}</span>
-                <span style={{ fontSize: 10, fontWeight: active ? 700 : 500, letterSpacing: '0.2px' }}>{t.label}</span>
+                <span style={{ fontSize: 14, fontWeight: active ? 700 : 500 }}>{t.label}</span>
               </button>
             );
           })}
@@ -292,12 +283,11 @@ function NotFound() {
   const navigate = useNavigate();
   return (
     <div style={{ textAlign: 'center', padding: '60px 20px' }}>
-      <div aria-hidden="true" style={{ fontSize: 44, marginBottom: 12 }}>🎾</div>
-      <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Out of bounds</h2>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Out of bounds</h2>
       <p style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 24 }}>That page doesn't exist, or the link is out of date.</p>
       <button onClick={() => navigate('/', { replace: true })} style={{
         padding: '12px 24px', minHeight: 44, borderRadius: 12, border: 'none', cursor: 'pointer',
-        background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
+        background: 'var(--accent)', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
       }}>Go to draws</button>
     </div>
   );

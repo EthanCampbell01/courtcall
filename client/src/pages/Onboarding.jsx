@@ -116,7 +116,6 @@ export default function Onboarding({ onComplete }) {
   return (
     <div style={{ maxWidth: 440, margin: '0 auto', padding: 'calc(16px + var(--safe-top)) 24px calc(32px + var(--safe-bottom))', minHeight: '100dvh', position: 'relative' }}>
       {/* Ambient glow */}
-      <div style={{ position: 'fixed', top: '10%', left: '50%', transform: 'translateX(-50%)', width: 500, height: 500, background: 'radial-gradient(circle, var(--accent-glow2), transparent 60%)', pointerEvents: 'none', zIndex: 0 }} />
 
       {/* User chip + sign out, on its own row so it never covers the steps */}
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginBottom: 12 }}>
@@ -169,7 +168,7 @@ export default function Onboarding({ onComplete }) {
               <p style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 24 }}>
                 {plural(invite.members, 'player')} so far. Pick who wins each match before it starts: the right winner scores, underdogs score more, and the table updates as the results come in.
               </p>
-              <h3 style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, margin: '0 0 8px' }}>
+              <h3 style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, margin: '0 0 8px' }}>
                 {suggested.length ? 'They’re predicting' : 'What do you want to predict?'}
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
@@ -182,7 +181,7 @@ export default function Onboarding({ onComplete }) {
                       border: `1px solid ${on ? 'rgba(0,232,123,0.3)' : 'var(--border)'}`,
                       borderRadius: 16, cursor: 'pointer', width: '100%', textAlign: 'left', color: 'var(--text)',
                     }}>
-                      <span style={{ fontSize: 26, flexShrink: 0 }} aria-hidden="true">{c.logo_emoji}</span>
+                      
                       <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{c.name}</span>
                       <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, background: on ? 'var(--accent)' : 'transparent', border: on ? 'none' : '1px solid var(--border)', color: 'var(--bg)' }}>{on ? '✓' : ''}</span>
                     </button>
@@ -192,7 +191,7 @@ export default function Onboarding({ onComplete }) {
               {!!leagueError && <div role="alert" style={{ fontSize: 13, color: 'var(--red)', marginBottom: 12, textAlign: 'center' }}>{leagueError}</div>}
               <button type="button" onClick={joinInvited} disabled={!picked.length || busy} style={{
                 width: '100%', padding: 18, borderRadius: 16, border: 'none', cursor: picked.length ? 'pointer' : 'default',
-                background: picked.length ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+                background: picked.length ? 'var(--accent)' : 'var(--border)',
                 color: picked.length ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700,
                 boxShadow: picked.length ? '0 4px 24px var(--accent-glow)' : 'none', overflowWrap: 'anywhere',
               }}>
@@ -243,7 +242,7 @@ export default function Onboarding({ onComplete }) {
                     color: 'var(--text)', transition: 'all 0.2s',
                     animationDelay: `${i * 0.06}s`,
                   }}>
-                    <span style={{ fontSize: 30, flexShrink: 0 }}>{c.logo_emoji}</span>
+                    
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 600 }}>{c.name}</div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
@@ -258,12 +257,12 @@ export default function Onboarding({ onComplete }) {
 
             <button onClick={() => setStep(2)} disabled={joined.length === 0} style={{
               width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: 'pointer',
-              background: joined.length > 0 ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+              background: joined.length > 0 ? 'var(--accent)' : 'var(--border)',
               color: joined.length > 0 ? 'var(--bg)' : 'var(--text-dim)',
               fontSize: 15, fontWeight: 700, transition: 'all 0.2s',
               boxShadow: joined.length > 0 ? '0 4px 20px var(--accent-glow)' : 'none',
             }}>
-              Continue →
+              Continue
             </button>
           </div>
         )}
@@ -305,7 +304,7 @@ export default function Onboarding({ onComplete }) {
 
             <button type="submit" disabled={leagueCode.length < 4} style={{
               width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: 'pointer',
-              background: leagueCode.length >= 4 ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+              background: leagueCode.length >= 4 ? 'var(--accent)' : 'var(--border)',
               color: leagueCode.length >= 4 ? 'var(--bg)' : 'var(--text-dim)',
               fontSize: 15, fontWeight: 700, marginBottom: 10, transition: 'all 0.2s',
               boxShadow: leagueCode.length >= 4 ? '0 4px 20px var(--accent-glow)' : 'none',
@@ -327,16 +326,7 @@ export default function Onboarding({ onComplete }) {
         {/* Step 3: Ready */}
         {step === 3 && (
           <div className="fade-in" style={{ textAlign: 'center', paddingTop: 40 }}>
-            <div style={{
-              width: 80, height: 80, borderRadius: 24, margin: '0 auto 24px',
-              background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40,
-              boxShadow: '0 8px 32px var(--accent-glow)',
-              animation: 'glow 2s ease-in-out infinite',
-            }}>
-              🎾
-            </div>
-            <h2 style={{ fontSize: 26, fontWeight: 700, marginBottom: 8 }}>You're in!</h2>
+            <h2 style={{ fontSize: 26, fontWeight: 700, marginBottom: 8 }}>You're in</h2>
             <p style={{ fontSize: 15, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 36, maxWidth: 300, margin: '0 auto 36px' }}>
               {joinedLeague
                 ? <>You're in <strong style={{ color: 'var(--text)' }}>{joinedLeague.name}</strong>. Pick your winners and see if you can out-predict your mates.</>
@@ -345,18 +335,18 @@ export default function Onboarding({ onComplete }) {
 
             <button onClick={() => finish(joinedLeague ? '/' : undefined)} style={{
               width: '100%', padding: 18, borderRadius: 16, border: 'none', cursor: 'pointer',
-              background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
+              background: 'var(--accent)',
               color: 'var(--bg)', fontSize: 16, fontWeight: 700,
               boxShadow: '0 4px 24px var(--accent-glow)',
               transition: 'all 0.2s',
             }}>
-              {joinedLeague ? 'Make my first picks 🎾' : "Let's Go 🎾"}
+              {joinedLeague ? 'Make my first picks' : 'See the draws'}
             </button>
             {!!joinedLeague && (
               <button onClick={() => finish()} style={{
                 width: '100%', minHeight: 44, marginTop: 8, border: 'none', background: 'none', color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer',
               }}>
-                See the league table 🏆
+                See the league table
               </button>
             )}
           </div>

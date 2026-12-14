@@ -57,7 +57,7 @@ export default function Predictions() {
         blob = await pickCard({ ...base, winner: p.predicted_winner, loser: pickedP1 ? p.player2_name : p.player1_name,
           score: winnerFirst(p.predicted_score, pickedP1) });
       }
-      await shareImage(blob, 'courtcall.png', 'My CourtCall pick 🎾');
+      await shareImage(blob, 'courtcall.png', 'My CourtCall pick');
     } finally { setSharing(null); }
   };
 
@@ -66,7 +66,7 @@ export default function Predictions() {
       <div>
         <PicksToMake />
         <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
-          <div aria-hidden="true" style={{ fontSize: 50, marginBottom: 16 }}>🎯</div>
+          
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>No picks yet</div>
           <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 6 }}>Your calls and their results show up here.</div>
           <button onClick={() => navigate('/')} style={{ marginTop: 18, minHeight: 44, padding: '0 20px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
@@ -92,11 +92,11 @@ export default function Predictions() {
         {[
           { label: 'Total pts', value: totalPoints, color: 'var(--accent)' },
           { label: 'Hit rate', value: hitRate == null ? '–' : `${hitRate}%`, color: 'var(--blue)' },
-          { label: streak >= 2 ? 'In a row 🔥' : 'Waiting', value: streak >= 2 ? streak : pending.length, color: 'var(--orange)' },
+          { label: streak >= 2 ? 'In a row' : 'Waiting', value: streak >= 2 ? streak : pending.length, color: 'var(--orange)' },
         ].map(s => (
           <div key={s.label} style={{ flex: 1, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
             <div style={{ fontSize: 20, fontWeight: 700, color: s.color, fontFamily: 'var(--mono)' }}>{s.value}</div>
-            <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: 2 }}>{s.label}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{s.label}</div>
           </div>
         ))}
       </div>
@@ -134,13 +134,13 @@ export default function Predictions() {
               <button onClick={() => navigate(`/predict/${p.tournament_id}/${p.match_id}`)} aria-label={`Change pick: ${p.player1_name} v ${p.player2_name}`} style={{
                 marginTop: 10, padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--accent)', background: 'var(--accent-glow)',
                 color: 'var(--accent)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-              }}>✏️ Change</button>
+              }}>Change pick</button>
             )}
             <button onClick={() => sharePick(p)} disabled={sharing === p.id} aria-label={`${p.is_scored ? 'Share result' : 'Share pick'}: ${p.player1_name} v ${p.player2_name}`} style={{
               marginTop: 10, padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)', background: 'transparent',
               color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
             }}>
-              {sharing === p.id ? 'Making image…' : p.is_scored ? '📸 Share result' : '📸 Share pick'}
+              {sharing === p.id ? 'Making image…' : p.is_scored ? 'Share result' : 'Share pick'}
             </button>
             </div>
           </div>

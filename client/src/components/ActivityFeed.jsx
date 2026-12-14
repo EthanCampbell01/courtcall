@@ -67,7 +67,7 @@ function Joined({ item, meId, now }) {
     <div style={{ ...card, background: 'transparent', borderStyle: 'dashed', display: 'flex', gap: 10, alignItems: 'center' }}>
       <Faces players={item.players} />
       <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-        <Names players={item.players} meId={meId} /> {onlyOwner ? 'started the league 🏁' : `joined 👋`}
+        <Names players={item.players} meId={meId} /> {onlyOwner ? 'started the league' : 'joined'}
         <div style={meta}>{timeLabel(item.at, now)}</div>
       </div>
     </div>
@@ -86,7 +86,7 @@ function Picks({ item, meId, now }) {
         </div>
       </div>
       {item.is_hidden
-        ? <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 8 }}>🔒 Who they backed shows when play starts</div>
+        ? <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 8 }}>Who they backed shows when play starts</div>
         : total > 0 && (
           <div style={{ marginTop: 10 }}>
             <div style={{ fontSize: 11, color: 'var(--text-dim)', marginBottom: 4 }}>The league is backing</div>
@@ -99,7 +99,7 @@ function Picks({ item, meId, now }) {
                 <span style={{ fontFamily: 'var(--mono)', color: 'var(--text-muted)', minWidth: 16, textAlign: 'right' }}>{b.n}</span>
               </div>
             ))}
-            {item.open > 0 && <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6 }}>🔒 {plural(item.open, 'more pick')} shown when their matches start</div>}
+            {item.open > 0 && <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 6 }}>{plural(item.open, 'more pick')} shown when their matches start</div>}
           </div>
         )}
     </div>
@@ -131,14 +131,14 @@ function ShareCall({ item, mine }) {
           ? { winner: item.player1_name, loser: item.player2_name, verb: 'drew with', score: item.score }
           : { winner: item.winner_name, loser: item.loser_name, score: winnerFirst(item.score, item.winner_is_p1) }),
       });
-      await shareImage(blob, 'courtcall-call.png', mine.upset ? 'Called the upset on CourtCall 🐶' : 'Called it on CourtCall 🎾');
+      await shareImage(blob, 'courtcall-call.png', mine.upset ? 'Called the upset on CourtCall' : 'Called it on CourtCall');
     } finally { setBusy(false); }
   };
   return (
     <button type="button" onClick={share} disabled={busy} style={{
       minHeight: 44, padding: '0 14px', borderRadius: 999, border: `1px solid ${mine.upset ? 'var(--gold)' : 'var(--border)'}`,
       background: 'transparent', color: mine.upset ? 'var(--gold)' : 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-    }}>{busy ? 'Making card…' : mine.upset ? '📤 Share your upset call' : '📤 Share'}</button>
+    }}>{busy ? 'Making card…' : mine.upset ? 'Share your upset call' : 'Share'}</button>
   );
 }
 
@@ -153,7 +153,7 @@ function Result({ item, meId, now, reactions, onReact, onRemove }) {
             ? <>{item.player1_name} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>drew with</span> {item.player2_name}</>
             : <>{item.winner_name} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>beat</span> {item.loser_name}</>}
         </div>
-        {!!item.upset && <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8, color: 'var(--ink, #000)', background: 'var(--gold)', borderRadius: 999, padding: '3px 8px', flexShrink: 0 }}>UPSET 🐶</span>}
+        {!!item.upset && <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8, color: 'var(--ink, #000)', background: 'var(--gold)', borderRadius: 999, padding: '3px 8px', flexShrink: 0 }}>Upset</span>}
       </div>
       <div style={meta}>{[item.score, where(item), timeLabel(item.at, now)].filter(Boolean).join(' · ')}</div>
 
@@ -183,7 +183,6 @@ export default function ActivityFeed({ items, user, reactions, onReact, onRemove
   if (!items.length) {
     return (
       <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
-        <div aria-hidden="true" style={{ fontSize: 40, marginBottom: 12 }}>📢</div>
         <div style={{ fontSize: 14 }}>Nothing yet. Picks, results and upsets show up here as they happen.</div>
       </div>
     );
@@ -198,7 +197,7 @@ export default function ActivityFeed({ items, user, reactions, onReact, onRemove
         lastDay = day;
         return (
           <li key={item.id} className="fade-in" style={{ animationDelay: `${Math.min(i, 12) * 0.03}s` }}>
-            {!!header && <h3 style={{ fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: 'var(--text-dim)', margin: i ? '12px 0 6px' : '0 0 6px' }}>{day}</h3>}
+            {!!header && <h3 style={{ fontSize: 12, color: 'var(--text-dim)', margin: i ? '12px 0 6px' : '0 0 6px' }}>{day}</h3>}
             {item.kind === 'joined' && <Joined item={item} meId={user.id} now={now} />}
             {item.kind === 'picks' && <Picks item={item} meId={user.id} now={now} />}
             {item.kind === 'result' && (

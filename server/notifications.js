@@ -102,8 +102,8 @@ function notifyMatchResult(db, matchId) {
     if (!once(db, `result:${matchId}:${p.user_id}:${m.winner_name}:${m.score}`)) continue;
     const right = p.predicted_winner === m.winner_name;
     track(sendToUser(db, p.user_id, {
-      title: `${right ? '✅' : '❌'} ${winner} won${m.score && !/w\/o/i.test(m.score) ? ` ${m.score}` : ''}`,
-      body: right ? `You called it · +${p.points_earned} pts` : `Your pick: ${p.predicted_winner.replace(/\s*\[\d+\]/g, '')} · 0 pts`,
+      title: `${winner} won${m.score && !/w\/o/i.test(m.score) ? ` ${m.score}` : ''}`,
+      body: right ? `You called it: ${p.points_earned} points` : `You picked ${p.predicted_winner.replace(/\s*\[\d+\]/g, '')}. No points this time.`,
       url: `/tournament/${m.tournament_id}`,
       tag: `result-${matchId}`,
     }));
@@ -143,7 +143,7 @@ async function sendDeadlineReminders(db = getDb(), now = new Date()) {
       const mins = Math.max(1, Math.round((r.lock - now) / 60000));
       const when = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`;
       track(sendToUser(db, user_id, {
-        title: `⏰ ${r.tournament_name}: picks lock in ${when}`,
+        title: `${r.tournament_name}: picks lock in ${when}`,
         body: `${r.event_name}, ${r.round_name}: ${left} ${left === 1 ? 'pick' : 'picks'} left`,
         url: `/tournament/${r.tournament_id}`,
         tag: `remind-${r.round_id}`,
@@ -186,7 +186,7 @@ async function sendWeeklyRecaps(db = getDb(), now = new Date()) {
       const where = rank ? `You're ${ordinal(rank)}${move > 0 ? ` (up ${move})` : move < 0 ? ` (down ${-move})` : ''}.` : '';
       const top = week.player.display_name;
       track(sendToUser(db, user_id, {
-        title: `🏆 Your week in ${league.name}`,
+        title: `Your week in ${league.name}`,
         body: `${top} top scored with +${week.player.points}${week.player.level_with ? ' (shared)' : ''}. ${where}`.trim(),
         url: `/leagues/${league.id}`,
         tag: `week-${league.id}`,

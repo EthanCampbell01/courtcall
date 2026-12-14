@@ -110,7 +110,7 @@ export default function TournamentDetail() {
     setSharingSlate(true);
     try {
       const blob = await slateCard({ tournament: tournament.name, draw: currentEvent?.name || 'Draw', picks: slate });
-      await shareImage(blob, 'courtcall-my-picks.png', `My picks for ${tournament.name} 🎾`);
+      await shareImage(blob, 'courtcall-my-picks.png', `My picks for ${tournament.name}`);
     } finally { setSharingSlate(false); }
   };
 
@@ -136,7 +136,7 @@ export default function TournamentDetail() {
         return (
           <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              🏁 Final results{made.length ? ` · you called ${right} of ${made.length}` : ' · you made no picks here'}
+              Final results{made.length ? ` · you called ${right} of ${made.length}` : ' · you made no picks here'}
             </span>
             {made.length > 0 && <span style={{ fontSize: 13, fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--accent)' }}>{pts} pts</span>}
           </div>
@@ -148,7 +148,7 @@ export default function TournamentDetail() {
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               {/* This draw's count; the button below counts open matches across the tournament */}
               {predictedCount === predictableMatches.length
-                ? `✅ All picked in ${currentEvent?.name || 'this draw'}`
+                ? `All picked in ${currentEvent?.name || 'this draw'}`
                 : `${currentEvent?.name || 'This draw'}: ${predictedCount} of ${predictableMatches.length} picked`}
             </span>
             <span style={{ fontSize: 12, fontFamily: 'var(--mono)', fontWeight: 700, color: progressPct === 100 ? 'var(--accent)' : 'var(--orange)' }}>
@@ -159,15 +159,15 @@ export default function TournamentDetail() {
             <div style={{
               height: '100%', borderRadius: 3, transition: 'width 0.5s ease',
               width: `${progressPct}%`,
-              background: progressPct === 100 ? 'var(--accent)' : 'linear-gradient(90deg, var(--orange), var(--accent))',
+              background: progressPct === 100 ? 'var(--accent)' : 'var(--orange)',
             }} />
           </div>
           {toPick?.open > 0 && (
             <button type="button" onClick={() => { clearSkipped(id); navigate(`/predict/${id}/${toPick.first_match_id}`); }} style={{
               width: '100%', marginTop: 12, minHeight: 46, borderRadius: 12, border: 'none', cursor: 'pointer',
-              background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
+              background: 'var(--accent)', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
             }}>
-              🎯 {toPick.open === 1 ? 'Pick the last open match' : `Pick all ${toPick.open} open matches`} →
+              {toPick.open === 1 ? 'Pick the last open match' : `Pick all ${toPick.open} open matches`}
             </button>
           )}
           {predictedCount === predictableMatches.length && slate.length >= 2 && (
@@ -175,7 +175,7 @@ export default function TournamentDetail() {
               width: '100%', marginTop: 12, minHeight: 46, borderRadius: 12, border: '1px solid var(--accent)', cursor: 'pointer',
               background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 14, fontWeight: 700,
             }}>
-              {sharingSlate ? 'Making image…' : `📤 Share my ${slate.length} picks`}
+              {sharingSlate ? 'Making image…' : `Share my ${slate.length} picks`}
             </button>
           )}
         </div>
@@ -195,7 +195,7 @@ export default function TournamentDetail() {
               textAlign: 'left',
             }}
           >
-            <span>🎾 {currentEvent?.name || currentEvent?.code || 'Select Draw'}
+            <span>{currentEvent?.name || currentEvent?.code || 'Choose a draw'}
               {currentEvent?.format === 'one_set' && (
                 <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· one set</span>
               )}
@@ -230,7 +230,7 @@ export default function TournamentDetail() {
               >
                 {/* Handle bar */}
                 <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border)', margin: '8px auto 16px' }} />
-                <div style={{ padding: '0 16px 12px', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <div style={{ padding: '0 16px 12px', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>
                   Select Draw
                 </div>
                 {events.map((e, i) => (
@@ -286,14 +286,14 @@ export default function TournamentDetail() {
           })()}
           {!!currentRound && !!deadlinePassed && (
             <div style={{ fontSize: 11, color: 'var(--red)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-              🔒 Predictions locked for this round
+              Picks are locked for this round
             </div>
           )}
 
           {/* View toggle */}
           {rounds.length > 1 && (
             <div style={{ display: 'flex', gap: 4, marginBottom: 14, background: 'var(--card)', borderRadius: 8, padding: 3, width: 'fit-content' }}>
-              {[{ id: 'list', label: '📋 List' }, { id: 'bracket', label: '🏆 Bracket' }].map(v => (
+              {[{ id: 'list', label: 'List' }, { id: 'bracket', label: 'Bracket' }].map(v => (
                 <button key={v.id} onClick={() => setViewMode(v.id)} aria-pressed={viewMode === v.id} style={{
                   padding: '0 14px', minHeight: 44, borderRadius: 6, border: 'none', cursor: 'pointer',
                   background: viewMode === v.id ? 'var(--accent-glow)' : 'transparent',
@@ -365,7 +365,7 @@ export default function TournamentDetail() {
                     position: 'relative', overflow: 'hidden',
                   }}
                 >
-                  {!!stripeColor && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, ${stripeColor}, transparent)` }} />}
+                  {!!stripeColor && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 2, background: stripeColor }} />}
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ flex: 1 }}>
@@ -380,10 +380,10 @@ export default function TournamentDetail() {
                       <PlayerLine name={match.player2_name} seed={match.player2_seed} isWinner={p2Won} isLoser={!!isCompleted && !p2Won} isPick={pred?.predicted_winner === match.player2_name} pays={match.odds?.player2} />
                       {!!crowd[match.id] && <CrowdBar crowd={crowd[match.id]} match={match} />}
                       {match.status === 'in_progress' ? (
-                        <div style={{ fontSize: 10, color: 'var(--accent)', fontWeight: 700, marginTop: 6, letterSpacing: 0.3 }}>● ON COURT NOW</div>
+                        <div style={{ fontSize: 10, color: 'var(--accent)', fontWeight: 700, marginTop: 6, letterSpacing: 0.3 }}>● On court now</div>
                       ) : !!scheduleLabel && (
                         <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>
-                          <span>🕐</span>{scheduleLabel}
+                          {scheduleLabel}
                         </div>
                       )}
                     </div>
@@ -410,14 +410,14 @@ export default function TournamentDetail() {
                         </div>
                       ) : !isLocked ? (
                         <div style={{ background: 'var(--orange-glow)', borderRadius: 8, padding: '4px 10px' }}>
-                          <span style={{ fontSize: 11, color: 'var(--orange)', fontWeight: 600 }}>Predict</span>
+                          <span style={{ fontSize: 11, color: 'var(--orange)', fontWeight: 600 }}>Pick</span>
                         </div>
                       ) : match.is_predictable === false ? (
                         <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>
                           {/bye/i.test(`${match.player1_name} ${match.player2_name}`) ? 'Bye' : 'Awaiting players'}
                         </span>
                       ) : (
-                        <span role="img" aria-label="Picks locked" style={{ fontSize: 14, color: 'var(--text-dim)' }}>🔒</span>
+                        <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>Locked</span>
                       )}
                     </div>
                   </div>
@@ -439,8 +439,7 @@ export default function TournamentDetail() {
 
       {events.length === 0 && (
         <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>📋</div>
-          <div style={{ fontSize: 14 }}>Draw not yet released</div>
+          <div style={{ fontSize: 14 }}>The draw isn't out yet</div>
           <div style={{ fontSize: 12, marginTop: 4, color: 'var(--text-dim)' }}>Check back closer to the tournament</div>
         </div>
       )}
@@ -460,8 +459,8 @@ function PlayerLine({ name, seed, isWinner, isLoser, isPick, pays }) {
   const color = isWinner ? 'var(--accent)' : isLoser ? 'var(--text-dim)' : isPick ? 'var(--blue)' : 'var(--text)';
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: isLoser ? 'var(--text-dim)' : undefined }}>
-      {!!isWinner && <span style={{ fontSize: 10 }}>✅</span>}
-      {!isWinner && !!isPick && <span style={{ fontSize: 10 }}>⭐</span>}
+      {!!isWinner && <span style={{ fontSize: 12, color: 'var(--accent)' }}>✓</span>}
+      {!isWinner && !!isPick && <span aria-label="Your pick" style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--blue)', flexShrink: 0 }} />}
       <span style={{ fontSize: 14, fontWeight: isWinner ? 700 : 500, color }}>
         {name}
       </span>

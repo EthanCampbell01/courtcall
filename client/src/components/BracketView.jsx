@@ -18,7 +18,7 @@ export default function BracketView({ rounds, predictions, onSelectMatch }) {
           return (
             <div key={round.id} style={{ minWidth: 190, flexShrink: 0 }}>
               <div style={{
-                fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase',
+                fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', 
                 letterSpacing: '0.5px', padding: '0 8px 8px', textAlign: 'center',
               }}>
                 {round.name}
@@ -126,7 +126,7 @@ function PlayerRow({ name, seed, isWinner, isPicked, score }) {
       background: isWinner ? 'var(--blue-glow)' : 'transparent',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, overflow: 'hidden', flex: 1 }}>
-        {!!isPicked && <span style={{ fontSize: 8, color: 'var(--accent)' }}>⭐</span>}
+        {!!isPicked && <span aria-label="Your pick" style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--accent)', flexShrink: 0 }} />}
         <span style={{
           fontSize: 11, fontWeight: isWinner ? 700 : 400,
           color: isWinner ? 'var(--blue)' : isPicked ? 'var(--accent)' : name === 'TBD' ? 'var(--text-dim)' : 'var(--text)',

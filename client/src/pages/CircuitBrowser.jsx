@@ -62,7 +62,7 @@ export default function CircuitBrowser() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <span style={{ fontSize: 24 }}>{c.logo_emoji}</span>
+                    
                     <div>
                       <div style={{ fontSize: 15, fontWeight: 700 }}>{c.name}</div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{c.country}</div>
@@ -74,9 +74,9 @@ export default function CircuitBrowser() {
                     </p>
                   )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 11, color: 'var(--text-dim)', whiteSpace: 'nowrap' }}>
-                    <span>👥 {plural(c.member_count, 'member')}</span>
-                    <span>🏆 {plural(c.tournament_count, 'tournament')}</span>
-                    <span>📡 {c.data_source === 'tournamentsoftware' ? 'Auto-sync' : c.data_source === 'playwaze' ? 'Auto-sync' : c.data_source === 'manual' ? 'Manual entry' : c.data_source}</span>
+                    <span>{plural(c.member_count, 'member')}</span>
+                    <span>{plural(c.tournament_count, 'tournament')}</span>
+                    <span>{c.data_source === 'tournamentsoftware' ? 'Auto-sync' : c.data_source === 'playwaze' ? 'Auto-sync' : c.data_source === 'manual' ? 'Manual entry' : c.data_source}</span>
                   </div>
                 </div>
 
@@ -87,19 +87,19 @@ export default function CircuitBrowser() {
                         padding: '0 14px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
                         background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
                       }}>
-                        ✓ View
+                        View
                       </button>
                       <button onClick={() => navigate(`/circuits/${c.slug}/standings`)} style={{
                         padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)', cursor: 'pointer',
                         background: 'transparent', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600,
                       }}>
-                        🏆 Standings
+                        Standings
                       </button>
                     </div>
                   ) : (
                     <button onClick={() => handleJoin(c.id)} disabled={joining === c.id} style={{
                       padding: '0 14px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
-                      background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))',
+                      background: 'var(--accent)',
                       color: 'var(--bg)', fontSize: 12, fontWeight: 700,
                       opacity: joining === c.id ? 0.6 : 1,
                     }}>
@@ -115,7 +115,7 @@ export default function CircuitBrowser() {
 
       {circuits.length === 0 && (
         <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
-          <div style={{ fontSize: 50, marginBottom: 16 }}>🌍</div>
+          
           <div style={{ fontSize: 16, fontWeight: 600 }}>No circuits yet</div>
           <div style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 4 }}>Be the first to create one!</div>
         </div>

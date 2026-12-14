@@ -38,7 +38,7 @@ export default function Standings() {
 
       {!!data && data.standings.length === 0 && (
         <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
-          <div style={{ fontSize: 44, marginBottom: 12 }}>🏆</div>
+          
           <div style={{ fontSize: 15, fontWeight: 600 }}>No results yet this season</div>
           <div style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 4 }}>The table fills in as matches are played.</div>
         </div>
@@ -53,7 +53,7 @@ export default function Standings() {
           <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 6px', fontSize: 13 }}>
             <caption style={{ position: 'absolute', left: -9999 }}>{data.season} season standings</caption>
             <thead>
-              <tr style={{ color: 'var(--text-dim)', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              <tr style={{ color: 'var(--text-dim)', fontSize: 12 }}>
                 <th scope="col" style={{ textAlign: 'left', padding: '0 8px', width: 36, fontWeight: 500 }}>#</th>
                 <th scope="col" style={{ textAlign: 'left', fontWeight: 500 }}>Player</th>
                 <th scope="col" style={{ textAlign: 'right', fontWeight: 500 }}>Winners</th>

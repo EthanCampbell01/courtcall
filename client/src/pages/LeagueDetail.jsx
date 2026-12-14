@@ -101,7 +101,6 @@ export default function LeagueDetail() {
     <div>
       <BackButton to="/leagues" label="Leagues" />
       <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
-        <div style={{ fontSize: 40, marginBottom: 12 }}>🔒</div>
         <div style={{ fontSize: 15, fontWeight: 600 }}>{loadError}</div>
       </div>
     </div>
@@ -110,7 +109,6 @@ export default function LeagueDetail() {
 
   const pot = league.buy_in * (league.members?.length || 0);
   const joinUrl = `${window.location.origin}/leagues/join?code=${league.invite_code}`;
-  const medals = ['🥇', '🥈', '🥉'];
 
   const tabStyle = (active) => ({
     padding: '0 12px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
@@ -128,7 +126,7 @@ export default function LeagueDetail() {
       <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Invite Code</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Invite code</div>
             <div style={{ fontSize: 20, fontWeight: 700, fontFamily: 'var(--mono)', letterSpacing: '3px', color: 'var(--accent)', marginTop: 4 }}>
               {league.invite_code}
             </div>
@@ -141,13 +139,13 @@ export default function LeagueDetail() {
               cursor: 'pointer', color: 'var(--accent)', fontSize: 13, fontWeight: 600,
             }}
           >
-            {copied === 'code' ? '✓ Copied' : '📋 Copy'}
+            {copied === 'code' ? 'Copied' : 'Copy'}
           </button>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             onClick={() => {
-              const msg = `🎾 Join my CourtCall league "${league.name}"!\n\n${joinUrl}\n\nOr enter code ${league.invite_code} in the app.`;
+              const msg = `Join my CourtCall league "${league.name}":\n\n${joinUrl}\n\nOr enter code ${league.invite_code} in the app.`;
               window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             }}
             style={{
@@ -155,11 +153,11 @@ export default function LeagueDetail() {
               background: '#25D366', color: '#05230F', fontSize: 13, fontWeight: 600,
             }}
           >
-            📱 WhatsApp
+            WhatsApp
           </button>
           <button
             onClick={() => {
-              const msg = `🎾 Join my CourtCall league "${league.name}"! ${joinUrl}`;
+              const msg = `Join my CourtCall league "${league.name}": ${joinUrl}`;
               if (navigator.share) {
                 navigator.share({ title: 'Join CourtCall', text: msg }).catch(() => {});
               } else {
@@ -171,7 +169,7 @@ export default function LeagueDetail() {
               background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600,
             }}
           >
-            {copied === 'link' ? '✓ Link copied' : '🔗 Share link'}
+            {copied === 'link' ? 'Link copied' : 'Share link'}
           </button>
         </div>
       </div>
@@ -205,15 +203,15 @@ export default function LeagueDetail() {
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Prize Pot</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Prize Pot</div>
               <div style={{ fontSize: 24, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--orange)', marginTop: 2 }}>
                 £{pot}
               </div>
             </div>
             <div style={{ textAlign: 'right', fontSize: 11, color: 'var(--text-dim)', lineHeight: 1.6 }}>
-              🥇 £{Math.round(pot * 0.6)} (60%)<br />
-              🥈 £{Math.round(pot * 0.3)} (30%)<br />
-              🥉 £{Math.round(pot * 0.1)} (10%)
+              1st £{Math.round(pot * 0.6)} (60%)<br />
+              2nd £{Math.round(pot * 0.3)} (30%)<br />
+              3rd £{Math.round(pot * 0.1)} (10%)
             </div>
           </div>
         </div>
@@ -225,9 +223,9 @@ export default function LeagueDetail() {
       {/* Tabs */}
       <div role="tablist" aria-label="League views" style={{ display: 'flex', gap: 4, marginBottom: 16, overflowX: 'auto' }}>
         {[
-          { id: 'leaderboard', label: '🏆 Board' },
-          { id: 'activity', label: '📢 Activity' },
-          { id: 'h2h', label: '⚔️ Head-to-Head' },
+          { id: 'leaderboard', label: 'Table' },
+          { id: 'activity', label: 'Activity' },
+          { id: 'h2h', label: 'Head-to-head' },
         ].map(t => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} style={tabStyle(tab === t.id)}>{t.label}</button>
         ))}
@@ -242,7 +240,7 @@ export default function LeagueDetail() {
           width: '100%', marginBottom: 10, padding: '0', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)',
           background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
         }}>
-          📸 Share the table
+          Share the table
         </button>
       )}
       {tab === 'leaderboard' && (
@@ -259,7 +257,7 @@ export default function LeagueDetail() {
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span style={{ fontSize: 20, width: 30, textAlign: 'center' }}>
-                    {(m.rank ?? i + 1) <= 3 && m.total_points > 0 ? medals[(m.rank ?? i + 1) - 1] : <span style={{ fontSize: 14, color: 'var(--text-dim)', fontFamily: 'var(--mono)' }}>{m.rank ?? i + 1}</span>}
+                    <span style={{ fontSize: 15, fontWeight: 700, color: (m.rank ?? i + 1) === 1 && m.total_points > 0 ? 'var(--accent)' : 'var(--text-muted)' }}>{m.rank ?? i + 1}</span>
                   </span>
                   <span style={{ fontSize: 22 }}>{m.avatar}</span>
                   <div>
@@ -349,7 +347,7 @@ export default function LeagueDetail() {
               {/* Match-by-match */}
               {h2h.matches.filter(m => m.match_status === 'completed').length > 0 && (
                 <div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>Match by Match</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>Match by Match</div>
                   {h2h.matches.filter(m => m.match_status === 'completed').map((m, i) => {
                     const u1Won = (m.user1_points || 0) > (m.user2_points || 0);
                     const u2Won = (m.user2_points || 0) > (m.user1_points || 0);
@@ -393,7 +391,7 @@ export default function LeagueDetail() {
 
       {!small && (
         <section aria-labelledby="grow-h" style={{ marginTop: 28 }}>
-          <h3 id="grow-h" style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, margin: '0 0 10px' }}>
+          <h3 id="grow-h" style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, margin: '0 0 10px' }}>
             Invite more players
           </h3>
           {growBlock}

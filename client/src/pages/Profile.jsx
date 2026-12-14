@@ -94,7 +94,7 @@ export default function Profile() {
           </div>
           {p.underdog_share != null && (
             <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 8 }}>
-              {p.underdog_share >= 40 ? '🐶 Underdog hunter: ' : p.underdog_share <= 15 ? '🛡️ Backs the favourites: ' : '⚖️ Picks on merit: '}
+              {p.underdog_share >= 40 ? 'Underdog hunter: ' : p.underdog_share <= 15 ? 'Backs the favourites: ' : 'Picks on merit: '}
               backs the outsider in {p.underdog_share}% of picks
             </div>
           )}
@@ -112,7 +112,6 @@ export default function Profile() {
                   background: has ? 'var(--card)' : 'transparent', border: `1px ${has ? 'solid' : 'dashed'} var(--border)`,
                   fontSize: 12, color: has ? 'var(--text)' : 'var(--text-muted)',
                 }}>
-                  <span aria-hidden="true" style={{ filter: has ? 'none' : 'grayscale(1)', opacity: has ? 1 : 0.5 }}>{b.icon}</span>
                   {b.label}
                   {!has && <span className="sr-only"> (not earned yet)</span>}
                 </li>
@@ -133,5 +132,5 @@ export default function Profile() {
   );
 }
 
-const sectionTitle = { fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 500, margin: '0 0 8px' };
+const sectionTitle = { fontSize: 12, color: 'var(--text-muted)', fontWeight: 500, margin: '0 0 8px' };
 const list = { display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 22 };

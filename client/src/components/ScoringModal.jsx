@@ -1,8 +1,8 @@
 const SCORING = [
-  { label: 'Right winner', pts: '5–30', icon: '🎯', color: 'var(--accent)', desc: 'The less likely they were to win, the more you get. Locked in when you save.' },
-  { label: 'Right number of sets', pts: 5, icon: '📊', color: 'var(--blue)', desc: 'Straight sets or three' },
-  { label: 'Exact score', pts: 15, icon: '🔢', color: 'var(--purple)', desc: 'With the right winner' },
-  { label: 'All three', pts: 10, icon: '⭐', color: 'var(--gold)', desc: 'Winner, sets and score: a bonus on top' },
+  { label: 'Right winner', pts: '5–30', color: 'var(--accent)', desc: 'The less likely they were to win, the more you get. Locked in when you save.' },
+  { label: 'Right number of sets', pts: 5, color: 'var(--blue)', desc: 'Straight sets or three' },
+  { label: 'Exact score', pts: 15, color: 'var(--purple)', desc: 'With the right winner' },
+  { label: 'All three', pts: 10, color: 'var(--gold)', desc: 'Winner, sets and score: a bonus on top' },
 ];
 
 // What backing each player is worth, by their chance of winning.
@@ -43,14 +43,6 @@ export default function ScoringModal({ onClose }) {
               background: 'var(--bg)', border: '1px solid var(--border)',
               animationDelay: `${i * 0.05}s`,
             }}>
-              <div style={{
-                width: 44, height: 44, borderRadius: 12,
-                background: 'var(--card)', border: '1px solid var(--border)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
-                flexShrink: 0,
-              }}>
-                {s.icon}
-              </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{s.label}</div>
                 <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, lineHeight: 1.4 }}>{s.desc}</div>
@@ -66,7 +58,7 @@ export default function ScoringModal({ onClose }) {
           ))}
         </div>
 
-        <h3 style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 600, margin: '18px 0 8px' }}>
+        <h3 style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, margin: '18px 0 8px' }}>
           Backing the underdog
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
@@ -86,7 +78,7 @@ export default function ScoringModal({ onClose }) {
           marginTop: 16, padding: '16px 20px', borderRadius: 14, textAlign: 'center',
           background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.15)',
         }}>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 4 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
             Maximum per match
           </div>
           <span style={{ fontSize: 36, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--accent)' }}>60</span>

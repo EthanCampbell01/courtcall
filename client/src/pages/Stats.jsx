@@ -54,11 +54,11 @@ export default function Stats() {
 
   return (
     <div>
-      <h2 style={{ fontSize: 17, fontWeight: 600, margin: '8px 0 14px' }}>Your Stats</h2>
+      <h2 style={{ fontSize: 17, fontWeight: 600, margin: '8px 0 14px' }}>Your stats</h2>
 
       {scored.length === 0 ? (
         <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
-          <div style={{ fontSize: 50, marginBottom: 16 }}>📊</div>
+          
           <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 6 }}>No scored predictions yet</div>
           <div style={{ fontSize: 13, color: 'var(--text-dim)' }}>Your hit rate, points and best calls show up here once your first results come in.</div>
           <div style={{ marginTop: 20, textAlign: 'left' }}><PicksToMake /></div>
@@ -67,24 +67,24 @@ export default function Stats() {
         <>
           {/* Overview cards */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 20 }}>
-            <StatCard label="Win Rate" value={`${winRate}%`} color="var(--accent)" icon="🎯" />
-            <StatCard label="Total Points" value={totalPoints} color="var(--orange)" icon="⭐" />
-            <StatCard label="Current Streak" value={`${streak}${streakType || ''}`} color={streakType === 'W' ? 'var(--accent)' : 'var(--red)'} icon={streakType === 'W' ? '🔥' : '❄️'} />
-            <StatCard label="Upset Calls" value={upsetCalls.length} color="var(--purple)" icon="💥" />
+            <StatCard label="Winners right" value={`${winRate}%`} color="var(--accent)" />
+            <StatCard label="Points" value={totalPoints} color="var(--orange)" />
+            <StatCard label="Current run" value={`${streak}${streakType || ''}`} color={streakType === 'W' ? 'var(--accent)' : 'var(--red)'} />
+            <StatCard label="Upsets called" value={upsetCalls.length} color="var(--purple)" />
           </div>
 
           {/* Accuracy breakdown */}
           <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Accuracy Breakdown</div>
-            <AccuracyBar label="Correct Winner" correct={correct.length} total={scored.length} color="var(--accent)" />
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>How often you were right</div>
+            <AccuracyBar label="Winner" correct={correct.length} total={scored.length} color="var(--accent)" />
             <AccuracyBar
-              label="Correct Sets"
+              label="Number of sets"
               correct={scored.filter(p => p.predicted_sets != null && p.sets_played != null && p.predicted_sets == p.sets_played).length}
               total={scored.filter(p => p.predicted_sets != null).length}
               color="var(--blue)"
             />
             <AccuracyBar
-              label="Correct Score"
+              label="Exact score"
               correct={scored.filter(p => p.predicted_score && p.actual_score && normalizeScore(p.predicted_score) === normalizeScore(p.actual_score)).length}
               total={scored.filter(p => p.predicted_score).length}
               color="var(--purple)"
@@ -94,7 +94,7 @@ export default function Stats() {
           {/* Best predictions */}
           {bestPredictions.length > 0 && (
             <div style={{ marginBottom: 20 }}>
-              <div style={{ fontSize: 13, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 10 }}>
                 Best Predictions
               </div>
               {bestPredictions.map((p, i) => (
@@ -121,7 +121,7 @@ export default function Stats() {
 
           {/* Recent form */}
           <div>
-            <div style={{ fontSize: 13, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 10 }}>
               Recent Form
             </div>
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -147,15 +147,14 @@ export default function Stats() {
   );
 }
 
-function StatCard({ label, value, color, icon }) {
+function StatCard({ label, value, color }) {
   return (
     <div style={{
       background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14,
       padding: '14px 16px', textAlign: 'center',
     }}>
-      <div style={{ fontSize: 20, marginBottom: 4 }}>{icon}</div>
       <div style={{ fontSize: 22, fontWeight: 700, fontFamily: 'var(--mono)', color }}>{value}</div>
-      <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: 2 }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{label}</div>
     </div>
   );
 }

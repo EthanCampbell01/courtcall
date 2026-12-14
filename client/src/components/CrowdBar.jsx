@@ -6,7 +6,7 @@ export default function CrowdBar({ crowd, match }) {
   const pct = (n) => Math.round((n / total) * 100);
   const lead = p1 >= p2 ? { name: match.player1_name, n: p1 } : { name: match.player2_name, n: p2 };
   const text = called != null
-    ? `${called} of ${total} called it${called === 0 ? ' 😱' : ''}`
+    ? `${called} of ${total} called it`
     : `${pct(lead.n)}% backed ${lead.name}`;
   return (
     <div style={{ marginTop: 8 }} aria-label={`Everyone's picks: ${p1} for ${match.player1_name}, ${p2} for ${match.player2_name}${draw ? `, ${draw} for a draw` : ''}. ${text}.`}>

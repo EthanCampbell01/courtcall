@@ -49,30 +49,29 @@ export function ResultsRecap() {
   return (
     <section aria-label="Results since your last visit" className="rise-in" style={{
       position: 'relative', marginBottom: 14, borderRadius: 18, padding: '16px 16px 12px',
-      background: 'linear-gradient(135deg, rgba(0,232,123,0.14), rgba(0,232,123,0.03))', border: '1px solid rgba(0,232,123,0.3)',
+      background: 'var(--card)', border: '1px solid rgba(0,232,123,0.3)',
     }}>
       <button type="button" onClick={dismiss} aria-label="Dismiss results" style={{
         position: 'absolute', top: 4, right: 4, width: 44, height: 44, background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: 20, cursor: 'pointer',
       }}>×</button>
-      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-        {allRight && n > 1 ? 'Clean sweep 🧹' : 'Results are in'}
+      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent)' }}>
+        {allRight && n > 1 ? 'Clean sweep' : 'Results are in'}
       </div>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
         <span style={{ fontSize: 34, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--text)' }}>+{recap.points}</span>
         <span style={{ fontSize: 14, color: 'var(--text-muted)' }}>pts · {recap.correct} of {n} right</span>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '8px 0 10px' }}>
-        {recap.streak >= 2 && <Chip>🔥 {recap.streak} in a row</Chip>}
-        {!!top && <Chip>🏆 {ordinal(top.rank)} in {top.name}</Chip>}
+        {recap.streak >= 2 && <Chip>{recap.streak} right in a row</Chip>}
+        {!!top && <Chip>{ordinal(top.rank)} in {top.name}</Chip>}
       </div>
       {recap.new_badges?.length > 0 && (
         <button type="button" onClick={() => { markSeen(); navigate(user ? `/u/${user.username}` : '/predictions'); }} style={{
           display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, margin: '0 0 10px', padding: '8px 12px',
           borderRadius: 12, border: '1px solid var(--gold)', background: 'rgba(255,200,60,0.08)', color: 'var(--text)', cursor: 'pointer', textAlign: 'left',
         }}>
-          <span aria-hidden="true" style={{ fontSize: 22 }}>{recap.new_badges[0].icon}</span>
           <span style={{ flex: 1, fontSize: 13 }}>
-            <span style={{ display: 'block', fontSize: 11, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+            <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--gold)' }}>
               {recap.new_badges.length > 1 ? `${recap.new_badges.length} new badges` : 'New badge'}
             </span>
             {recap.new_badges.map(b => b.label).join(' · ')}
@@ -94,7 +93,7 @@ export function ResultsRecap() {
       <button type="button" onClick={() => { markSeen(); navigate('/predictions'); }} style={{
         marginTop: 8, minHeight: 44, background: 'none', border: 'none', padding: 0, color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
       }}>
-        {n > 3 ? `See all ${n} results →` : 'See your picks →'}
+        {n > 3 ? `See all ${n} results` : 'See your picks'}
       </button>
     </section>
   );
@@ -117,7 +116,6 @@ export function PicksToMake() {
   return (
     <section aria-label="Picks to make" style={{ marginBottom: 14, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 18, padding: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span aria-hidden="true" style={{ fontSize: 28 }}>🎯</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 700 }}>{plural(data.total, 'pick')} to make</div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -127,9 +125,9 @@ export function PicksToMake() {
       </div>
       <button type="button" onClick={() => start(first)} style={{
         width: '100%', marginTop: 12, minHeight: 48, borderRadius: 12, border: 'none', cursor: 'pointer',
-        background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)', fontSize: 15, fontWeight: 700,
+        background: 'var(--accent)', color: 'var(--bg)', fontSize: 15, fontWeight: 700,
       }}>
-        Start picking · {first.open} →
+        Start picking
       </button>
       {rest.slice(0, 3).map(t => (
         <button key={t.id} type="button" onClick={() => start(t)} style={{
@@ -137,7 +135,7 @@ export function PicksToMake() {
           color: 'var(--text-muted)', fontSize: 13, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 14px',
         }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>
-          <span style={{ fontFamily: 'var(--mono)', color: 'var(--text)', flexShrink: 0, marginLeft: 8 }}>{t.open} →</span>
+          <span style={{ fontFamily: 'var(--mono)', color: 'var(--text)', flexShrink: 0, marginLeft: 8 }}>{t.open} to pick</span>
         </button>
       ))}
     </section>

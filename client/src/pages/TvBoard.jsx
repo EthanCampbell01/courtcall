@@ -80,7 +80,7 @@ function Result({ m }) {
           : <span><strong className="tv-winner">{m.winner_name}</strong> beat {loser}</span>}
         {score ? <span className="tv-score">{score}</span> : null}
       </div>
-      {picks ? <div className="tv-called">{m.called} of {picks} called it{m.called === 0 ? ' 😱' : m.called === picks ? ' ✅' : ''}</div> : null}
+      {picks ? <div className="tv-called">{m.called} of {picks} called it</div> : null}
     </li>
   );
 }
@@ -168,8 +168,8 @@ export default function TvBoard() {
   if (error === 'gone') {
     return (
       <main className="tv tv-message">
-        <h1>📺 This TV link has been switched off</h1>
-        <p>Ask the league owner for the new link: League → Clubhouse TV.</p>
+        <h1>This TV link has been switched off</h1>
+        <p>Ask the league owner for the new link: open the league, then Clubhouse TV.</p>
       </main>
     );
   }
@@ -181,7 +181,7 @@ export default function TvBoard() {
   return (
     <main className="tv" ref={root}>
       <header className="tv-head">
-        <div className="tv-brand">🎾 <span>Court</span>Call</div>
+        <div className="tv-brand"><span>Court</span>Call</div>
         <div className="tv-title">
           <h1>{board.league.name}</h1>
           {board.tournaments.length ? <p>{board.tournaments.join(' · ')}</p> : null}
@@ -199,9 +199,9 @@ export default function TvBoard() {
           <ol className="tv-rows">
             {board.leaderboard.slice(0, 10).map((r) => (
               <li key={`${r.rank}-${r.display_name}`} className={r.rank === 1 && leader.total_points > 0 ? 'tv-row tv-row-top' : 'tv-row'}>
-                <span className="tv-rank">{r.rank === 1 && leader.total_points > 0 ? '👑' : r.rank}</span>
+                <span className="tv-rank">{r.rank}</span>
                 <span className="tv-name">{r.avatar ? `${r.avatar} ` : ''}{r.display_name}</span>
-                {r.streak >= 3 ? <span className="tv-streak" aria-label={`${r.streak} right in a row`}>🔥{r.streak}</span> : null}
+                {r.streak >= 3 ? <span className="tv-streak" aria-label={`${r.streak} right in a row`}>{r.streak} in a row</span> : null}
                 <span className="tv-pts">{r.total_points}</span>
               </li>
             ))}

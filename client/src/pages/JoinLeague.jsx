@@ -18,7 +18,7 @@ export default function JoinLeague({ showToast }) {
     setSaving(true);
     try {
       const result = await api.joinLeague(code, user.id);
-      showToast('Joined league! 🎉');
+      showToast('You joined the league');
       navigate(`/leagues/${result.league.id}`, { replace: true });
     } catch (err) {
       // Already a member: just take them there.
@@ -36,10 +36,10 @@ export default function JoinLeague({ showToast }) {
   return (
     <form onSubmit={handleJoin}>
       <BackButton to="/leagues" label="Leagues" />
-      <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>Join a League</h2>
+      <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>Join a league</h2>
       <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: '0 0 24px', lineHeight: 1.5 }}>Enter the code a mate sent you. Invite links fill it in for you.</p>
       <div style={{ marginBottom: 28 }}>
-        <label htmlFor="join-code" style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Invite Code</label>
+        <label htmlFor="join-code" style={{ fontSize: 12, color: 'var(--text-muted)' }}>Invite code</label>
         <input id="join-code" value={code} onChange={e => setCode(clean(e.target.value))} placeholder="ABC123" maxLength={8}
           autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go"
           style={{ width: '100%', padding: 16, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--accent)', fontSize: 24, fontWeight: 700, fontFamily: 'var(--mono)', textAlign: 'center', letterSpacing: 4, outline: 'none', marginTop: 8 }}
@@ -47,10 +47,10 @@ export default function JoinLeague({ showToast }) {
       </div>
       <button type="submit" disabled={code.length < 4 || saving} style={{
         width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: code.length >= 4 ? 'pointer' : 'default',
-        background: code.length >= 4 ? 'linear-gradient(135deg, var(--accent), var(--accent-dim))' : 'var(--border)',
+        background: code.length >= 4 ? 'var(--accent)' : 'var(--border)',
         color: code.length >= 4 ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700, opacity: saving ? 0.6 : 1,
       }}>
-        {saving ? 'Joining…' : 'Join League 🎉'}
+        {saving ? 'Joining…' : 'Join league'}
       </button>
     </form>
   );

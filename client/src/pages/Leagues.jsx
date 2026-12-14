@@ -21,7 +21,7 @@ export default function Leagues() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <h2 style={{ fontSize: 17, fontWeight: 600 }}>Your Leagues</h2>
+        <h2 style={{ fontSize: 17, fontWeight: 600 }}>Your leagues</h2>
         <div style={{ display: 'flex', gap: 6 }}>
           <button onClick={() => navigate('/leagues/join')} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '0 14px', minHeight: 44, color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
             Join
@@ -34,7 +34,7 @@ export default function Leagues() {
 
       {leagues.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px 8px', color: 'var(--text-muted)' }}>
-          <div aria-hidden="true" style={{ fontSize: 50, marginBottom: 16 }}>🏆</div>
+          
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>Play against your mates</div>
           <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.5 }}>
             Start a league and send the link to your club WhatsApp, or join one with a code someone sent you.
@@ -42,8 +42,8 @@ export default function Leagues() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 24 }}>
             <button onClick={() => navigate('/leagues/create')} style={{
               minHeight: 50, borderRadius: 14, border: 'none', cursor: 'pointer', fontSize: 15, fontWeight: 700,
-              background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)',
-            }}>Start a league 🏆</button>
+              background: 'var(--accent)', color: 'var(--bg)',
+            }}>Start a league</button>
             <button onClick={() => navigate('/leagues/join')} style={{
               minHeight: 48, borderRadius: 14, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer',
               color: 'var(--text-muted)', fontSize: 14, fontWeight: 500,
@@ -85,7 +85,6 @@ export default function Leagues() {
                     </div>
                   )}
                 </div>
-                <span aria-hidden="true" style={{ color: 'var(--text-dim)' }}>→</span>
               </div>
             </button>
           ))}
