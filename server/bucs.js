@@ -11,12 +11,14 @@
  *   - one round per match day ("Wed 27 Jan"), closing at that day's first start
  *   - one match per tie, team v team; result "4-2" home first, a 3-3 is a draw,
  *     and a walkover (BUCS doesn't say who was given it) counts for nobody
+ *   - the knockout cups go in one more tournament ("BUCS Tennis 26-27 · Cups"):
+ *     a draw per cup, format 'team_ko' (pick who goes through, no draw, no score),
+ *     a round per cup round; byes stay in so the bracket lines up
  *
  * The pages are public. Each import is one request for the season's list of
- * competitions plus one per league, spaced out (about a minute for 44 leagues).
- * Knockout cups aren't imported yet.
+ * competitions plus one per league and one per cup, spaced out (a minute or two).
  */
-const { parseCompetitionList, parseFixtureList } = require('./playwaze-parse');
+const { parseCompetitionList, parseFixtureList, parseKnockout } = require('./playwaze-parse');
 const { mergeEventDraw } = require('./draw-merge');
 const { DRAW } = require('./ratings');
 
@@ -77,6 +79,42 @@ function tieToMatch(tie, order) {
   return match;
 }
 
+/** A cup as a CourtCall knockout draw: its own rounds, picks closing at each round's first start. */
+function cupDraw({ tournamentId, eventId, cup }) {
+  const placeholder = (name) => name || 'TBD';
+  const rounds = cup.rounds.map((r) => {
+    const starts = r.ties.filter(t => t.date && t.status !== 'bye')
+      .map(t => `${t.date}T${t.time || DEFAULT_START}`).sort();
+    const deadline = starts[0] || (r.play_by ? `${r.play_by}T${DEFAULT_START}` : null);
+    return {
+      id: `${eventId}-r${r.number}`,
+      name: r.name,
+      order: r.number,
+      deadline,
+      matches: r.ties.map((t, j) => {
+        const key = String(t.id).split('/').pop().replace(/[^a-z0-9-]/gi, '');
+        const match = {
+          id: `bucs-ko-${key}`,
+          player1_name: t.status === 'bye' && !t.home ? 'Bye' : placeholder(t.home),
+          player2_name: t.status === 'bye' && !t.away ? 'Bye' : placeholder(t.away),
+          order: j + 1,
+          status: 'upcoming',
+          scheduled_time: t.date && t.time ? `${t.date}T${t.time}` : null,
+        };
+        if (t.status === 'bye') Object.assign(match, { status: 'completed', winner_name: t.winner, score: 'Bye' });
+        else if (t.status === 'walkover') Object.assign(match, { status: 'completed', winner_name: t.winner, score: 'W/O' });
+        else if (t.status === 'completed') {
+          Object.assign(match, { status: 'completed', winner_name: t.winner,
+            score: t.home_score != null && t.away_score != null ? `${t.home_score}-${t.away_score}` : null });
+        }
+        return match;
+      }),
+    };
+  });
+  const firstRound = cup.rounds[0] ? cup.rounds[0].ties.length : 0;
+  return { tournamentId, eventId, eventName: cup.name, eventCode: cup.name, drawSize: firstRound * 2, format: 'team_ko', rounds };
+}
+
 /** One league's ties as a CourtCall draw: a round per match day. */
 function leagueDraw({ tournamentId, eventId, eventName, ties }) {
   const byDate = new Map();
@@ -121,8 +159,9 @@ function setCommunity(db, community) {
  * update, picks are never touched (see draw-merge.js).
  * @param post (url, form) => Promise<html>; defaults to the scraper's safe POST
  */
-async function importBucsSeason(db, { community = configuredCommunity(db), post, pause = 1500, onProgress } = {}) {
+async function importBucsSeason(db, { community = configuredCommunity(db), post, get, pause = 1500, onProgress } = {}) {
   post = post || require('./scraper').postForm;
+  get = get || ((url) => require('./scraper').fetchPage(url));
   const root = `${BASE}/${community.slug}/${community.id}`;
   const [yy1, yy2] = seasonOf(community.slug);
   const tag = yy1 ? `${yy1}${yy2}` : community.id;
@@ -131,7 +170,9 @@ async function importBucsSeason(db, { community = configuredCommunity(db), post,
   const listHtml = await post(`${root}/home-getapageofwhatsonforuserforcommunity?CommunityId=${community.id}`, {
     page: '1', pageSize: '200', pageOnly: 'true', type: '', search: '', embedded: '', 'card-status': 'Active',
   });
-  const leagues = parseCompetitionList(listHtml).filter(c => c.type === 'League');
+  const competitions = parseCompetitionList(listHtml);
+  const leagues = competitions.filter(c => c.type === 'League');
+  const cups = competitions.filter(c => c.type === 'Tournament');
   if (!leagues.length) throw new Error(`No leagues found for ${community.slug}. Is the season address right?`);
 
   const regions = new Map();
@@ -152,7 +193,20 @@ async function importBucsSeason(db, { community = configuredCommunity(db), post,
     } catch (e) {
       errors.push(`${league.name}: ${e.message}`);
     }
-    onProgress?.({ done: i + 1, total: leagues.length, league: league.name });
+    onProgress?.({ done: i + 1, total: leagues.length + cups.length, league: league.name });
+  }
+
+  const cupDraws = [];
+  for (const [i, comp] of cups.entries()) {
+    if (pause) await delay(pause);
+    try {
+      const cup = parseKnockout(await get(`${root}/tournament-display/tournaments/${comp.key}`));
+      if (!cup || !cup.rounds.length) throw new Error('no draw on the page');
+      cupDraws.push({ comp, cup: { ...cup, name: comp.name || cup.name } });
+    } catch (e) {
+      errors.push(`${comp.name}: ${e.message}`);
+    }
+    onProgress?.({ done: leagues.length + i + 1, total: leagues.length + cups.length, league: comp.name });
   }
 
   for (const [region, regionLeagues] of regions) {
@@ -179,7 +233,26 @@ async function importBucsSeason(db, { community = configuredCommunity(db), post,
       db.prepare('DELETE FROM rounds WHERE event_id = ? AND id NOT IN (SELECT DISTINCT round_id FROM matches WHERE round_id IS NOT NULL)').run(eventId);
     }
   }
-  return { community, leagues: leagues.length, regions: regions.size, ties, errors };
+  if (cupDraws.length) {
+    const tournamentId = `bucs-${tag}-cups`;
+    const dates = cupDraws.flatMap(d => d.cup.rounds.flatMap(r => r.ties.map(t => t.date))).filter(Boolean).sort();
+    const cupTies = cupDraws.flatMap(d => d.cup.rounds.flatMap(r => r.ties)).filter(t => t.status !== 'bye');
+    const anyLeft = cupTies.some(t => t.status === 'upcoming');
+    const anyPlayed = cupTies.some(t => t.status !== 'upcoming');
+    db.prepare(`
+      INSERT INTO tournaments (id, name, club, province, dates, start_date, surface, status, circuit_id)
+      VALUES (?, ?, 'BUCS', 'UK', ?, ?, 'Team', ?, ?)
+      ON CONFLICT(id) DO UPDATE SET name = excluded.name, dates = excluded.dates,
+        start_date = excluded.start_date, status = excluded.status
+    `).run(tournamentId, `${seasonName} · Cups`, dates.length ? `${monthYear(dates[0])} – ${monthYear(dates[dates.length - 1])}` : seasonName,
+      dates[0] || null, !anyLeft ? 'completed' : anyPlayed ? 'active' : 'upcoming', CIRCUIT_ID);
+    cupDraws.sort((a, b) => a.cup.name.localeCompare(b.cup.name));
+    for (const { comp, cup } of cupDraws) {
+      mergeEventDraw(db, cupDraw({ tournamentId, eventId: `bucs-${tag}-${comp.key}`, cup }));
+    }
+  }
+
+  return { community, leagues: leagues.length, cups: cupDraws.length, regions: regions.size, ties, errors };
 }
 
 // ─── Background runs ─────────────────────────────────────────────────
@@ -207,7 +280,7 @@ function startImport(db, opts = {}) {
   running = importBucsSeason(db, { ...opts, onProgress: (p) => setStatus(db, { progress: p }) })
     .then((summary) => {
       setStatus(db, { state: 'done', finished_at: new Date().toISOString(), summary, progress: null });
-      console.log(`🎓 BUCS import: ${summary.ties} ties in ${summary.leagues} leagues${summary.errors.length ? `, ${summary.errors.length} failed` : ''}`);
+      console.log(`🎓 BUCS import: ${summary.ties} ties in ${summary.leagues} leagues, ${summary.cups} cups${summary.errors.length ? `, ${summary.errors.length} failed` : ''}`);
       return summary;
     })
     .catch((e) => {

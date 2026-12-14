@@ -1342,7 +1342,7 @@ function BucsPanel({ showToast }) {
           Last import: <strong style={{ color: 'var(--text)' }}>
             {running ? `running${st.progress ? ` (${st.progress.done}/${st.progress.total})` : ''}…`
               : st.state === 'failed' ? <span style={{ color: 'var(--red)' }}>failed: {st.error}</span>
-              : st.summary ? `${when(st.finished_at)} · ${st.summary.ties} ties in ${st.summary.leagues} leagues` : 'never'}
+              : st.summary ? `${when(st.finished_at)} · ${st.summary.ties} ties in ${st.summary.leagues} leagues${st.summary.cups ? `, ${st.summary.cups} cups` : ''}` : 'never'}
           </strong>
           {st.summary?.errors?.length > 0 && <div style={{ color: 'var(--orange)', fontSize: 12 }}>{st.summary.errors.length} league(s) failed: {st.summary.errors.slice(0, 2).join('; ')}</div>}
         </div>

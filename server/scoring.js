@@ -69,6 +69,8 @@ function validateTeamTieScore(score, pick) {
 
 function validatePredictedScore(score, { winnerIsPlayer1, sets, format, pick }) {
   if (format === 'team_tie') return validateTeamTieScore(score, pick || (winnerIsPlayer1 ? 'home' : 'away'));
+  // Cup ties end once a team has won, so the rubber score isn't predicted: just who goes through.
+  if (format === 'team_ko') return score ? 'Cup ties are winner-only: pick the team that goes through' : null;
   const parsed = parseScore(score);
   if (format === 'one_set') {
     if (!parsed || parsed.length !== 1) return 'This event is one set: enter a score like 10-4';
@@ -119,7 +121,7 @@ function scorePrediction(prediction, result) {
   }
 
   // One-set events and team ties have no set count to predict.
-  const oneSet = result.format === 'one_set' || result.format === 'team_tie';
+  const oneSet = result.format === 'one_set' || result.format === 'team_tie' || result.format === 'team_ko';
   const actualSets = result.sets_played != null ? Number(result.sets_played) : setsInScore(result.score);
   const setsCorrect = !oneSet && prediction.predicted_sets != null && actualSets != null
     && Number(prediction.predicted_sets) === actualSets;

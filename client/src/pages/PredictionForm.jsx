@@ -88,8 +88,8 @@ function PredictionForm({ showToast }) {
   if (match.is_locked) return <Message tournamentId={tournamentId} icon="🔒" title="Picks are locked" body="This match has started or its deadline has passed." />;
   if (match.status !== 'upcoming') return <Message tournamentId={tournamentId} icon="🔒" title={`Match already ${match.status}`} body="Picks are no longer taken for this match." />;
 
-  // BUCS team ties: a team or a draw, then the rubber score.
-  if (match.format === 'team_tie') {
+  // BUCS team ties: a team or a draw, then the rubber score (cup ties: just the team).
+  if (match.format === 'team_tie' || match.format === 'team_ko') {
     return (
       <TeamTiePick match={match} tournamentId={tournamentId} odds={odds} showToast={showToast} isEdit={isEdit} run={run}
         initialPick={existing?.predicted_winner || null} initialScore={existing?.predicted_score || null} />

@@ -106,8 +106,18 @@ BracketView.propTypes = {
   onSelectMatch: PropTypes.func,
 };
 
+/**
+ * Fit a name in a bracket slot. A player keeps their surname ("Conor McAllister" -> "McAllister");
+ * a university team keeps its place and number ("Nottingham Trent Men's 3" -> "Nottingham Trent 3").
+ */
+export function bracketName(name) {
+  if (!name || name === 'TBD') return name;
+  if (/\s\d+$/.test(name)) return name.replace(/\s+(Men's|Women's|Mixed|University)\b/gi, '').replace(/\s+/g, ' ').trim();
+  return name.length > 16 ? name.split(' ').pop() : name;
+}
+
 function PlayerRow({ name, seed, isWinner, isPicked, score }) {
-  const displayName = name === 'TBD' ? 'TBD' : name.length > 16 ? name.split(' ').pop() : name;
+  const displayName = bracketName(name);
 
   return (
     <div style={{

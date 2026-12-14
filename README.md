@@ -77,11 +77,11 @@ BUCS team tennis runs on Wednesdays from October to March, while Irish club tenn
 
 - **One tournament per region** (Scottish, Northern, Midlands, Western, South Eastern, Premier), **a draw per league** ("Men's Tier 1"), **a round per match day** ("Wed 27 Jan").
 - **Team ties:** two university teams, six rubbers. Players pick the home team, the away team or a **draw** (3-3, about one tie in seven), then the rubber score. The result pays underdog-weighted points (a draw pays 25), the exact score 15, both a 10 bonus. No set points. A walkover counts for nobody, because BUCS doesn't publish who was given it.
-- It updates **every 6 hours** while a season is running: one request for the season's competitions plus one per league, spaced out (about a minute for 44 leagues). The first import starts a few minutes after the server does.
+- **Knockout cups** (the conference cups, the Fast4 trophies and the national trophies) go in one more tournament, **"BUCS Tennis 26-27 · Cups"**, with a bracket per cup. A cup tie can't be drawn and often stops once a team has won, so players just pick the team that goes through (underdog-weighted points). Byes stay in the bracket. BUCS doesn't say who was given a walkover, so it goes to whichever team plays in the next round.
+- It updates **every 6 hours** while a season is running: one request for the season's competitions plus one per league and one per cup, spaced out (a minute or two in all). The first import starts a few minutes after the server does.
 - **Admin Panel → BUCS** shows the last import and has **Import now**. Each September BUCS starts a new season page: paste the address of any BUCS tennis page from the new season there and import.
-- Knockout cups aren't imported yet.
 
-The page parsing (`server/playwaze-parse.js`) was checked against every 2026-27 league in December 2026: 44 leagues, 1,736 ties, all parsed.
+The page parsing (`server/playwaze-parse.js`) was checked against every 2026-27 league and cup in December 2026: 44 leagues and 1,736 ties, and 19 cups, all parsed, with every walkover's winner found.
 
 ## Backups
 
