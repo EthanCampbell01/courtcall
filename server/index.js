@@ -470,6 +470,14 @@ app.get('/api/predictions/:userId', requireSelf(), (req, res) => {
   res.json(predictions);
 });
 
+// ─── FORM GUIDE ───────────────────────────────────────────────────────
+app.get('/api/matches/:id/form', requireUser, (req, res) => {
+  const form = require('./form').matchForm(getDb(), req.params.id);
+  if (!form) return res.status(404).json({ error: 'Match not found' });
+  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.json(form);
+});
+
 // ─── LEAGUE ROUTES ────────────────────────────────────────────────────
 
 const isLeagueMember = (db, leagueId, userId) =>

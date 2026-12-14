@@ -20,6 +20,7 @@ export default function Tournaments() {
   const [tournaments, setTournaments] = useState(() =>
     cachedCircuits && cachedTournaments ? visibleTo(cachedCircuits, cachedTournaments) : []);
   const [myCircuits, setMyCircuits] = useState(cachedCircuits || []);
+  const [showAllPast, setShowAllPast] = useState(false);
   const [loading, setLoading] = useState(!(cachedCircuits && cachedTournaments));
   const navigate = useNavigate();
 
@@ -47,6 +48,7 @@ export default function Tournaments() {
   });
 
   const parseStartDate = (t) => {
+    if (t.start_date) { const sd = new Date(t.start_date); if (!isNaN(sd)) return sd.getTime(); }
     const raw = (t.dates || '').split(/[–—-]/)[0].trim();
     const d = new Date(raw);
     return isNaN(d) ? Infinity : d.getTime();
@@ -113,9 +115,9 @@ export default function Tournaments() {
 
       {completed.length > 0 && (
         <>
-          <div style={{ fontSize: 13, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>Completed</div>
+          <h3 style={{ fontSize: 13, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10, fontWeight: 500 }}>Past tournaments</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {completed.map((t, i) => (
+            {(showAllPast ? completed : completed.slice(0, 3)).map((t, i) => (
               <button key={t.id} onClick={() => navigate(`/tournament/${t.id}`)} style={{
                 background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 14,
                 cursor: 'pointer', textAlign: 'left', width: '100%', color: 'var(--text)', opacity: 0.6,
@@ -124,6 +126,14 @@ export default function Tournaments() {
                 <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{t.club} · {t.dates}</div>
               </button>
             ))}
+            {completed.length > 3 && (
+              <button onClick={() => setShowAllPast(v => !v)} style={{
+                background: 'none', border: '1px dashed var(--border)', borderRadius: 12, padding: 10,
+                color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer',
+              }}>
+                {showAllPast ? 'Show fewer' : `Show all ${completed.length} past tournaments`}
+              </button>
+            )}
           </div>
         </>
       )}

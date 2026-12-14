@@ -46,6 +46,7 @@ export const api = {
   // Tournaments
   getTournaments: (circuitId) => request(`/tournaments${circuitId ? `?circuit=${circuitId}` : ''}`),
   getTournament: (id) => request(`/tournaments/${id}`),
+  getMatchForm: (matchId) => request(`/matches/${matchId}/form`),
 
   // Circuits
   getCircuits: () => request('/circuits'),
