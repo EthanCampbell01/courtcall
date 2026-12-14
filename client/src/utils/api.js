@@ -12,11 +12,17 @@ async function request(path, options = {}) {
   if (options.method && options.method !== 'GET') {
     headers['Content-Type'] = 'application/json';
   }
-  const res = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers,
-    credentials: 'same-origin',
-  });
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, { ...options, headers, credentials: 'same-origin' });
+  } catch {
+    // No connection (or it dropped mid-request): say so plainly, and that nothing was saved.
+    const err = new Error(options.method && options.method !== 'GET'
+      ? "No signal, so that wasn't saved. Try again when you're back online."
+      : "No signal right now. Pull down to refresh when you're back online.");
+    err.offline = true;
+    throw err;
+  }
   // Signed in with a one-time PIN from an admin: the app asks for a new PIN first.
   if (res.status === 403 && !path.startsWith('/auth/')) {
     const peekBody = await res.clone().json().catch(() => null);

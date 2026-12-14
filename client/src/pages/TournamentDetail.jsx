@@ -11,6 +11,7 @@ import Tag from '../components/Tag';
 import Countdown from '../components/Countdown';
 import CrowdBar from '../components/CrowdBar';
 import BracketView from '../components/BracketView';
+import { slateCard, shareImage, winnerFirst } from '../utils/shareCard';
 
 export default function TournamentDetail() {
   const { id } = useParams();
@@ -29,6 +30,7 @@ export default function TournamentDetail() {
     return next;
   }, { replace: true });
   const [drawPickerOpen, setDrawPickerOpen] = useState(false);
+  const [sharingSlate, setSharingSlate] = useState(false);
   // Open matches you haven't picked: "Pick all 7" walks through them.
   const [toPick, setToPick] = useState(() => peek('/me/to-pick')?.tournaments?.find(t => t.id === id) || null);
   // How everyone picked the matches that are locked (and how many called the finished ones)
@@ -97,6 +99,20 @@ export default function TournamentDetail() {
   const predictableMatches = allMatches.filter(m => m.is_predictable !== false && m.player1_name !== 'TBD' && m.player2_name !== 'TBD');
   const predictedCount = predictableMatches.filter(m => predictions[m.id]).length;
   const progressPct = predictableMatches.length > 0 ? Math.round((predictedCount / predictableMatches.length) * 100) : 0;
+  // Your calls in this draw that haven't been played yet: shareable as one "My picks" image.
+  const slate = allMatches.filter(m => predictions[m.id] && m.status !== 'completed').map(m => {
+    const p = predictions[m.id];
+    if (p.predicted_winner === 'Draw') return { winner: m.player1_name, loser: m.player2_name, verb: 'to draw with', score: p.predicted_score };
+    const pickedP1 = p.predicted_winner === m.player1_name;
+    return { winner: p.predicted_winner, loser: pickedP1 ? m.player2_name : m.player1_name, score: winnerFirst(p.predicted_score, pickedP1) };
+  });
+  const shareSlate = async () => {
+    setSharingSlate(true);
+    try {
+      const blob = await slateCard({ tournament: tournament.name, draw: currentEvent?.name || 'Draw', picks: slate });
+      await shareImage(blob, 'courtcall-my-picks.png', `My picks for ${tournament.name} 🎾`);
+    } finally { setSharingSlate(false); }
+  };
 
   return (
     <div>
@@ -152,6 +168,14 @@ export default function TournamentDetail() {
               background: 'linear-gradient(135deg, var(--accent), var(--accent-dim))', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
             }}>
               🎯 {toPick.open === 1 ? 'Pick the last open match' : `Pick all ${toPick.open} open matches`} →
+            </button>
+          )}
+          {predictedCount === predictableMatches.length && slate.length >= 2 && (
+            <button type="button" onClick={shareSlate} disabled={sharingSlate} style={{
+              width: '100%', marginTop: 12, minHeight: 46, borderRadius: 12, border: '1px solid var(--accent)', cursor: 'pointer',
+              background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 14, fontWeight: 700,
+            }}>
+              {sharingSlate ? 'Making image…' : `📤 Share my ${slate.length} picks`}
             </button>
           )}
         </div>
