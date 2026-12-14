@@ -679,6 +679,32 @@ app.post('/api/leagues', requireUser, (req, res) => {
   res.json({ id, name, invite_code, buy_in, tournament_id });
 });
 
+// Before signing up, an invite link shows which league it's for (the link preview already does).
+app.get('/api/leagues/invite/:code', (req, res) => {
+  const code = str(req.params.code).trim().toUpperCase();
+  const league = /^[A-Z0-9]{4,12}$/.test(code)
+    ? getDb().prepare(`SELECT l.name, (SELECT COUNT(*) FROM league_members m WHERE m.league_id = l.id) AS members
+        FROM leagues l WHERE l.invite_code = ?`).get(code)
+    : null;
+  if (!league) return res.status(404).json({ error: 'No league has that code.' });
+  // The circuits it plays in, so a new player can be set up in one tap: its tournament's,
+  // else the ones its members follow, most followed first.
+  const db = getDb();
+  const full = db.prepare('SELECT id, tournament_id FROM leagues WHERE invite_code = ?').get(code);
+  let circuits = [];
+  if (full.tournament_id) {
+    const t = db.prepare('SELECT circuit_id FROM tournaments WHERE id = ?').get(full.tournament_id);
+    if (t && t.circuit_id) circuits = [t.circuit_id];
+  } else {
+    circuits = db.prepare(`
+      SELECT cm.circuit_id, COUNT(*) AS n FROM circuit_members cm
+      JOIN league_members lm ON lm.user_id = cm.user_id WHERE lm.league_id = ?
+      GROUP BY cm.circuit_id ORDER BY n DESC, cm.circuit_id LIMIT 3
+    `).all(full.id).map(r => r.circuit_id);
+  }
+  res.json({ name: league.name, members: league.members, circuits });
+});
+
 app.post('/api/leagues/join', requireUser, (req, res) => {
   const invite_code = str(req.body.invite_code).trim().toUpperCase();
   if (!invite_code) return res.status(400).json({ error: 'Invite code required' });
