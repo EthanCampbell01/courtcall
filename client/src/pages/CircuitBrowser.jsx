@@ -81,12 +81,20 @@ export default function CircuitBrowser() {
 
                 <div style={{ marginLeft: 12, flexShrink: 0 }}>
                   {isMember ? (
-                    <button onClick={() => navigate('/')} style={{
-                      padding: '8px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                      background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
-                    }}>
-                      ✓ View
-                    </button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      <button onClick={() => navigate('/')} style={{
+                        padding: '8px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                        background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
+                      }}>
+                        ✓ View
+                      </button>
+                      <button onClick={() => navigate(`/circuits/${c.slug}/standings`)} style={{
+                        padding: '8px 14px', borderRadius: 10, border: '1px solid var(--border)', cursor: 'pointer',
+                        background: 'transparent', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600,
+                      }}>
+                        🏆 Standings
+                      </button>
+                    </div>
                   ) : (
                     <button onClick={() => handleJoin(c.id)} disabled={joining === c.id} style={{
                       padding: '8px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',

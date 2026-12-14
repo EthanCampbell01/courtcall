@@ -21,6 +21,8 @@ const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 const Stats = lazy(() => import('./pages/Stats'));
 const CircuitBrowser = lazy(() => import('./pages/CircuitBrowser'));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
+const Standings = lazy(() => import('./pages/Standings'));
+const Profile = lazy(() => import('./pages/Profile'));
 
 const ONBOARDED_KEY = 'courtcall_onboarded';
 const knownOnboarded = (userId) => {
@@ -138,6 +140,13 @@ export default function App() {
                     padding: 6, minWidth: 160, zIndex: 21,
                     boxShadow: '0 12px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03)',
                   }}>
+                    <button onClick={() => { setShowUserMenu(false); navigate(`/u/${user.username}`); }} style={{
+                      width: '100%', padding: '10px 12px', background: 'none', border: 'none',
+                      color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 10,
+                    }}>
+                      👤 My profile
+                    </button>
+                    <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                     {user.is_admin && (<>
                     <button onClick={() => { setShowUserMenu(false); navigate('/admin'); }} style={{
                       width: '100%', padding: '10px 12px', background: 'none', border: 'none',
@@ -189,6 +198,8 @@ export default function App() {
           <Route path="/admin" element={<AdminPanel showToast={showToast} />} />
           <Route path="/stats" element={<Stats />} />
           <Route path="/circuits" element={<CircuitBrowser />} />
+          <Route path="/circuits/:slug/standings" element={<Standings />} />
+          <Route path="/u/:username" element={<Profile />} />
         </Routes>
         </Suspense>
       </main>

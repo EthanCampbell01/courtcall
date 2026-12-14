@@ -334,6 +334,62 @@ app.post('/api/circuits', adminAuth, (req, res) => {
   res.json({ id, name, slug: cleanSlug });
 });
 
+// Season standings: every scored pick on the circuit's tournaments that season.
+app.get('/api/circuits/:slug/standings', requireUser, (req, res) => {
+  const db = getDb();
+  const circuit = db.prepare('SELECT * FROM circuits WHERE slug = ? OR id = ?').get(req.params.slug, req.params.slug);
+  if (!circuit) return res.status(404).json({ error: 'Circuit not found' });
+  if (!db.prepare('SELECT 1 FROM circuit_members WHERE circuit_id = ? AND user_id = ?').get(circuit.id, req.user.id)) {
+    return res.status(403).json({ error: 'Join this circuit to see its standings' });
+  }
+  const season = /^\d{4}$/.test(String(req.query.season || '')) ? String(req.query.season) : String(new Date().getFullYear());
+  const rows = db.prepare(`
+    SELECT u.id, u.username, u.display_name, u.avatar,
+      SUM(p.points_earned) AS points,
+      COUNT(p.id) AS picks,
+      SUM(CASE WHEN p.predicted_winner = m.winner_name THEN 1 ELSE 0 END) AS winners,
+      COUNT(DISTINCT t.id) AS tournaments
+    FROM predictions p
+    JOIN users u ON u.id = p.user_id
+    JOIN matches m ON m.id = p.match_id
+    JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id JOIN tournaments t ON e.tournament_id = t.id
+    WHERE t.circuit_id = ? AND p.is_scored = 1
+      AND strftime('%Y', COALESCE(t.start_date, t.created_at)) = ?
+    GROUP BY u.id
+    ORDER BY points DESC, winners DESC, u.display_name ASC
+  `).all(circuit.id, season);
+  let rank = 0, prev = null;
+  rows.forEach((r, i) => { if (r.points !== prev) { rank = i + 1; prev = r.points; } r.rank = rank; });
+  const me = rows.find(r => r.id === req.user.id) || null;
+  res.json({
+    circuit: { id: circuit.id, name: circuit.name, slug: circuit.slug },
+    season,
+    standings: rows.slice(0, 100).map(({ id, ...r }) => ({ ...r, is_me: id === req.user.id })),
+    me: me ? { rank: me.rank, points: me.points } : null,
+  });
+});
+
+// Public profile for signed-in players: totals and picks on finished matches only.
+app.get('/api/users/:username', requireUser, (req, res) => {
+  const db = getDb();
+  const user = db.prepare('SELECT id, username, display_name, avatar, created_at FROM users WHERE username = ?').get(String(req.params.username).toLowerCase());
+  if (!user) return res.status(404).json({ error: 'Player not found' });
+  const revealed = `
+    FROM predictions p JOIN matches m ON m.id = p.match_id
+    JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id JOIN tournaments t ON e.tournament_id = t.id
+    WHERE p.user_id = ? AND m.status = 'completed' AND p.is_scored = 1`;
+  const totals = db.prepare(`
+    SELECT COALESCE(SUM(p.points_earned), 0) AS points, COUNT(p.id) AS picks,
+      COALESCE(SUM(CASE WHEN p.predicted_winner = m.winner_name THEN 1 ELSE 0 END), 0) AS winners,
+      COUNT(DISTINCT t.id) AS tournaments ${revealed}
+  `).get(user.id);
+  const cols = `p.id, p.predicted_winner, p.predicted_score, p.points_earned, m.player1_name, m.player2_name,
+    m.winner_name, m.score, m.status AS match_status, r.name AS round_name, e.code AS event_code, t.name AS tournament_name, t.id AS tournament_id`;
+  const recent = db.prepare(`SELECT ${cols} ${revealed} ORDER BY COALESCE(m.scheduled_time, p.updated_at) DESC LIMIT 10`).all(user.id);
+  const best = db.prepare(`SELECT ${cols} ${revealed} AND p.points_earned > 0 ORDER BY p.points_earned DESC, m.scheduled_time DESC LIMIT 3`).all(user.id);
+  res.json({ ...user, id: undefined, is_me: user.id === req.user.id, totals, recent, best });
+});
+
 // ─── TOURNAMENT ROUTES ────────────────────────────────────────────────
 
 app.get('/api/tournaments', (req, res) => {
@@ -603,7 +659,7 @@ app.get('/api/leagues/:id', requireLeagueMember, (req, res) => {
   `).get(req.league.id);
 
   const members = db.prepare(`
-    SELECT u.id, u.display_name, u.avatar,
+    SELECT u.id, u.username, u.display_name, u.avatar,
       COALESCE(SUM(p.points_earned), 0) as total_points,
       COUNT(p.id) as predictions_made
     FROM league_members lm

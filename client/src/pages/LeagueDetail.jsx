@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
@@ -221,7 +221,7 @@ export default function LeagueDetail() {
                   <span style={{ fontSize: 22 }}>{m.avatar}</span>
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 600 }}>
-                      {m.display_name} {isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
+                      {m.username ? <Link to={`/u/${m.username}`} style={{ color: 'inherit', textDecoration: 'none' }}>{m.display_name}</Link> : m.display_name} {isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{plural(m.predictions_made, 'prediction')}</div>
                   </div>
