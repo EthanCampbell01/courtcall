@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { api } from '../utils/api';
 import BackButton from '../components/BackButton';
+import { plural } from '../utils/plural';
 import ReactionBar from '../components/ReactionBar';
 
 export default function LeagueDetail() {
@@ -146,7 +147,7 @@ export default function LeagueDetail() {
             }}
             style={{
               flex: 1, padding: '10px 0', borderRadius: 10, border: 'none', cursor: 'pointer',
-              background: '#25D366', color: '#fff', fontSize: 13, fontWeight: 600,
+              background: '#25D366', color: '#05230F', fontSize: 13, fontWeight: 600,
             }}
           >
             📱 Share via WhatsApp
@@ -222,7 +223,7 @@ export default function LeagueDetail() {
                     <div style={{ fontSize: 14, fontWeight: 600 }}>
                       {m.display_name} {isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
                     </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{m.predictions_made} predictions</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{plural(m.predictions_made, 'prediction')}</div>
                   </div>
                 </div>
                 <div style={{

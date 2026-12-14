@@ -17,8 +17,8 @@
 
   /* ── Text ────────────────────────────────────────── */
   --text:        #ECF0F6;
-  --text-muted:  #8494A7;
-  --text-dim:    #4D5E72;
+  --text-muted:  #9DABBC;
+  --text-dim:    #7A8AA0; /* 5:1 on cards, WCAG AA */
 
   /* ── Accent (court green) ────────────────────────── */
   --accent:      #00E87B;
@@ -213,4 +213,9 @@ button:active {
 }
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
+}
+
+/* iOS zooms into inputs under 16px when focused; keep pinch-zoom on but avoid that jump */
+@media (max-width: 480px) {
+  input, select, textarea { font-size: 16px !important; }
 }

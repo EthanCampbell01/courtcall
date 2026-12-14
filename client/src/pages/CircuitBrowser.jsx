@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { plural } from '../utils/plural';
 import { api } from '../utils/api';
 
 export default function CircuitBrowser() {
@@ -72,8 +73,8 @@ export default function CircuitBrowser() {
                     </p>
                   )}
                   <div style={{ display: 'flex', gap: 12, fontSize: 11, color: 'var(--text-dim)' }}>
-                    <span>👥 {c.member_count} members</span>
-                    <span>🏆 {c.tournament_count} tournaments</span>
+                    <span>👥 {plural(c.member_count, 'member')}</span>
+                    <span>🏆 {plural(c.tournament_count, 'tournament')}</span>
                     <span>📡 {c.data_source === 'tournamentsoftware' ? 'Auto-sync' : c.data_source === 'playwaze' ? 'Auto-sync' : c.data_source === 'manual' ? 'Manual entry' : c.data_source}</span>
                   </div>
                 </div>

@@ -111,7 +111,7 @@ export default function App() {
               ℹ️
             </button>
             <div style={{ position: 'relative' }}>
-              <button onClick={() => setShowUserMenu(!showUserMenu)} aria-label="Account menu" aria-expanded={showUserMenu} style={{
+              <button onClick={() => setShowUserMenu(!showUserMenu)} aria-label={`${user.display_name}, account menu`} aria-haspopup="menu" aria-expanded={showUserMenu} style={{
                 background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
                 cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px 6px 12px',
                 transition: 'all 0.2s',

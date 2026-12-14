@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { plural } from '../utils/plural';
 import { api } from '../utils/api';
 
 /**
@@ -133,7 +134,7 @@ export default function Onboarding({ onComplete }) {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, fontWeight: 600 }}>{c.name}</div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
-                        {c.member_count} members · {c.tournament_count} tournaments
+                        {plural(c.member_count, 'member')} · {plural(c.tournament_count, 'tournament')}
                       </div>
                     </div>
                     {isJoined && (

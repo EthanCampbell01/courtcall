@@ -612,6 +612,10 @@ app.post('/api/admin/users/:id/set-admin', adminAuth, (req, res) => {
 app.post('/api/admin/tournaments', adminAuth, (req, res) => {
   const { name, club, province, dates, surface, ti_url, circuit_id, start_date } = req.body;
   if (!name || !club || !dates) return res.status(400).json({ error: 'Name, club, and dates required' });
+  if (ti_url) {
+    try { require('./scraper').assertAllowedUrl(ti_url); }
+    catch { return res.status(400).json({ error: 'Tournament link must be on tournamentsoftware.com' }); }
+  }
 
   const db = getDb();
   const base = String(name).toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40);

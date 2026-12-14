@@ -65,6 +65,7 @@ async function closeBrowser() {
 
 // ─── Page Helpers ───────────────────────────────────────────────────
 async function loadPage(url) {
+  require('./scraper').assertAllowedUrl(url); // only tournamentsoftware / playwaze
   const b = await getBrowser();
   const page = await b.newPage();
 

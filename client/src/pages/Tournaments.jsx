@@ -5,6 +5,7 @@ import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
 import Tag from '../components/Tag';
 import Countdown from '../components/Countdown';
+import { plural } from '../utils/plural';
 import RefreshButton from '../components/RefreshButton';
 
 export default function Tournaments() {
@@ -99,8 +100,8 @@ export default function Tournaments() {
                     <Tag text={t.dates} color="var(--accent)" />
                     <Tag text={t.surface} color="var(--blue)" />
                     {t.status === 'active' && <Tag text="LIVE" color="var(--red)" />}
-                    {t.event_count > 0 && <Tag text={`${t.event_count} events`} color="var(--purple)" />}
-                    {t.match_count > 0 && <Tag text={`${t.match_count} matches`} color="var(--orange)" />}
+                    {t.event_count > 0 && <Tag text={plural(t.event_count, 'event')} color="var(--purple)" />}
+                    {t.match_count > 0 && <Tag text={plural(t.match_count, 'match', 'matches')} color="var(--orange)" />}
                   </div>
                 </div>
                 <span style={{ color: 'var(--text-dim)', fontSize: 18 }}>→</span>
