@@ -103,3 +103,14 @@ test('to-pick and recap need you to be signed in', async () => {
   assert.equal((await client(ctx.base).get('/api/me/to-pick')).status, 401);
   assert.equal((await client(ctx.base).get('/api/me/recap')).status, 401);
 });
+
+test('your picks say whether each match is still open to change', async () => {
+  const { c, user } = await registerUser(ctx.base, 'tinkerer');
+  const d = await seedDraw(ctx.base, { deadline: future, matches: [{ player1_name: 'Nia Nash', player2_name: 'Ola Orr' }] });
+  await c.post('/api/predictions', { match_id: d.matches[0].id, predicted_winner: 'Nia Nash', predicted_sets: 2 });
+  const mine = (await c.get(`/api/predictions/${user.id}`)).body.find(p => p.match_id === d.matches[0].id);
+  assert.equal(mine.is_locked, false);
+  ctx.db.prepare("UPDATE rounds SET prediction_deadline = '2000-01-01T12:00' WHERE id = ?").run(d.roundId);
+  const locked = (await c.get(`/api/predictions/${user.id}`)).body.find(p => p.match_id === d.matches[0].id);
+  assert.equal(locked.is_locked, true);
+});

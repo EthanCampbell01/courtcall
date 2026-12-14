@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { PicksToMake } from '../components/PlayLoop';
 import { useAuth } from '../hooks/useAuth';
 import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
@@ -10,6 +12,7 @@ export default function Predictions() {
   const [predictions, setPredictions] = useState(() => peek(`/predictions/${user.id}`) || []);
   const [loading, setLoading] = useState(() => !peek(`/predictions/${user.id}`));
   const [sharing, setSharing] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     api.getUserPredictions(user.id).then(setPredictions).catch(console.error).finally(() => setLoading(false));
@@ -47,19 +50,40 @@ export default function Predictions() {
 
   if (predictions.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: 50, color: 'var(--text-muted)' }}>
-        <div style={{ fontSize: 50, marginBottom: 16 }}>🎯</div>
-        <div style={{ fontSize: 16, fontWeight: 600 }}>No predictions yet</div>
-        <div style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 4 }}>Head to Tournaments and start making your calls!</div>
+      <div>
+        <PicksToMake />
+        <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)' }}>
+          <div aria-hidden="true" style={{ fontSize: 50, marginBottom: 16 }}>🎯</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>No picks yet</div>
+          <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 6 }}>Your calls and their results show up here.</div>
+          <button onClick={() => navigate('/')} style={{ marginTop: 18, minHeight: 44, padding: '0 20px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+            See the draws
+          </button>
+        </div>
       </div>
     );
   }
 
+  // Hit rate and the current run of right calls, latest result first.
+  const right = scored.filter(p => p.predicted_winner === p.winner_name).length;
+  const hitRate = scored.length ? Math.round((right / scored.length) * 100) : null;
+  const byResult = scored.slice().sort((a, b) => String(b.scored_at || '').localeCompare(String(a.scored_at || '')));
+  let streak = 0;
+  for (const p of byResult) { if (p.predicted_winner === p.winner_name) streak++; else break; }
+  const called = (p) => (p.predicted_score && p.predicted_winner !== 'Draw'
+    ? winnerFirst(p.predicted_score, p.predicted_winner === p.player1_name) : p.predicted_score);
+  const ordered = [...pending, ...byResult];
+
   return (
     <div>
-      <h2 style={{ fontSize: 17, fontWeight: 600, marginBottom: 14 }}>Your Predictions</h2>
+      <PicksToMake />
+      <h2 style={{ fontSize: 17, fontWeight: 600, marginBottom: 14 }}>Your picks</h2>
       <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
-        {[{ label: 'Total Pts', value: totalPoints, color: 'var(--accent)' }, { label: 'Scored', value: scored.length, color: 'var(--blue)' }, { label: 'Pending', value: pending.length, color: 'var(--orange)' }].map(s => (
+        {[
+          { label: 'Total pts', value: totalPoints, color: 'var(--accent)' },
+          { label: 'Hit rate', value: hitRate == null ? '–' : `${hitRate}%`, color: 'var(--blue)' },
+          { label: streak >= 2 ? 'In a row 🔥' : 'Waiting', value: streak >= 2 ? streak : pending.length, color: 'var(--orange)' },
+        ].map(s => (
           <div key={s.label} style={{ flex: 1, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
             <div style={{ fontSize: 20, fontWeight: 700, color: s.color, fontFamily: 'var(--mono)' }}>{s.value}</div>
             <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginTop: 2 }}>{s.label}</div>
@@ -67,7 +91,7 @@ export default function Predictions() {
         ))}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {predictions.map((p, i) => (
+        {ordered.map((p, i) => (
           <div key={p.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, animation: `fadeIn 0.3s ease ${i * 0.04}s both` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{p.tournament_name || 'Unknown'} · {p.round_name}</span>
@@ -83,16 +107,29 @@ export default function Predictions() {
               <span style={{ color: p.predicted_winner === p.player2_name ? 'var(--accent)' : 'var(--text)' }}>{p.player2_name}</span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-              Called: <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{p.predicted_winner}</span>
+              Called: <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{p.predicted_winner === 'Draw' ? 'a draw' : p.predicted_winner}</span>
               {p.predicted_sets && ` in ${p.predicted_sets} sets`}
-              {p.predicted_score && ` · ${p.predicted_score}`}
+              {p.predicted_score && ` · ${called(p)}`}
             </div>
+            {p.is_scored && p.winner_name && (
+              <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 2 }}>
+                Result: {p.winner_name === 'Draw' ? 'drawn' : `${p.winner_name} won`}{p.actual_score ? ` · ${p.winner_name === 'Draw' ? p.actual_score : winnerFirst(p.actual_score, p.winner_name === p.player1_name)}` : ''}
+              </div>
+            )}
+            <div style={{ display: 'flex', gap: 8 }}>
+            {!p.is_scored && p.is_locked === false && (
+              <button onClick={() => navigate(`/predict/${p.tournament_id}/${p.match_id}`)} aria-label={`Change pick: ${p.player1_name} v ${p.player2_name}`} style={{
+                marginTop: 10, padding: '0 14px', minHeight: 40, borderRadius: 10, border: '1px solid var(--accent)', background: 'var(--accent-glow)',
+                color: 'var(--accent)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+              }}>✏️ Change</button>
+            )}
             <button onClick={() => sharePick(p)} disabled={sharing === p.id} aria-label={`${p.is_scored ? 'Share result' : 'Share pick'}: ${p.player1_name} v ${p.player2_name}`} style={{
               marginTop: 10, padding: '0 14px', minHeight: 40, borderRadius: 10, border: '1px solid var(--border)', background: 'transparent',
               color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
             }}>
               {sharing === p.id ? 'Making image…' : p.is_scored ? '📸 Share result' : '📸 Share pick'}
             </button>
+            </div>
           </div>
         ))}
       </div>
