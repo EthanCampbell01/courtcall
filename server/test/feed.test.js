@@ -62,3 +62,39 @@ test('people joining back to back share a card, and the feed runs newest first',
   assert.equal(joined[0].players.find(p => p.user_id === ua.id).is_owner, true);
   for (let i = 1; i < feed.length; i++) assert.ok(feed[i - 1].at >= feed[i].at, 'newest first');
 });
+
+test("a round card only reveals picks on matches that have started, not the round's later matches", async () => {
+  const { a, b, lg } = await league();
+  const { roundId, matches } = await seedDraw(ctx.base, { deadline: null, matches: [
+    { player1_name: 'Early1', player2_name: 'Early2' }, { player1_name: 'Late1', player2_name: 'Late2' },
+  ] });
+  await b.post('/api/predictions', { match_id: matches[0].id, predicted_winner: 'Early2', predicted_sets: 2 });
+  await b.post('/api/predictions', { match_id: matches[1].id, predicted_winner: 'Late2', predicted_sets: 2 });
+  // The first match has started; the second is still open for picks.
+  const past = new Date(Date.now() - 2 * 3600e3);
+  const local = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    .format(past).replace(' ', 'T');
+  ctx.db.prepare('UPDATE matches SET scheduled_time = ? WHERE id = ?').run(local, matches[0].id);
+  ctx.db.prepare('UPDATE matches SET scheduled_time = ? WHERE id = ?').run('2099-01-01T10:00', matches[1].id);
+
+  const feed = (await a.get(`/api/leagues/${lg.id}/activity`)).body;
+  const card = feed.find(f => f.id === `round:${roundId}`);
+  assert.ok(!JSON.stringify(card).includes('Late2'), 'a pick on an open match leaked');
+  assert.deepEqual(card.backed.map(x => x.name), ['Early2'], 'started matches can be shown');
+});
+
+test('a drawn team tie reads as a draw, not as a player called "Draw"', async () => {
+  const { a, b, lg } = await league();
+  const { matches } = await seedDraw(ctx.base, { deadline: '2099-01-01T10:00', matches: [{ player1_name: 'Queens 1st', player2_name: 'Ulster 1st' }] });
+  ctx.db.prepare("UPDATE events SET format = 'team_tie' WHERE id = (SELECT r.event_id FROM rounds r JOIN matches m ON m.round_id = r.id WHERE m.id = ?)").run(matches[0].id);
+  assert.equal((await b.post('/api/predictions', { match_id: matches[0].id, predicted_winner: 'Draw', predicted_score: '3-3' })).status, 200);
+  await a.post('/api/predictions', { match_id: matches[0].id, predicted_winner: 'Queens 1st', predicted_score: '4-2' });
+  ctx.db.prepare("UPDATE matches SET winner_name = 'Draw', score = '3-3', status = 'completed' WHERE id = ?").run(matches[0].id);
+  require('../scoring').scoreMatch(ctx.db, matches[0].id);
+
+  const card = (await a.get(`/api/leagues/${lg.id}/activity`)).body.find(f => f.kind === 'result' && f.match_id === matches[0].id);
+  assert.equal(card.draw, true);
+  assert.deepEqual([card.player1_name, card.player2_name], ['Queens 1st', 'Ulster 1st']);
+  assert.equal(card.callers.length, 1, 'the draw pick called it');
+  assert.equal(card.missed.length, 1);
+});

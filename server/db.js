@@ -52,6 +52,8 @@ function getDb() {
     db.pragma('journal_mode = WAL');
     db.pragma('foreign_keys = ON');
     db.pragma('busy_timeout = 5000');
+    // Keep the query planner's statistics fresh (cheap; SQLite only re-analyses what changed).
+    db.pragma('optimize=0x10002');
   }
   return db;
 }

@@ -94,6 +94,7 @@ function startStatusSchedule(db) {
       const n = refreshTournamentStatuses(db);
       if (n) console.log(`🗓️  Tournament statuses: ${n} updated`);
     } catch (e) { console.error('Tournament status refresh failed:', e.message); }
+    try { db.pragma('optimize'); } catch { /* best effort: planner statistics only */ }
   };
   run();
   setInterval(run, 60 * 60 * 1000).unref();

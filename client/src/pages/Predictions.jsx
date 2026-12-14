@@ -9,20 +9,32 @@ import { pickCard, resultCard, shareImage, winnerFirst } from '../utils/shareCar
 
 export default function Predictions() {
   const { user } = useAuth();
-  const [predictions, setPredictions] = useState(() => peek(`/predictions/${user.id}`) || []);
-  const [loading, setLoading] = useState(() => !peek(`/predictions/${user.id}`));
+  // Open picks, the latest results and season totals; older results load on request.
+  const [data, setData] = useState(() => peek('/me/picks?recent=50') || null);
+  const [older, setOlder] = useState(null);
+  const [olderShown, setOlderShown] = useState(100);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [sharing, setSharing] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.getUserPredictions(user.id).then(setPredictions).catch(console.error).finally(() => setLoading(false));
+    api.myPicks(50).then(setData).catch(console.error);
   }, [user.id]);
 
-  if (loading) return <Skeleton rows={4} label="Loading your picks" />;
+  if (!data) return <Skeleton rows={4} label="Loading your picks" />;
 
-  const totalPoints = predictions.filter(p => p.is_scored).reduce((a, p) => a + (p.points_earned || 0), 0);
-  const scored = predictions.filter(p => p.is_scored);
-  const pending = predictions.filter(p => !p.is_scored);
+  const { open: pending, recent, summary } = data;
+  const predictions = [...pending, ...recent];
+  const totalPoints = summary.points;
+  const showOlder = async () => {
+    setLoadingOlder(true);
+    try {
+      const seen = new Set(recent.map(p => p.id));
+      const all = await api.getUserPredictions(user.id);
+      setOlder(all.filter(p => p.is_scored && !seen.has(p.id))
+        .sort((a, b) => String(b.scored_at || '').localeCompare(String(a.scored_at || ''))));
+    } finally { setLoadingOlder(false); }
+  };
 
   const sharePick = async (p) => {
     setSharing(p.id);
@@ -65,15 +77,12 @@ export default function Predictions() {
     );
   }
 
-  // Hit rate and the current run of right calls, latest result first.
-  const right = scored.filter(p => p.predicted_winner === p.winner_name).length;
-  const hitRate = scored.length ? Math.round((right / scored.length) * 100) : null;
-  const byResult = scored.slice().sort((a, b) => String(b.scored_at || '').localeCompare(String(a.scored_at || '')));
-  let streak = 0;
-  for (const p of byResult) { if (p.predicted_winner === p.winner_name) streak++; else break; }
+  // Hit rate and the current run of right calls, over the whole season.
+  const hitRate = summary.scored ? Math.round((summary.right / summary.scored) * 100) : null;
+  const streak = summary.streak;
   const called = (p) => (p.predicted_score && p.predicted_winner !== 'Draw'
     ? winnerFirst(p.predicted_score, p.predicted_winner === p.player1_name) : p.predicted_score);
-  const ordered = [...pending, ...byResult];
+  const ordered = [...pending, ...recent, ...(older || []).slice(0, olderShown)];
 
   return (
     <div>
@@ -137,6 +146,14 @@ export default function Predictions() {
           </div>
         ))}
       </div>
+      {!!(older ? older.length > olderShown : summary.older > 0) && (
+          <button type="button" onClick={older ? () => setOlderShown(n => n + 100) : showOlder} disabled={loadingOlder} style={{
+          display: 'block', width: '100%', marginTop: 12, minHeight: 44, borderRadius: 12, border: '1px solid var(--border)',
+          background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+        }}>{loadingOlder ? 'Loading…'
+          : older ? `Show ${Math.min(100, older.length - olderShown)} more (${older.length - olderShown} left)`
+          : `Show ${Math.min(100, summary.older)} older results`}</button>
+        )}
     </div>
   );
 }

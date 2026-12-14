@@ -39,13 +39,16 @@ function toPick(db, userId, now = new Date()) {
 
 /** Current run of right calls, counting back from the latest result. */
 function streakFor(db, userId) {
-  const scored = db.prepare(`
+  // Read newest first and stop at the first miss, rather than loading a whole season of picks.
+  let streak = 0;
+  for (const s of db.prepare(`
     SELECT p.predicted_winner, m.winner_name FROM predictions p JOIN matches m ON p.match_id = m.id
     WHERE p.user_id = ? AND p.is_scored = 1 AND m.winner_name IS NOT NULL
     ORDER BY p.scored_at DESC, p.rowid DESC
-  `).all(userId);
-  let streak = 0;
-  for (const s of scored) { if (s.predicted_winner === s.winner_name) streak++; else break; }
+  `).iterate(userId)) {
+    if (s.predicted_winner !== s.winner_name) break;
+    streak++;
+  }
   return streak;
 }
 
