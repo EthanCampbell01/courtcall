@@ -37,6 +37,9 @@ cd server && npm test
 | `ADMIN_USERS` | No | Comma-separated usernames that are always admins. |
 | `DB_PATH` | No | Where the SQLite file lives. Defaults to the Railway volume if one is attached, otherwise `server/courtcall.db`. |
 | `DISABLE_SCRAPER` | No | `true` stops the background tournamentsoftware scraper. |
+| `HISTORY_IMPORT` | No | `off` skips the automatic first-deploy import of the last three seasons. |
+| `HISTORY_CIRCUITS` | No | Circuits to import history for (default `ti-ulster`). |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | No | Push notification keys. Generated and stored automatically if not set. |
 | `ENABLE_BUY_IN` | No | Leave unset. Paid-entry leagues are off by default because they sit close to gambling regulation. |
 
 ## Deploy to Railway (recommended)
@@ -47,6 +50,8 @@ cd server && npm test
 4. Generate a domain under **Settings → Networking**.
 
 Health check path: `/api/health`.
+
+On first boot the server waits two minutes, then imports the last three seasons of finished Ulster senior tournaments from tournamentsoftware (about an hour at one request every two seconds). These are hidden from the Draws list and feed ratings, underdog points and the form guide. Progress is shown under Admin Panel → TI Scraper → Import past seasons, where you can also import other seasons.
 
 ### Upgrading from the April 2026 build
 
