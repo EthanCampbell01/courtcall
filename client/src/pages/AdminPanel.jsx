@@ -80,9 +80,9 @@ export default function AdminPanel({ showToast }) {
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 20 }}>Add tournaments, input draws, enter results</p>
 
       <div style={{ display: 'flex', gap: 6, marginBottom: 20, overflowX: 'auto' }}>
-        {['scraper', 'matches', 'tournament', 'results', 'users', 'backups'].map(t => (
+        {['scraper', 'bucs', 'matches', 'tournament', 'results', 'users', 'backups'].map(t => (
           <button key={t} onClick={() => setTab(t)} style={tabStyle(tab === t)}>
-            {t === 'scraper' ? '🔗 TI Scraper' : t === 'matches' ? 'Add Matches' : t === 'tournament' ? 'Add Tournament' : t === 'results' ? 'Enter Results' : t === 'users' ? '👥 Players' : '💾 Backups'}
+            {t === 'scraper' ? '🔗 TI Scraper' : t === 'bucs' ? '🎓 BUCS' : t === 'matches' ? 'Add Matches' : t === 'tournament' ? 'Add Tournament' : t === 'results' ? 'Enter Results' : t === 'users' ? '👥 Players' : '💾 Backups'}
           </button>
         ))}
       </div>
@@ -93,6 +93,7 @@ export default function AdminPanel({ showToast }) {
       {tab === 'results' && <EnterResults tournaments={tournaments} showToast={showToast} selectedTournament={selectedTournament} setSelectedTournament={setSelectedTournament} tournamentDetail={tournamentDetail} onResultSaved={() => selectedTournament && api.getTournament(selectedTournament).then(setTournamentDetail).catch(console.error)} />}
       {tab === 'users' && <UsersPanel showToast={showToast} />}
       {tab === 'backups' && <BackupsPanel showToast={showToast} />}
+      {tab === 'bucs' && <BucsPanel showToast={showToast} />}
       </>
       )}
     </div>
@@ -1304,6 +1305,67 @@ function UsersPanel({ showToast }) {
 }
 
 const smallBtn = { padding: '0 12px', minHeight: 40, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'var(--accent)', color: 'var(--bg)' };
+
+BucsPanel.propTypes = {
+  showToast: PropTypes.func.isRequired,
+};
+
+// BUCS university team tennis: which season, last import, import now.
+function BucsPanel({ showToast }) {
+  const [data, setData] = useState(null);
+  const [seasonUrl, setSeasonUrl] = useState('');
+  const load = () => api.bucsStatus().then(setData).catch(e => showToast(e.message));
+  useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const running = data?.status?.state === 'running';
+  useEffect(() => {
+    if (!running) return undefined;
+    const t = setInterval(load, 2000);
+    return () => clearInterval(t);
+  }, [running]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const start = async (e) => {
+    e?.preventDefault();
+    try { await api.bucsImport(seasonUrl.trim() || undefined); setSeasonUrl(''); showToast('Importing BUCS fixtures…'); load(); }
+    catch (err) { showToast(err.message); }
+  };
+
+  if (!data) return <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>Loading…</div>;
+  const st = data.status || {};
+  const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never');
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>🎓 BUCS university tennis</div>
+        <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+          Team leagues from BUCS Play, one tournament per region. Updated every 6 hours while the season runs.<br />
+          Season: <a href={data.url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>{data.community.slug}</a><br />
+          Last import: <strong style={{ color: 'var(--text)' }}>
+            {running ? `running${st.progress ? ` (${st.progress.done}/${st.progress.total})` : ''}…`
+              : st.state === 'failed' ? <span style={{ color: 'var(--red)' }}>failed: {st.error}</span>
+              : st.summary ? `${when(st.finished_at)} · ${st.summary.ties} ties in ${st.summary.leagues} leagues` : 'never'}
+          </strong>
+          {st.summary?.errors?.length > 0 && <div style={{ color: 'var(--orange)', fontSize: 12 }}>{st.summary.errors.length} league(s) failed: {st.summary.errors.slice(0, 2).join('; ')}</div>}
+        </div>
+        <button onClick={start} disabled={running} style={{ ...smallBtn, marginTop: 12, minHeight: 44, padding: '0 16px', opacity: running ? 0.6 : 1 }}>
+          {running ? 'Importing…' : 'Import now'}
+        </button>
+      </div>
+      {data.tournaments.length > 0 && (
+        <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.7 }}>
+          {data.tournaments.map(t => <div key={t.id}>{t.name} <span style={{ color: 'var(--text-dim)' }}>· {t.status}</span></div>)}
+        </div>
+      )}
+      <form onSubmit={start} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
+        <label htmlFor="bucs-season" style={{ ...labelStyle, display: 'block' }}>New season</label>
+        <div style={{ fontSize: 12, color: 'var(--text-dim)', margin: '4px 0 0', lineHeight: 1.5 }}>
+          Each September BUCS starts a new season page. Paste the address of any BUCS tennis page from it (a league table is fine), then import.
+        </div>
+        <input id="bucs-season" value={seasonUrl} onChange={e => setSeasonUrl(e.target.value)} placeholder="https://bucs.playwaze.com/bucs-tennis-27-28/…" style={inputStyle2} autoCapitalize="off" autoCorrect="off" inputMode="url" />
+        <button type="submit" disabled={!seasonUrl.trim() || running} style={{ ...smallBtn, marginTop: 10, opacity: !seasonUrl.trim() || running ? 0.5 : 1 }}>Switch season and import</button>
+      </form>
+    </div>
+  );
+}
 
 BackupsPanel.propTypes = {
   showToast: PropTypes.func.isRequired,

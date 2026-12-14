@@ -44,6 +44,7 @@ cd server && npm test
 | `BACKUP_DIR` / `BACKUP_KEEP` | No | Where backups go (default: a `backups` folder next to the database) and how many to keep (default 14). |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Recommended | Off-site copy of each backup to S3-compatible storage (see Backups). Optional: `BACKUP_S3_REGION` (default `auto`), `BACKUP_S3_PREFIX`. |
 | `RESTORE_BACKUP` | No | A backup's file name: restores it on the next start (see Backups). Remove it afterwards. |
+| `BUCS_IMPORT` | No | `off` stops the automatic BUCS import (see BUCS university tennis). |
 | `ENABLE_BUY_IN` | No | Leave unset. Paid-entry leagues are off by default because they sit close to gambling regulation. |
 
 ## Deploy to Railway (recommended)
@@ -69,6 +70,18 @@ On first boot the server waits two minutes, then imports the last three seasons 
 3. Render will use `render.yaml` for configuration
 4. Add a **Disk** at `/data` for SQLite persistence
 5. Set `DB_PATH=/data/courtcall.db` in environment variables
+
+## BUCS university tennis
+
+BUCS team tennis runs on Wednesdays from October to March, while Irish club tennis is out of season. CourtCall imports it from the public BUCS Play pages (bucs.playwaze.com):
+
+- **One tournament per region** (Scottish, Northern, Midlands, Western, South Eastern, Premier), **a draw per league** ("Men's Tier 1"), **a round per match day** ("Wed 27 Jan").
+- **Team ties:** two university teams, six rubbers. Players pick the home team, the away team or a **draw** (3-3, about one tie in seven), then the rubber score. The result pays underdog-weighted points (a draw pays 25), the exact score 15, both a 10 bonus. No set points. A walkover counts for nobody, because BUCS doesn't publish who was given it.
+- It updates **every 6 hours** while a season is running: one request for the season's competitions plus one per league, spaced out (about a minute for 44 leagues). The first import starts a few minutes after the server does.
+- **Admin Panel → BUCS** shows the last import and has **Import now**. Each September BUCS starts a new season page: paste the address of any BUCS tennis page from the new season there and import.
+- Knockout cups aren't imported yet.
+
+The page parsing (`server/playwaze-parse.js`) was checked against every 2026-27 league in December 2026: 44 leagues, 1,736 ties, all parsed.
 
 ## Backups
 

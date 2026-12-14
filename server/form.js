@@ -31,9 +31,10 @@ function formFor(db, name, excludeMatchId) {
   const recent = rows.map(m => {
     const isP1 = playerKey(m.player1_name) === key;
     const won = playerKey(m.winner_name) === key;
+    const drawn = m.winner_name === 'Draw'; // BUCS team ties can finish 3-3
     return {
       match_id: m.id,
-      result: won ? 'W' : 'L',
+      result: drawn ? 'D' : won ? 'W' : 'L',
       opponent: (isP1 ? m.player2_name : m.player1_name).replace(/\s*\[\d+\]/g, ''),
       score: m.score,
       walkover: /w\/o/i.test(m.score || ''),
@@ -43,7 +44,8 @@ function formFor(db, name, excludeMatchId) {
     };
   });
   const won = recent.filter(r => r.result === 'W').length;
-  return { name: String(name).replace(/\s*\[\d+\]/g, ''), played: recent.length, won, lost: recent.length - won, recent: recent.slice(0, 5) };
+  const drawn = recent.filter(r => r.result === 'D').length;
+  return { name: String(name).replace(/\s*\[\d+\]/g, ''), played: recent.length, won, drawn, lost: recent.length - won - drawn, recent: recent.slice(0, 5) };
 }
 
 function matchForm(db, matchId) {

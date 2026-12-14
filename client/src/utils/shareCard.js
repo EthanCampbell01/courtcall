@@ -55,12 +55,12 @@ function footer(ctx, line) {
 const toBlob = (el) => new Promise(res => el.toBlob(res, 'image/png'));
 
 /** A pick that hasn't been played yet. */
-export async function pickCard({ tournament, round, winner, loser, score }) {
+export async function pickCard({ tournament, round, winner, loser, score, verb = 'to beat' }) {
   const { el, ctx } = await canvas();
   ctx.fillStyle = C.muted; fit(ctx, `${tournament} · ${round}`, 500, 34, SANS, W - 180); ctx.fillText(`${tournament} · ${round}`, 90, 270);
   ctx.fillStyle = C.dim; ctx.font = `600 30px ${SANS}`; ctx.fillText('MY PICK', 140, 420);
   ctx.fillStyle = C.accent; fit(ctx, clean(winner), 700, 86, SANS, W - 280); ctx.fillText(clean(winner), 140, 530);
-  ctx.fillStyle = C.muted; ctx.font = `500 40px ${SANS}`; ctx.fillText('to beat', 140, 610);
+  ctx.fillStyle = C.muted; ctx.font = `500 40px ${SANS}`; ctx.fillText(verb, 140, 610);
   ctx.fillStyle = C.text; fit(ctx, clean(loser), 700, 60, SANS, W - 280); ctx.fillText(clean(loser), 140, 690);
   if (score) { ctx.fillStyle = C.text; ctx.font = `700 120px ${MONO}`; ctx.fillText(score, 140, 950); }
   footer(ctx, 'Think you know better? Make your picks on CourtCall');
@@ -68,7 +68,7 @@ export async function pickCard({ tournament, round, winner, loser, score }) {
 }
 
 /** A scored pick. */
-export async function resultCard({ tournament, round, winner, loser, score, points, correct }) {
+export async function resultCard({ tournament, round, winner, loser, score, points, correct, verb = 'beat' }) {
   const { el, ctx } = await canvas();
   ctx.fillStyle = C.muted; fit(ctx, `${tournament} · ${round}`, 500, 34, SANS, W - 180); ctx.fillText(`${tournament} · ${round}`, 90, 270);
   ctx.fillStyle = correct ? C.accent : C.red; ctx.font = `700 110px ${SANS}`;
@@ -76,8 +76,8 @@ export async function resultCard({ tournament, round, winner, loser, score, poin
   ctx.font = `700 150px ${MONO}`; ctx.fillText(`+${points}`, 140, 690);
   const numberWidth = ctx.measureText(`+${points}`).width; // measure in the number's font
   ctx.fillStyle = C.muted; ctx.font = `500 40px ${SANS}`; ctx.fillText('pts', 140 + numberWidth + 20, 690);
-  ctx.fillStyle = C.text; fit(ctx, `${clean(winner)} beat ${clean(loser)}`, 600, 46, SANS, W - 280);
-  ctx.fillText(`${clean(winner)} beat ${clean(loser)}`, 140, 900);
+  ctx.fillStyle = C.text; fit(ctx, `${clean(winner)} ${verb} ${clean(loser)}`, 600, 46, SANS, W - 280);
+  ctx.fillText(`${clean(winner)} ${verb} ${clean(loser)}`, 140, 900);
   if (score) { ctx.fillStyle = C.muted; ctx.font = `700 64px ${MONO}`; ctx.fillText(score, 140, 1000); }
   footer(ctx, 'Fantasy picks for club tennis · CourtCall');
   return toBlob(el);

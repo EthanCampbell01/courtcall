@@ -74,6 +74,11 @@ export default function ScoringModal({ onClose }) {
           <span style={{ fontSize: 14, color: 'var(--text-dim)', marginLeft: 4 }}>pts</span>
         </div>
 
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55, marginTop: 14 }}>
+          <strong style={{ color: 'var(--text)' }}>BUCS team ties</strong> are six rubbers between two university teams.
+          Pick a team or a draw, then the rubber score (like 4–2). A draw pays +25; there are no set points.
+        </p>
+
         <button onClick={onClose} style={{
           width: '100%', padding: 14, borderRadius: 14, border: '1px solid var(--border)',
           background: 'var(--bg)', color: 'var(--text)', fontSize: 14, fontWeight: 600,

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useSheet } from '../hooks/useSheet';
@@ -27,6 +27,15 @@ export default function TournamentDetail() {
     return next;
   }, { replace: true });
   const [drawPickerOpen, setDrawPickerOpen] = useState(false);
+  // Keep the chosen round's tab in view (it can open on a later round).
+  const roundTabs = useRef(null);
+  useEffect(() => {
+    const tab = roundTabs.current?.querySelector('[aria-selected="true"]');
+    if (!tab) return;
+    const strip = roundTabs.current;
+    const left = tab.offsetLeft - strip.clientWidth / 2 + tab.clientWidth / 2;
+    strip.scrollTo({ left: Math.max(0, left), behavior: 'auto' });
+  }, [params, tournament, predictions]);
   const closePicker = useCallback(() => setDrawPickerOpen(false), []);
   useSheet(drawPickerOpen, closePicker);
   const [loading, setLoading] = useState(() => !peek(`/tournaments/${id}`));
@@ -147,6 +156,9 @@ export default function TournamentDetail() {
               {currentEvent?.format === 'one_set' && (
                 <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· one set</span>
               )}
+              {currentEvent?.format === 'team_tie' && (
+                <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· team ties</span>
+              )}
             </span>
             <span style={{ fontSize: 10, opacity: 0.7 }}>{activeEvent + 1} / {events.length} ▾</span>
           </button>
@@ -190,7 +202,7 @@ export default function TournamentDetail() {
                       cursor: 'pointer', textAlign: 'left',
                     }}
                   >
-                    <span>{e.code || e.name}{e.format === 'one_set' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· one set</span>}</span>
+                    <span>{e.code || e.name}{e.format === 'one_set' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· one set</span>}{e.format === 'team_tie' && <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-dim)', fontWeight: 400 }}>· team ties</span>}</span>
                     {i === activeEvent && <span style={{ fontSize: 16 }}>✓</span>}
                   </button>
                 ))}
@@ -203,7 +215,7 @@ export default function TournamentDetail() {
       {/* Round tabs */}
       {rounds.length > 0 && (
         <>
-          <div role="tablist" aria-label="Rounds" style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -20px 12px', padding: '0 20px', scrollPaddingInline: 20 }}>
+          <div role="tablist" aria-label="Rounds" ref={roundTabs} style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -20px 12px', padding: '0 20px', scrollPaddingInline: 20 }}>
             {rounds.map((r, i) => (
               <button key={r.id} role="tab" aria-selected={activeRound === i} onClick={() => selectRound(i)} style={{
                 padding: '0 14px', minHeight: 40, borderRadius: 10, flexShrink: 0,
@@ -307,7 +319,13 @@ export default function TournamentDetail() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ flex: 1 }}>
                       <PlayerLine name={match.player1_name} seed={match.player1_seed} isWinner={p1Won} isLoser={isCompleted && !p1Won} isPick={pred?.predicted_winner === match.player1_name} pays={match.odds?.player1} />
-                      <div style={{ fontSize: 10, color: 'var(--text-dim)', margin: '3px 0', letterSpacing: 1 }}>VS</div>
+                      <div style={{ fontSize: 10, color: 'var(--text-dim)', margin: '3px 0', letterSpacing: 1 }}>
+                        VS
+                        {/* BUCS team ties can be drawn: show a drawn result, a draw pick and what a draw pays */}
+                        {isCompleted && match.winner_name === 'Draw' && <span style={{ marginLeft: 8, color: 'var(--text-muted)', fontWeight: 700 }}>DRAW</span>}
+                        {pred?.predicted_winner === 'Draw' && <span style={{ marginLeft: 8, color: 'var(--accent)', fontWeight: 700 }}>· YOUR PICK: DRAW</span>}
+                        {!pred && match.odds?.draw != null && <span style={{ marginLeft: 8, fontFamily: 'var(--mono)', letterSpacing: 0 }}>draw +{match.odds.draw}</span>}
+                      </div>
                       <PlayerLine name={match.player2_name} seed={match.player2_seed} isWinner={p2Won} isLoser={isCompleted && !p2Won} isPick={pred?.predicted_winner === match.player2_name} pays={match.odds?.player2} />
                       {scheduleLabel && (
                         <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 6, display: 'flex', alignItems: 'center', gap: 4 }}>

@@ -29,6 +29,11 @@ function marginFactor(score, p1Won) {
   return 0.6 + 1.6 * (share - 0.5);
 }
 
+// A drawn BUCS tie is stored with this as the winner.
+const DRAW = 'Draw';
+// Picking a draw pays a fixed amount: about one tie in seven finishes 3-3.
+const DRAW_POINTS = 25;
+
 /** @param matches completed matches, oldest first */
 function rateMatches(matches) {
   const ratings = new Map();
@@ -41,9 +46,10 @@ function rateMatches(matches) {
     if (!m.winner_name || placeholder(m.player1_name) || placeholder(m.player2_name)) continue;
     if (!m.score || /w\/o|walkover|bye/i.test(m.score)) continue;
     const a = get(m.player1_name), b = get(m.player2_name);
+    const draw = m.winner_name === DRAW; // BUCS team ties can finish 3-3
     const p1Won = key(m.winner_name) === key(m.player1_name);
     const ea = expected(a.rating, b.rating);
-    const delta = K * marginFactor(m.score, p1Won) * ((p1Won ? 1 : 0) - ea);
+    const delta = K * (draw ? 1 : marginFactor(m.score, p1Won)) * ((draw ? 0.5 : p1Won ? 1 : 0) - ea);
     a.rating += delta; b.rating -= delta;
     a.played++; b.played++;
   }
@@ -95,11 +101,13 @@ function getRatings(db) {
 /** Win chance and payout for both players in a stored match. */
 function matchOdds(db, match) {
   const c = winChance({ ratings: getRatings(db), player1: match.player1_name, player2: match.player2_name, seed1: match.player1_seed, seed2: match.player2_seed });
-  return {
+  const odds = {
     basis: c.basis,
     player1: { chance: c.player1, ...payoutFor(c.player1), ...c.ratings.player1 },
     player2: { chance: c.player2, ...payoutFor(c.player2), ...c.ratings.player2 },
   };
+  if (match.format === 'team_tie') odds.draw = { points: DRAW_POINTS };
+  return odds;
 }
 
-module.exports = { rateMatches, winChance, payoutFor, getRatings, matchOdds, invalidate, key };
+module.exports = { rateMatches, winChance, payoutFor, getRatings, matchOdds, invalidate, key, DRAW, DRAW_POINTS };

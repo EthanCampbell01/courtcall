@@ -56,6 +56,8 @@ export const api = {
     request('/auth/change-pin', { method: 'POST', body: JSON.stringify({ current_pin, new_pin }) }),
   resetPin: (userId) => request(`/admin/users/${userId}/reset-pin`, { method: 'POST', body: '{}' }),
   listBackups: () => request('/admin/backups'),
+  bucsStatus: () => request('/admin/bucs'),
+  bucsImport: (season_url) => request('/admin/bucs/import', { method: 'POST', body: JSON.stringify(season_url ? { season_url } : {}) }),
   makeBackup: () => request('/admin/backups', { method: 'POST', body: '{}' }),
   logout: () => request('/auth/logout', { method: 'POST', body: '{}' }),
 

@@ -98,9 +98,11 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Same limits as fetchPage: allowed hosts only, capped size, no redirects followed.
 function postForm(url, formData) {
   return new Promise((resolve, reject) => {
-    const parsedUrl = new URL(url);
+    let parsedUrl;
+    try { parsedUrl = assertAllowedUrl(url); } catch (e) { return reject(e); }
     const body = Object.entries(formData)
       .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
       .join('&');
@@ -122,7 +124,12 @@ function postForm(url, formData) {
 
     const req = https.request(options, (res) => {
       let data = '';
-      res.on('data', (chunk) => { data += chunk; });
+      let bytes = 0;
+      res.on('data', (chunk) => {
+        bytes += chunk.length;
+        if (bytes > MAX_BYTES) { req.destroy(); return reject(new Error(`Response too large for ${url}`)); }
+        data += chunk;
+      });
       res.on('end', () => {
         if (res.statusCode !== 200) {
           reject(new Error(`HTTP ${res.statusCode} for POST ${url}`));
@@ -1368,6 +1375,7 @@ function addScraperRoutes(app, adminAuth) {
 }
 
 module.exports = {
+  postForm,
   searchMonth,
   importParsedEvents,
   inferFormat,

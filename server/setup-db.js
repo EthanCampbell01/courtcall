@@ -230,9 +230,9 @@ circuitSeed.run('ti-munster', 'Tennis Ireland — Munster', 'munster',
   JSON.stringify({ subdomain: 'ti', region: 'munster' }));
 
 circuitSeed.run('bucs-tennis', 'BUCS University Tennis', 'bucs',
-  'British Universities & Colleges Sport tennis — league matches, individual championships, and Super Weekends.',
+  'British Universities & Colleges Sport tennis: university team leagues across the UK, Wednesdays from October to March.',
   '🎓', 'GB', 'playwaze', 'https://bucs.playwaze.com',
-  JSON.stringify({ communitySlug: 'bucs-tennis-25-26' }));
+  JSON.stringify({ communitySlug: 'bucs-tennis-26-27', communityId: '93135rbx5l9uh' }));
 
 console.log('✅ Database setup complete!');
 console.log(`   Database file: ${DB_PATH}`);
