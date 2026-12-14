@@ -685,9 +685,32 @@ function RoundDeadlines({ tournamentDetail, showToast, onSaved }) {
     setSavingId(null);
   };
 
+  const saveFormat = async (eventId, format) => {
+    try {
+      await api.setEventFormat(eventId, format);
+      showToast(format === 'one_set' ? 'Set to one set per match' : 'Set to best of three');
+      onSaved?.();
+    } catch (err) { showToast('Error: ' + err.message); }
+  };
+
   return (
     <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--border)' }}>
-      <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Round deadlines</h3>
+      <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Match format</h3>
+      <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
+        Detected from results once play starts. Set it now if you know it, e.g. Ballycastle plays one set to 10.
+      </p>
+      {tournamentDetail.events.map(ev => (
+        <div key={ev.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <label htmlFor={`format-${ev.id}`} style={{ fontSize: 12, flex: 1, color: 'var(--text-muted)' }}>{ev.name}</label>
+          <select id={`format-${ev.id}`} defaultValue={ev.format || 'best_of_3'} onChange={e => saveFormat(ev.id, e.target.value)}
+            style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13 }}>
+            <option value="best_of_3">Best of three</option>
+            <option value="one_set">One set</option>
+          </select>
+        </div>
+      ))}
+
+      <h3 style={{ fontSize: 15, fontWeight: 600, margin: '20px 0 4px' }}>Round deadlines</h3>
       <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
         UK time. Picks lock at the deadline or each match's start time, whichever is first. Leave blank to lock at start times only.
       </p>

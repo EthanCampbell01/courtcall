@@ -161,10 +161,12 @@ function parseTournamentList(html) {
     const location = locMatch ? decodeHTMLEntities(locMatch[1].trim()) : null;
 
     // Dates appear as M/D/YYYY or M/D/YYYY - M/D/YYYY
-    const dateMatch = following.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
-    const start_date = dateMatch ? dateMatch[1] : null;
-
-    tournaments.push({ guid, name, location, start_date });
+    // The listing carries machine-readable dates: <time datetime="2026-08-08 00:00">
+    const item = html.slice(match.index, match.index + 4000).split('class="list__item"')[0];
+    const times = [...item.matchAll(/<time datetime="(\d{4}-\d{2}-\d{2})/g)].map(t => t[1]);
+    const start_date = times[0] || null;
+    const end_date = times[1] || times[0] || null;
+    tournaments.push({ guid, name, location, start_date, end_date });
   }
 
   // Fallback: /tournament/{GUID} pattern used on some older TI pages
@@ -328,15 +330,17 @@ function parseDrawPage(html) {
     // Split on 'class="match__row ' (with trailing space) — this matches only the
     // two player rows ("match__row has-won" and "match__row ") and NOT the
     // sibling divs match__row-wrapper / match__row-title which use a hyphen.
-    const rowParts = block.split('class="match__row ');
-    const rows = rowParts.slice(1, 3); // first two rows = player 1 and player 2
-
+    // Only read player rows: everything after match__result is scores, buttons ("H2H") and the footer.
+    const rowsHtml = block.split('class="match__result"')[0];
+    const rows = rowsHtml.split('class="match__row ').slice(1, 3); // player 1 and player 2
     const players = rows.map(row => {
       const isWinner = row.startsWith('has-won');
-      // Player name is always in nav-link__value span
-      const nameM = row.match(/nav-link__value">([^<]+)<\/span>/);
-      const name = nameM ? decodeHTMLEntities(nameM[1].trim()) : 'TBD';
-      return { name, isWinner };
+      const names = [...row.matchAll(/nav-link__value">([^<]+)<\/span>/g)]
+        .map(n => decodeHTMLEntities(n[1].trim())).filter(Boolean);
+      const seeds = names.map(n => (n.match(/\[(\d+)\]\s*$/) || [])[1]).filter(Boolean).map(Number);
+      // Doubles teams list both partners
+      const name = names.length ? names.map(cleanPlayerName).join(' / ') : 'TBD';
+      return { name, isWinner, seed: seeds.length ? Math.min(...seeds) : null };
     });
 
     if (players.length < 2) continue;
@@ -350,7 +354,9 @@ function parseDrawPage(html) {
       const setBlocks = [...resultM[1].matchAll(/<ul class="points">([\s\S]*?)<\/ul>/g)];
       const setScores = setBlocks.map(s => {
         const cells = [...s[1].matchAll(/points__cell[^>]*>\s*(\d+)/g)].map(c => c[1]);
-        return cells.length >= 2 ? `${cells[0]}-${cells[1]}` : null;
+        if (cells.length < 2) return null;
+        // A third number in a set is the tiebreak score: 7-6(5)
+        return cells.length >= 3 ? `${cells[0]}-${cells[1]}(${cells[2]})` : `${cells[0]}-${cells[1]}`;
       }).filter(Boolean);
       if (setScores.length > 0) {
         score = setScores.join(' ');
@@ -401,7 +407,9 @@ function parseDrawPage(html) {
       tiMatchId,
       roundName,
       player1_name: players[0].name,
+      player1_seed: players[0].seed,
       player2_name: players[1].name,
+      player2_seed: players[1].seed,
       winner_name: winner,
       score,
       sets_played,
@@ -864,41 +872,67 @@ async function scrapeTournamentDraws(tournamentGuid, tournamentId) {
     return results;
   }
 
-  // Merge into the database in place. Picks are never deleted by a re-scrape.
-  const { mergeEventDraw } = require('./draw-merge');
-  for (const { event, eventId, matches } of fetchedEvents) {
+  const imported = importParsedEvents(db, tournamentId, fetchedEvents);
+  Object.assign(results, imported);
+
+  console.log(`✅ Import complete: ${results.events} events, ${results.rounds} rounds, ${results.matches} matches`);
+  return results;
+}
+
+/**
+ * Store parsed draws: split consolation rounds into their own event, detect each
+ * event's format, mark unscored wins as walkovers, and merge without touching picks.
+ * @param fetchedEvents Array<{ event: { name }, eventId, matches: parsed matches }>
+ */
+function importParsedEvents(db, tournamentId, fetchedEvents) {
+  const results = { events: 0, rounds: 0, matches: 0 };
+  const toDraw = (eventId, eventName, matches, format) => {
     const byRound = {};
     for (const match of matches) (byRound[match.roundName] ||= []).push(match);
     const roundNames = Object.keys(byRound).sort((a, b) => getRoundSortOrder(a) - getRoundSortOrder(b));
-
     const rounds = roundNames.map((roundName, r) => {
       const roundId = `${eventId}-${roundName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
       return {
         id: roundId, name: roundName, order: r + 1, deadline: null,
         matches: byRound[roundName].map((match, m) => {
           const tiIdUsable = match.tiMatchId && match.tiMatchId !== '0';
+          const real = (n) => !/^(bye|tbd)$/i.test(String(n || '').trim());
+          // Decided with no score between two real players: a walkover
+          const score = match.score || (match.winner_name && real(match.player1_name) && real(match.player2_name) ? 'W/O' : null);
           return {
             id: tiIdUsable
               ? `${eventId}-ti${match.tiMatchId}`
               : `${roundId}-${(match.player1_name + match.player2_name).replace(/\s+/g, '').toLowerCase().slice(0, 20)}`,
-            player1_name: match.player1_name, player2_name: match.player2_name,
-            status: match.status, winner_name: match.winner_name, score: match.score,
+            player1_name: match.player1_name, player1_seed: match.player1_seed,
+            player2_name: match.player2_name, player2_seed: match.player2_seed,
+            status: match.status, winner_name: match.winner_name, score,
             sets_played: match.sets_played, order: m + 1, scheduled_time: match.scheduled_time,
           };
         }),
       };
     });
+    return { tournamentId, eventId, eventName, eventCode: eventName, rounds, format };
+  };
 
-    const stats = mergeEventDraw(db, { tournamentId, eventId, eventName: event.name, eventCode: event.name, rounds });
-    results.events++;
-    results.rounds += rounds.length;
-    results.matches += rounds.reduce((n, r) => n + r.matches.length, 0);
-    if (stats.scored || stats.renamedPicks || stats.removed) {
-      console.log(`   ${event.name}: scored ${stats.scored} matches, moved ${stats.renamedPicks} picks, removed ${stats.removed} stale matches`);
+  // Consolation rounds become their own event; each event's format comes from its results.
+  const { mergeEventDraw } = require('./draw-merge');
+  for (const { event, eventId, matches } of fetchedEvents) {
+    const { main, consolation } = splitConsolation(matches);
+    const format = inferFormat(matches);
+    const draws = [toDraw(eventId, event.name, main, format)];
+    if (consolation.length) draws.push(toDraw(`${eventId}-cons`, `${event.name} (Consolation)`, consolation, format));
+    for (const d of draws) {
+      if (!d.rounds.length) continue;
+      const stats = mergeEventDraw(db, d);
+      results.events++;
+      results.rounds += d.rounds.length;
+      results.matches += d.rounds.reduce((n, r) => n + r.matches.length, 0);
+      if (stats.scored || stats.renamedPicks || stats.removed) {
+        console.log(`   ${d.eventName}: scored ${stats.scored} matches, moved ${stats.renamedPicks} picks, removed ${stats.removed} stale matches`);
+      }
     }
   }
 
-  console.log(`✅ Import complete: ${results.events} events, ${results.rounds} rounds, ${results.matches} matches`);
   return results;
 }
 
@@ -954,6 +988,24 @@ function inferRounds(matchCount) {
   ];
 }
 
+/**
+ * Club events use different formats. Ballycastle plays single sets to 10; most
+ * opens play best of three with a match-tiebreak decider. Decide from results:
+ * mostly one-set scores means a one-set event.
+ */
+function inferFormat(matches) {
+  const scored = matches.filter(m => m.score && !/ret|w\/o|bye/i.test(m.score));
+  if (scored.length < 2) return null; // can't tell yet; keep the stored (or admin-set) format
+  const oneSet = scored.filter(m => m.score.trim().split(/\s+/).length === 1).length;
+  return oneSet / scored.length >= 0.6 ? 'one_set' : 'best_of_3';
+}
+
+/** Consolation (plate) rounds are a separate competition: keep them apart. */
+function splitConsolation(matches) {
+  const isCons = (m) => /consolation|plate/i.test(m.roundName || '');
+  return { main: matches.filter(m => !isCons(m)), consolation: matches.filter(isCons) };
+}
+
 function inferEventCode(eventName) {
   const lower = eventName.toLowerCase();
   if (lower.includes("men's singles") || lower.includes('ms ') || lower === 'ms') return 'MS';
@@ -977,8 +1029,8 @@ function getRoundSortOrder(name) {
   if (lower === 'final') return 10000;
   if (lower.includes('semi')) return 9000;
   if (lower.includes('quarter')) return 8000;
-  if (lower.includes('round of 16')) return 7000;
-  if (lower.includes('round of 32')) return 6000;
+  const roundOf = lower.match(/round of (\d+)/);
+  if (roundOf) return 8000 - Math.log2(Number(roundOf[1])) * 100; // R16 7700, R32 7600, R64 7500
   const numM = lower.match(/round\s+(\d+)/);
   if (numM) return parseInt(numM[1]);
   return 5000;
@@ -1294,6 +1346,9 @@ function addScraperRoutes(app, adminAuth) {
 }
 
 module.exports = {
+  importParsedEvents,
+  inferFormat,
+  splitConsolation,
   fetchPage,
   assertAllowedUrl,
   isTournamentGuid,

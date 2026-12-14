@@ -96,6 +96,8 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
       status TEXT DEFAULT 'pending'
     )`);
     try { db.exec('ALTER TABLE discovered_tournaments ADD COLUMN location TEXT'); } catch (e) { /* already exists */ }
+    // Match format per event: 'best_of_3' (default) or 'one_set' (e.g. single sets to 10)
+    try { db.exec("ALTER TABLE events ADD COLUMN format TEXT DEFAULT 'best_of_3'"); } catch (e) { /* already exists */ }
     try { db.exec('ALTER TABLE discovered_tournaments ADD COLUMN suggested_circuit_id TEXT'); } catch (e) { /* already exists */ }
     try { db.exec('ALTER TABLE discovered_tournaments ADD COLUMN start_date TEXT'); } catch (e) { /* already exists */ }
 
@@ -400,7 +402,8 @@ app.post('/api/predictions', requireUser, (req, res) => {
 
   const db = getDb();
   const match = db.prepare(`
-    SELECT m.*, r.prediction_deadline FROM matches m JOIN rounds r ON m.round_id = r.id WHERE m.id = ?
+    SELECT m.*, r.prediction_deadline, e.format FROM matches m
+    JOIN rounds r ON m.round_id = r.id JOIN events e ON r.event_id = e.id WHERE m.id = ?
   `).get(match_id);
 
   if (!match) return res.status(404).json({ error: 'Match not found' });
@@ -409,10 +412,13 @@ app.post('/api/predictions', requireUser, (req, res) => {
   if (predicted_winner !== match.player1_name && predicted_winner !== match.player2_name) {
     return res.status(400).json({ error: 'Predicted winner must be one of the match players' });
   }
+  const oneSet = match.format === 'one_set';
+  if (!oneSet && predicted_sets == null) return res.status(400).json({ error: 'Pick 2 or 3 sets' });
   if (predicted_score) {
     const problem = validatePredictedScore(predicted_score, {
       winnerIsPlayer1: predicted_winner === match.player1_name,
       sets: predicted_sets,
+      format: match.format,
     });
     if (problem) return res.status(400).json({ error: problem });
   }
@@ -425,7 +431,7 @@ app.post('/api/predictions', requireUser, (req, res) => {
       predicted_sets = excluded.predicted_sets,
       predicted_score = excluded.predicted_score,
       updated_at = CURRENT_TIMESTAMP
-  `).run(nanoid(12), req.user.id, match_id, predicted_winner, predicted_sets, predicted_score);
+  `).run(nanoid(12), req.user.id, match_id, predicted_winner, oneSet ? null : predicted_sets, predicted_score);
 
   res.json({ success: true });
 });
@@ -632,6 +638,7 @@ app.post('/api/admin/tournaments', adminAuth, (req, res) => {
 
 app.post('/api/admin/events', adminAuth, (req, res) => {
   const { tournament_id, code, name, draw_size } = req.body;
+  const format = req.body.format === 'one_set' ? 'one_set' : 'best_of_3';
   if (!tournament_id || !code) return res.status(400).json({ error: 'tournament_id and code required' });
 
   const db = getDb();
@@ -641,10 +648,19 @@ app.post('/api/admin/events', adminAuth, (req, res) => {
   const id = `${tournament_id}-${code}`.toLowerCase().replace(/[^a-z0-9-]/g, '');
   // Upsert rather than INSERT OR REPLACE: REPLACE deletes the row, and cascades would orphan rounds.
   db.prepare(`
-    INSERT INTO events (id, tournament_id, code, name, draw_size) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET code = excluded.code, name = excluded.name, draw_size = excluded.draw_size
-  `).run(id, tournament_id, code, name || code, draw_size || 8);
+    INSERT INTO events (id, tournament_id, code, name, draw_size, format) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET code = excluded.code, name = excluded.name, draw_size = excluded.draw_size, format = excluded.format
+  `).run(id, tournament_id, code, name || code, draw_size || 8, format);
   res.json({ id });
+});
+
+// Set an event's match format (scraping detects it only once results exist).
+app.patch('/api/admin/events/:eventId', adminAuth, (req, res) => {
+  const { format } = req.body;
+  if (!['best_of_3', 'one_set'].includes(format)) return res.status(400).json({ error: "Format must be 'best_of_3' or 'one_set'" });
+  const r = getDb().prepare('UPDATE events SET format = ? WHERE id = ?').run(format, req.params.eventId);
+  if (!r.changes) return res.status(404).json({ error: 'Event not found' });
+  res.json({ success: true });
 });
 
 app.post('/api/admin/rounds', adminAuth, (req, res) => {

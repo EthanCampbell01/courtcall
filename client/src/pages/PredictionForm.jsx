@@ -26,7 +26,7 @@ export default function PredictionForm({ showToast }) {
       for (const ev of t.events) {
         for (const rd of ev.rounds) {
           const m = rd.matches.find(m => m.id === matchId);
-          if (m) { setMatch(m); break; }
+          if (m) { setMatch({ ...m, format: ev.format || 'best_of_3' }); break; }
         }
       }
     }).catch(console.error).finally(() => setLoading(false));
@@ -57,19 +57,23 @@ export default function PredictionForm({ showToast }) {
     }).catch(console.error);
   }, [tournamentId, matchId, user.id]);
 
+  // One-set events (e.g. a single set to 10): no set count, one score column.
+  const oneSet = match?.format === 'one_set';
+  const setCount = oneSet ? 1 : sets;
+
   const scoreString = useMemo(() => {
     const parts = [];
-    for (let i = 0; i < sets; i++) {
+    for (let i = 0; i < setCount; i++) {
       if (scores[i][0] !== '' && scores[i][1] !== '') {
         parts.push(`${scores[i][0]}-${scores[i][1]}`);
       }
     }
     return parts.join(' ');
-  }, [scores, sets]);
+  }, [scores, setCount]);
 
   const scoreError = useMemo(() => {
     if (!scoreString || !match || !winner) return null;
-    return validatePredictedScore(scoreString, { winnerIsPlayer1: winner === match.player1_name, sets });
+    return validatePredictedScore(scoreString, { winnerIsPlayer1: winner === match.player1_name, sets, format: match.format });
   }, [scoreString, match, winner, sets]);
 
   const canSave = !!winner && !scoreError;
@@ -79,7 +83,7 @@ export default function PredictionForm({ showToast }) {
     (winner === match.player1_name && match.player2_seed && (!match.player1_seed || match.player1_seed > match.player2_seed))
   );
 
-  const maxPoints = SCORING.correctWinner + SCORING.correctSets + (scoreString ? SCORING.correctScore + SCORING.perfectMatch : 0) + (isUpset ? SCORING.upsetBonus : 0);
+  const maxPoints = SCORING.correctWinner + (oneSet ? 0 : SCORING.correctSets) + (scoreString ? SCORING.correctScore + SCORING.perfectMatch : 0) + (isUpset ? SCORING.upsetBonus : 0);
 
   const handleSave = async () => {
     if (!winner) return;
@@ -91,7 +95,7 @@ export default function PredictionForm({ showToast }) {
       await api.submitPrediction({
         match_id: matchId,
         predicted_winner: winner,
-        predicted_sets: sets,
+        predicted_sets: oneSet ? null : sets,
         predicted_score: scoreString || null,
       });
       showToast(isEdit ? 'Prediction updated! 🎾' : 'Prediction locked in! 🎾');
@@ -207,7 +211,8 @@ export default function PredictionForm({ showToast }) {
         {isUpset && <div style={{ fontSize: 12, color: 'var(--orange)', marginTop: 4 }}>🔥 Upset bonus: +{SCORING.upsetBonus} pts if correct</div>}
       </div>
 
-      {/* Sets */}
+      {/* Sets (not asked for one-set events) */}
+      {!oneSet && (
       <div style={{ marginBottom: 24 }}>
         <label style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10, display: 'block' }}>
           Sets <span style={{ color: 'var(--accent)' }}>+{SCORING.correctSets} pts</span>
@@ -225,6 +230,7 @@ export default function PredictionForm({ showToast }) {
           ))}
         </div>
       </div>
+      )}
 
       {/* Score */}
       <div style={{ marginBottom: 28 }}>
@@ -237,11 +243,11 @@ export default function PredictionForm({ showToast }) {
               <span style={{ fontSize: 12, fontWeight: 600, width: 85, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {pName.split(' ').pop()}
               </span>
-              {Array.from({ length: sets }).map((_, sIdx) => (
+              {Array.from({ length: setCount }).map((_, sIdx) => (
                 <span key={sIdx} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   {sIdx > 0 && <span style={{ color: 'var(--text-dim)', width: 8 }}>–</span>}
                   <input
-                    type="number" min="0" max={sIdx === 2 ? 30 : 7} inputMode="numeric"
+                    type="number" min="0" max={oneSet || sIdx === 2 ? 30 : 7} inputMode="numeric"
                     aria-label={`${pName}, set ${sIdx + 1} games`}
                     value={scores[sIdx][pIdx]}
                     onChange={e => updateScore(sIdx, pIdx, e.target.value)}
@@ -251,7 +257,12 @@ export default function PredictionForm({ showToast }) {
               ))}
             </div>
           ))}
-          {sets === 3 && (
+          {oneSet && (
+            <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 10 }}>
+              This event is played as one set (often first to 9 or 10 games).
+            </div>
+          )}
+          {!oneSet && sets === 3 && (
             <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 10 }}>
               Third set a match tiebreak? Enter it as 10-8.
             </div>
@@ -267,7 +278,7 @@ export default function PredictionForm({ showToast }) {
         <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 20 }}>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>Your prediction</div>
           <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)' }}>{winner} wins</div>
-          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>in {sets} sets {scoreString && `· ${scoreString}`}</div>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>{oneSet ? (scoreString || 'score not picked') : <>in {sets} sets {scoreString && `· ${scoreString}`}</>}</div>
           <div style={{ fontSize: 12, color: 'var(--blue)', marginTop: 6, fontFamily: 'var(--mono)' }}>Max pts: {maxPoints}</div>
         </div>
       )}
@@ -296,7 +307,7 @@ export default function PredictionForm({ showToast }) {
               <div style={{ fontSize: 16, fontWeight: 700 }}>{isEdit ? 'Update Your Call' : 'Confirm Your Call'}</div>
               <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.5 }}>
                 <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{winner}</span> to win
-                {scoreString ? ` ${scoreString}` : ` in ${sets} sets`}
+                {scoreString ? ` ${scoreString}` : oneSet ? '' : ` in ${sets} sets`}
               </div>
               {isUpset && <div style={{ fontSize: 12, color: 'var(--orange)', marginTop: 4 }}>🔥 Upset call!</div>}
             </div>

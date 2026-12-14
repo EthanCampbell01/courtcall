@@ -24,9 +24,11 @@ function mergeEventDraw(db, draw) {
 
   db.transaction(() => {
     db.prepare(`
-      INSERT INTO events (id, tournament_id, code, name, draw_size) VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET code = excluded.code, name = excluded.name
-    `).run(draw.eventId, draw.tournamentId, draw.eventCode || draw.eventName, draw.eventName, draw.drawSize || 8);
+      INSERT INTO events (id, tournament_id, code, name, draw_size, format) VALUES (?, ?, ?, ?, ?, COALESCE(?, 'best_of_3'))
+      ON CONFLICT(id) DO UPDATE SET code = excluded.code, name = excluded.name,
+        format = COALESCE(?, events.format)
+    `).run(draw.eventId, draw.tournamentId, draw.eventCode || draw.eventName, draw.eventName, draw.drawSize || 8,
+      draw.format || null, draw.format || null);
 
     const seenMatchIds = new Set();
 
