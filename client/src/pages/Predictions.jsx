@@ -27,7 +27,13 @@ export default function Predictions() {
       const pickedP1 = p.predicted_winner === p.player1_name;
       const base = { tournament: p.tournament_name, round: p.round_name };
       let blob;
-      if (p.is_scored && p.winner_name) {
+      // BUCS team ties can be drawn (3-3): "A drew with B", "A to draw with B".
+      if (p.is_scored && p.winner_name === 'Draw') {
+        blob = await resultCard({ ...base, winner: p.player1_name, loser: p.player2_name, verb: 'drew with',
+          score: p.actual_score, points: p.points_earned, correct: p.predicted_winner === 'Draw' });
+      } else if (!p.is_scored && p.predicted_winner === 'Draw') {
+        blob = await pickCard({ ...base, winner: p.player1_name, loser: p.player2_name, verb: 'to draw with', score: p.predicted_score });
+      } else if (p.is_scored && p.winner_name) {
         const winnerP1 = p.winner_name === p.player1_name;
         blob = await resultCard({ ...base, winner: p.winner_name, loser: winnerP1 ? p.player2_name : p.player1_name,
           score: winnerFirst(p.actual_score, winnerP1), points: p.points_earned, correct: p.points_earned > 0 && p.predicted_winner === p.winner_name });

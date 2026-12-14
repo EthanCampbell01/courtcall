@@ -41,3 +41,9 @@ test('linking a tournament needs a tournamentsoftware URL with a GUID', async ()
   const res = await c.post('/api/admin/link-ti', { tournament_id: 'x', ti_url: 'http://127.0.0.1/' }, admin);
   assert.equal(res.status, 400);
 });
+
+test('form posts are held to the same host allowlist', async () => {
+  const { postForm } = require('../scraper');
+  await assert.rejects(postForm('https://evil.example.com/x', { a: 1 }), /not allowed|allowed/i);
+  await assert.rejects(postForm('http://127.0.0.1:9/x', { a: 1 }), /not allowed|allowed/i);
+});

@@ -9,6 +9,7 @@ import { useSheet } from '../hooks/useSheet';
 import Tag from '../components/Tag';
 import { validatePredictedScore } from '../utils/score';
 import FormGuide from '../components/FormGuide';
+import TeamTiePick from '../components/TeamTiePick';
 
 const findMatch = (t, matchId) => {
   for (const ev of t?.events || []) {
@@ -175,6 +176,17 @@ export default function PredictionForm({ showToast }) {
       </div>
     );
   }
+  // BUCS team ties: pick a team or a draw, then the rubber score.
+  if (match.format === 'team_tie') {
+    return (
+      <TeamTiePick
+        key={isEdit ? 'edit' : 'new'}
+        match={match} tournamentId={tournamentId} odds={odds} showToast={showToast} isEdit={isEdit}
+        initialPick={winner} initialScore={scores[0][0] !== '' ? `${scores[0][0]}-${scores[0][1]}` : null}
+      />
+    );
+  }
+
 
   if (match.status !== 'upcoming') {
     return (

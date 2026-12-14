@@ -55,7 +55,20 @@ function scoresEqual(a, b) {
  * score that agrees with the predicted winner and set count. Returns an error
  * message, or null if it's fine.
  */
-function validatePredictedScore(score, { winnerIsPlayer1, sets, format }) {
+// BUCS team ties: six rubbers, written home team first. `pick` is 'home', 'away' or 'draw'.
+function validateTeamTieScore(score, pick) {
+  const m = String(score || '').trim().match(/^(\d)[-–](\d)$/);
+  if (!m) return 'Enter the rubbers won by each team, like 4-2';
+  const home = Number(m[1]), away = Number(m[2]);
+  if (home + away !== 6) return 'A tie is six rubbers: the two numbers add up to 6';
+  if (pick === 'draw') return home === away ? null : 'A draw is 3-3';
+  if (home === away) return 'That score is a draw: pick Draw instead';
+  if ((home > away) !== (pick === 'home')) return 'The score has the other team winning';
+  return null;
+}
+
+function validatePredictedScore(score, { winnerIsPlayer1, sets, format, pick }) {
+  if (format === 'team_tie') return validateTeamTieScore(score, pick || (winnerIsPlayer1 ? 'home' : 'away'));
   const parsed = parseScore(score);
   if (format === 'one_set') {
     if (!parsed || parsed.length !== 1) return 'This event is one set: enter a score like 10-4';
@@ -105,8 +118,8 @@ function scorePrediction(prediction, result) {
     return { total: sum(breakdown), breakdown };
   }
 
-  // One-set events have no set count to predict.
-  const oneSet = result.format === 'one_set';
+  // One-set events and team ties have no set count to predict.
+  const oneSet = result.format === 'one_set' || result.format === 'team_tie';
   const actualSets = result.sets_played != null ? Number(result.sets_played) : setsInScore(result.score);
   const setsCorrect = !oneSet && prediction.predicted_sets != null && actualSets != null
     && Number(prediction.predicted_sets) === actualSets;

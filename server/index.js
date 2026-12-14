@@ -142,6 +142,7 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
 
     // One-off removal of the old demo data (guarded so it never runs twice)
     require('./migrations').removeLegacySeedData(db);
+    require('./migrations').pointBucsAtCurrentSeason(db);
   } catch (e) { console.error('Migration error:', e.message); }
 })();
 
@@ -457,8 +458,9 @@ app.get('/api/tournaments/:id', (req, res) => {
           const locked = isLocked(full, now);
           const out = { ...m, is_locked: locked, is_predictable: predictable };
           if (predictable && !locked) {
-            const o = require('./ratings').matchOdds(db, m);
+            const o = require('./ratings').matchOdds(db, { ...m, format: event.format });
             out.odds = { player1: o.player1.points, player2: o.player2.points, basis: o.basis };
+            if (o.draw) out.odds.draw = o.draw.points;
           }
           return out;
         });
@@ -491,14 +493,20 @@ app.post('/api/predictions', requireUser, (req, res) => {
   if (!match) return res.status(404).json({ error: 'Match not found' });
   if (!isPredictable(match)) return res.status(400).json({ error: "This match doesn't have two players yet" });
   if (isLocked(match)) return res.status(400).json({ error: 'Picks for this match are locked' });
-  if (predicted_winner !== match.player1_name && predicted_winner !== match.player2_name) {
-    return res.status(400).json({ error: 'Predicted winner must be one of the match players' });
+  const teamTie = match.format === 'team_tie';
+  const { DRAW } = require('./ratings');
+  const isDraw = teamTie && predicted_winner === DRAW;
+  if (!isDraw && predicted_winner !== match.player1_name && predicted_winner !== match.player2_name) {
+    return res.status(400).json({ error: teamTie ? 'Pick one of the teams, or a draw' : 'Predicted winner must be one of the match players' });
   }
-  const oneSet = match.format === 'one_set';
-  if (!oneSet && predicted_sets == null) return res.status(400).json({ error: 'Pick 2 or 3 sets' });
+  // One-set events and team ties have no set count; a team tie needs its rubber score.
+  const noSets = match.format === 'one_set' || teamTie;
+  if (!noSets && predicted_sets == null) return res.status(400).json({ error: 'Pick 2 or 3 sets' });
+  if (teamTie && !predicted_score) return res.status(400).json({ error: 'Pick the rubber score, like 4-2' });
   if (predicted_score) {
     const problem = validatePredictedScore(predicted_score, {
       winnerIsPlayer1: predicted_winner === match.player1_name,
+      pick: isDraw ? 'draw' : predicted_winner === match.player1_name ? 'home' : 'away',
       sets: predicted_sets,
       format: match.format,
     });
@@ -507,7 +515,7 @@ app.post('/api/predictions', requireUser, (req, res) => {
 
   // The payout is fixed now, so later results can't change what this pick was promised.
   const odds = require('./ratings').matchOdds(db, match);
-  const winner_points = predicted_winner === match.player1_name ? odds.player1.points : odds.player2.points;
+  const winner_points = isDraw ? odds.draw.points : predicted_winner === match.player1_name ? odds.player1.points : odds.player2.points;
 
   db.prepare(`
     INSERT INTO predictions (id, user_id, match_id, predicted_winner, predicted_sets, predicted_score, winner_points, updated_at)
@@ -518,7 +526,7 @@ app.post('/api/predictions', requireUser, (req, res) => {
       predicted_score = excluded.predicted_score,
       winner_points = excluded.winner_points,
       updated_at = CURRENT_TIMESTAMP
-  `).run(nanoid(12), req.user.id, match_id, predicted_winner, oneSet ? null : predicted_sets, predicted_score, winner_points);
+  `).run(nanoid(12), req.user.id, match_id, predicted_winner, noSets ? null : predicted_sets, predicted_score, winner_points);
 
   res.json({ success: true, winner_points });
 });
@@ -583,7 +591,8 @@ app.post('/api/push/unsubscribe', requireUser, (req, res) => {
 // ─── UNDERDOG ODDS ────────────────────────────────────────────────────
 app.get('/api/matches/:id/odds', requireUser, (req, res) => {
   const db = getDb();
-  const match = db.prepare('SELECT * FROM matches WHERE id = ?').get(req.params.id);
+  const match = db.prepare(`SELECT m.*, e.format FROM matches m JOIN rounds r ON m.round_id = r.id
+    JOIN events e ON r.event_id = e.id WHERE m.id = ?`).get(req.params.id);
   if (!match) return res.status(404).json({ error: 'Match not found' });
   res.json(require('./ratings').matchOdds(db, match));
 });
@@ -734,6 +743,31 @@ app.get('/api/admin/users', adminAuth, (_req, res) => {
     const effective = isAdminUser(u);
     return { ...u, is_admin: effective, is_env_admin: effective && !u.is_admin || envAdmins.includes(u.username) };
   }));
+});
+
+// ─── BUCS (university team tennis from BUCS Play) ─────────────────────
+app.get('/api/admin/bucs', adminAuth, (_req, res) => {
+  const bucs = require('./bucs');
+  const db = getDb();
+  const community = bucs.configuredCommunity(db);
+  res.json({
+    community, url: `https://bucs.playwaze.com/${community.slug}/${community.id}/community-details`,
+    status: bucs.getStatus(db),
+    tournaments: db.prepare("SELECT id, name, status FROM tournaments WHERE circuit_id = 'bucs-tennis' ORDER BY name").all(),
+  });
+});
+
+// Import now; optionally switch season first (paste any BUCS tennis page address from it).
+app.post('/api/admin/bucs/import', adminAuth, (req, res) => {
+  const bucs = require('./bucs');
+  const db = getDb();
+  if (req.body && req.body.season_url) {
+    const community = bucs.parseCommunityUrl(str(req.body.season_url));
+    if (!community) return res.status(400).json({ error: 'Paste the address of a BUCS tennis page, like https://bucs.playwaze.com/bucs-tennis-26-27/93135rbx5l9uh/…' });
+    bucs.setCommunity(db, community);
+  }
+  bucs.startImport(db);
+  res.status(202).json({ started: true, community: bucs.configuredCommunity(db) });
 });
 
 // ─── Backups ──────────────────────────────────────────────────────────
@@ -1149,6 +1183,7 @@ addScraperRoutes(app, adminAuth);
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') startScheduledScraper();
 if (!IS_TEST) notifications.startReminderLoop();
 if (!IS_TEST) require('./backup').startBackupSchedule(getDb());
+if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') require('./bucs').startBucsSchedule(getDb());
 // First deploy: quietly import the last three seasons so ratings have history
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') require('./history').scheduleFirstRunImport();
 

@@ -48,4 +48,18 @@ function removeLegacySeedData(db) {
   } catch (e) { console.error('Cleanup migration error:', e.message); }
 }
 
-module.exports = { runOnce, removeLegacySeedData };
+// The BUCS circuit was seeded with last season's community and no id.
+function pointBucsAtCurrentSeason(db) {
+  runOnce(db, 'bucs:season-2026-27', () => {
+    const row = db.prepare("SELECT data_source_config FROM circuits WHERE id = 'bucs-tennis'").get();
+    if (!row) return;
+    let cfg = {};
+    try { cfg = JSON.parse(row.data_source_config || '{}'); } catch { /* replace it */ }
+    if (cfg.communityId) return; // already set by someone
+    db.prepare(`UPDATE circuits SET data_source_config = ?, description = ? WHERE id = 'bucs-tennis'`).run(
+      JSON.stringify({ ...cfg, communitySlug: 'bucs-tennis-26-27', communityId: '93135rbx5l9uh' }),
+      'British Universities & Colleges Sport tennis: university team leagues across the UK, Wednesdays from October to March.');
+  });
+}
+
+module.exports = { runOnce, removeLegacySeedData, pointBucsAtCurrentSeason };

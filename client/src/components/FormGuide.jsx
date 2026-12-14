@@ -24,10 +24,14 @@ export default function FormGuide({ matchId, player1, player2 }) {
 
   const h2hLine = () => {
     if (!form.h2h.length) return 'First meeting';
-    const w1 = form.h2h.filter(h => h.winner === form.player1.name).length;
-    const w2 = form.h2h.length - w1;
-    const lead = w1 === w2 ? `level ${w1}-${w2}` : w1 > w2 ? `${surname(player1)} leads ${w1}-${w2}` : `${surname(player2)} leads ${w2}-${w1}`;
-    return `Met ${form.h2h.length} ${form.h2h.length === 1 ? 'time' : 'times'}: ${lead}`;
+    // Players go by surname; BUCS teams ("Dundee Men's 1") by their full name.
+    const short = (n) => (/\b(Men|Women)'s\b/.test(n || '') ? n : surname(n));
+    const n1 = form.player1.name || player1, n2 = form.player2.name || player2;
+    const w1 = form.h2h.filter(h => h.winner === n1).length;
+    const w2 = form.h2h.filter(h => h.winner === n2).length;
+    const draws = form.h2h.length - w1 - w2; // team ties can be drawn
+    const lead = w1 === w2 ? `level ${w1}-${w2}` : w1 > w2 ? `${short(n1)} leads ${w1}-${w2}` : `${short(n2)} leads ${w2}-${w1}`;
+    return `Met ${form.h2h.length} ${form.h2h.length === 1 ? 'time' : 'times'}: ${lead}${draws ? `, ${draws} drawn` : ''}`;
   };
 
   return (
@@ -38,12 +42,13 @@ export default function FormGuide({ matchId, player1, player2 }) {
           <button type="button" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}
             style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: 'none', border: 'none', padding: '4px 0', minHeight: 40, cursor: p.played ? 'pointer' : 'default', color: 'var(--text)' }}>
             <span style={{ flex: 1, textAlign: 'left', fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>{p.played ? `${p.won}-${p.lost}` : 'no results'}</span>
-            <span style={{ display: 'flex', gap: 3 }} aria-label={`Last results: ${p.recent.map(r => r.result === 'W' ? 'won' : 'lost').join(', ') || 'none'}`}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--mono)' }}>{p.played ? `${p.won}-${p.lost}${p.drawn ? `-${p.drawn}` : ''}` : 'no results'}</span>
+            <span style={{ display: 'flex', gap: 3 }} aria-label={`Last results: ${p.recent.map(r => ({ W: 'won', D: 'drew', L: 'lost' })[r.result]).join(', ') || 'none'}`}>
               {p.recent.map((r, j) => (
                 <span key={j} style={{
                   width: 18, height: 18, borderRadius: 5, fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: r.result === 'W' ? 'var(--accent-glow)' : 'rgba(255,71,87,0.12)', color: r.result === 'W' ? 'var(--accent)' : 'var(--red)',
+                  background: r.result === 'W' ? 'var(--accent-glow)' : r.result === 'D' ? 'var(--orange-glow)' : 'rgba(255,71,87,0.12)',
+                  color: r.result === 'W' ? 'var(--accent)' : r.result === 'D' ? 'var(--orange)' : 'var(--red)',
                 }}>{r.result}</span>
               ))}
             </span>
@@ -55,7 +60,7 @@ export default function FormGuide({ matchId, player1, player2 }) {
             <ul style={{ listStyle: 'none', margin: '2px 0 8px', padding: 0 }}>
               {p.recent.map((r, j) => (
                 <li key={j} style={{ fontSize: 12, color: 'var(--text-muted)', padding: '3px 0', display: 'flex', gap: 6 }}>
-                  <span style={{ color: r.result === 'W' ? 'var(--accent)' : 'var(--red)', fontWeight: 700, width: 12 }}>{r.result}</span>
+                  <span style={{ color: r.result === 'W' ? 'var(--accent)' : r.result === 'D' ? 'var(--orange)' : 'var(--red)', fontWeight: 700, width: 12 }}>{r.result}</span>
                   <span style={{ flex: 1 }}>v {r.opponent} · {r.tournament}, {r.round}</span>
                   <span style={{ fontFamily: 'var(--mono)' }}>{r.walkover ? 'W/O' : r.score}</span>
                 </li>
