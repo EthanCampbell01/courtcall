@@ -7,6 +7,7 @@ import Tag from '../components/Tag';
 import Countdown from '../components/Countdown';
 import { plural } from '../utils/plural';
 import RefreshButton from '../components/RefreshButton';
+import NotificationsCard from '../components/NotificationsCard';
 
 export default function Tournaments() {
   const { user } = useAuth();
@@ -68,6 +69,8 @@ export default function Tournaments() {
           <Countdown deadline={urgentTournament.next_deadline} label={`⚠️ ${urgentTournament.name} — lock your picks!`} />
         </div>
       )}
+
+      <NotificationsCard />
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <h2 style={{ fontSize: 17, fontWeight: 600 }}>Tournaments</h2>

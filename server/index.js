@@ -160,6 +160,8 @@ app.use(express.static(path.join(__dirname, '..', 'client', 'dist'), {
 })();
 
 ensureSessionTable();
+const notifications = require('./notifications');
+notifications.ensureTables();
 
 if (!configuredAdminKey()) {
   console.warn('⚠️  ADMIN_KEY is not set (or is the old default). Admin access works only through admin accounts, and the Chrome extension cannot import draws.');
@@ -468,6 +470,29 @@ app.get('/api/predictions/:userId', requireSelf(), (req, res) => {
     ORDER BY p.created_at DESC
   `).all(req.user.id);
   res.json(predictions);
+});
+
+// ─── PUSH NOTIFICATIONS ───────────────────────────────────────────────
+app.get('/api/push/public-key', (_req, res) => {
+  res.json({ key: notifications.vapidKeys().publicKey });
+});
+
+app.post('/api/push/subscribe', requireUser, (req, res) => {
+  const endpoint = str(req.body.endpoint);
+  const p256dh = str(req.body.keys?.p256dh), auth = str(req.body.keys?.auth);
+  if (!notifications.isAllowedEndpoint(endpoint) || !p256dh || !auth || endpoint.length > 1000 || p256dh.length > 200 || auth.length > 100) {
+    return res.status(400).json({ error: 'Not a valid push subscription' });
+  }
+  getDb().prepare(`
+    INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)
+    ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth
+  `).run(endpoint, req.user.id, p256dh, auth);
+  res.json({ success: true });
+});
+
+app.post('/api/push/unsubscribe', requireUser, (req, res) => {
+  getDb().prepare('DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?').run(str(req.body.endpoint), req.user.id);
+  res.json({ success: true });
 });
 
 // ─── FORM GUIDE ───────────────────────────────────────────────────────
@@ -976,6 +1001,7 @@ app.post('/api/admin/discovered/:id/dismiss', adminAuth, (req, res) => {
 const { addScraperRoutes, startScheduledScraper } = require('./scraper');
 addScraperRoutes(app, adminAuth);
 if (!IS_TEST && process.env.DISABLE_SCRAPER !== 'true') startScheduledScraper();
+if (!IS_TEST) notifications.startReminderLoop();
 
 try {
   const { addAutoScraperRoutes } = require('./scraper-auto');

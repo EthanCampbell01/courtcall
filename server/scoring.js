@@ -158,6 +158,7 @@ function scoreMatch(db, matchId) {
   const update = db.prepare('UPDATE predictions SET points_earned = ?, is_scored = 1 WHERE id = ?');
   db.transaction(() => { for (const r of results) update.run(r.points, r.predictionId); })();
   updateTournamentStatus(db, matchId);
+  try { require('./notifications').notifyMatchResult(db, matchId); } catch (e) { console.error('notify failed:', e.message); }
   return results;
 }
 
