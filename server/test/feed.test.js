@@ -46,6 +46,7 @@ test('a finished match is one card: who called it, who missed, and whether it wa
   const card = feed.find(f => f.kind === 'result' && f.match_id === matches[0].id);
   assert.equal(card.winner_name, 'Oz');
   assert.equal(card.loser_name, 'Nat');
+  assert.equal(card.winner_is_p1, false, 'so share cards can put the winner\'s games first');
   assert.equal(card.upset, true, '22-point pick that came in is an upset call');
   assert.deepEqual(card.callers.map(c => [c.user_id, c.points, c.upset]), [[ub.id, 27, true]], '22 for the underdog plus 5 for the sets');
   assert.deepEqual(card.missed.map(c => c.user_id), [ua.id]);

@@ -1,7 +1,8 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ReactionBar from './ReactionBar';
 import { plural } from '../utils/plural';
+import { resultCard, shareImage, winnerFirst } from '../utils/shareCard';
 
 // "Today", "Yesterday", or "Sat 14 Dec", in the viewer's time zone.
 function dayLabel(iso, now) {
@@ -118,8 +119,29 @@ function Chip({ p, meId, tone, faded }) {
   );
 }
 
+function ShareCall({ item, mine }) {
+  const [busy, setBusy] = useState(false);
+  const share = async () => {
+    setBusy(true);
+    try {
+      const blob = await resultCard({
+        tournament: item.tournament_name, round: item.round_name, winner: item.winner_name, loser: item.loser_name,
+        score: winnerFirst(item.score, item.winner_is_p1), points: mine.points, correct: true, upset: mine.upset,
+      });
+      await shareImage(blob, 'courtcall-call.png', mine.upset ? 'Called the upset on CourtCall 🐶' : 'Called it on CourtCall 🎾');
+    } finally { setBusy(false); }
+  };
+  return (
+    <button type="button" onClick={share} disabled={busy} style={{
+      minHeight: 44, padding: '0 14px', borderRadius: 999, border: `1px solid ${mine.upset ? 'var(--gold)' : 'var(--border)'}`,
+      background: 'transparent', color: mine.upset ? 'var(--gold)' : 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+    }}>{busy ? 'Making card…' : mine.upset ? '📤 Share your upset call' : '📤 Share'}</button>
+  );
+}
+
 function Result({ item, meId, now, reactions, onReact, onRemove }) {
   const nobody = item.callers.length === 0;
+  const mine = item.callers.find(p => p.user_id === meId);
   return (
     <div style={{ ...card, ...(item.upset ? { borderColor: 'var(--gold)', boxShadow: '0 0 18px -8px var(--gold)' } : {}) }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}>
@@ -144,7 +166,10 @@ function Result({ item, meId, now, reactions, onReact, onRemove }) {
           </div>
         )}
       </div>
-      <ReactionBar predictionId={item.reaction_id} reactions={reactions} currentUserId={meId} onReact={onReact} onRemove={onRemove} />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <ReactionBar predictionId={item.reaction_id} reactions={reactions} currentUserId={meId} onReact={onReact} onRemove={onRemove} />
+        {!!mine && <ShareCall item={item} mine={mine} />}
+      </div>
     </div>
   );
 }

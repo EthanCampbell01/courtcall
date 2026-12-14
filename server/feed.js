@@ -49,6 +49,7 @@ function leagueFeed(db, league, viewerId, now = new Date()) {
           kind: 'result', id: `match:${r.match_id}`, match_id: r.match_id, ...where, at: null,
           winner_name: r.winner_name,
           loser_name: r.winner_name === r.player1_name ? r.player2_name : r.player1_name,
+          winner_is_p1: r.winner_name === r.player1_name,
           score: r.score, callers: [], missed: [], upset: false, reaction_id: null,
         };
         results.set(r.match_id, g);
