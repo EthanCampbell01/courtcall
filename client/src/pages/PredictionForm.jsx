@@ -158,13 +158,13 @@ function PredictionForm({ showToast }) {
             <button key={p.name} type="button" role="radio" aria-checked={on} onClick={() => pickWinner(p.name)}
               className={on ? 'chip-pop' : undefined}
               style={{
-                width: '100%', padding: '14px 16px', minHeight: 64, borderRadius: 14, cursor: 'pointer', textAlign: 'left',
+                width: '100%', padding: '14px 16px', minHeight: 64, borderRadius: 'var(--radius-lg)', cursor: 'pointer', textAlign: 'left',
                 background: on ? 'var(--accent-glow)' : 'var(--card)', border: `2px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
                 color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
                 transition: 'background 0.15s, border-color 0.15s',
               }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                <span aria-hidden="true" style={{ width: 22, height: 22, flexShrink: 0, borderRadius: 11, border: `2px solid ${on ? 'var(--accent)' : 'var(--border-light)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span aria-hidden="true" style={{ width: 22, height: 22, flexShrink: 0, borderRadius: 'var(--radius-lg)', border: `2px solid ${on ? 'var(--accent)' : 'var(--border-light)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {!!on && <span style={{ width: 10, height: 10, borderRadius: 5, background: 'var(--accent)' }} />}
                 </span>
                 <span style={{ fontSize: 16, fontWeight: on ? 700 : 600 }}>{p.name}</span>
@@ -209,7 +209,7 @@ function PredictionForm({ showToast }) {
       {/* In reach at the bottom of the screen, above the iPhone home bar */}
       <div style={{
         position: 'sticky', bottom: 0, zIndex: 5, margin: '0 -20px', padding: '10px 20px calc(10px + var(--safe-bottom))',
-        background: 'linear-gradient(to top, var(--bg) 75%, rgba(8,11,16,0))',
+        background: 'linear-gradient(to top, var(--bg) 75%, color-mix(in srgb, var(--bg) 0%, transparent))',
       }}>
         {!!summary && (
           <div aria-live="polite" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 8, fontSize: 13 }}>
@@ -220,12 +220,12 @@ function PredictionForm({ showToast }) {
         <div style={{ display: 'flex', gap: 8 }}>
           {!isEdit && run.total > 1 && (
             <button type="button" onClick={() => { tap(); run.advance({ skip: true }); }} style={{
-              minHeight: 52, padding: '0 16px', borderRadius: 14, border: '1px solid var(--border)', background: 'var(--card)',
+              minHeight: 52, padding: '0 16px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: 'var(--card)',
               color: 'var(--text-muted)', fontSize: 14, fontWeight: 600, cursor: 'pointer',
             }}>Skip</button>
           )}
           <button type="button" onClick={save} disabled={!canSave} style={{
-            flex: 1, minHeight: 52, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
+            flex: 1, minHeight: 52, borderRadius: 'var(--radius-lg)', border: 'none', cursor: canSave ? 'pointer' : 'default',
             background: canSave ? 'var(--accent)' : 'var(--border)',
             color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700,
             boxShadow: canSave ? '0 4px 20px var(--accent-glow)' : 'none', opacity: saving ? 0.7 : 1,

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api, peek } from '../utils/api';
 import BackButton from '../components/BackButton';
 import Skeleton from '../components/Skeleton';
+import Avatar from '../components/Avatar';
 
 const thisYear = new Date().getFullYear();
 
@@ -27,7 +28,7 @@ export default function Standings() {
         <h2 style={{ fontSize: 20, fontWeight: 700 }}>{data?.circuit?.name || 'Standings'}</h2>
         <label htmlFor="season" style={{ position: 'absolute', left: -9999 }}>Season</label>
         <select id="season" value={season} onChange={e => setSeason(e.target.value)} style={{
-          padding: '0 10px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13,
+          padding: '0 10px', minHeight: 44, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13,
         }}>
           {[thisYear + 1, thisYear, thisYear - 1].map(y => <option key={y} value={y}>{y} season</option>)}
         </select>
@@ -66,7 +67,7 @@ export default function Standings() {
                   <td style={{ padding: '12px 8px', borderRadius: '12px 0 0 12px', fontFamily: 'var(--mono)', color: 'var(--text-muted)' }}>{r.rank}</td>
                   <td style={{ padding: '12px 0' }}>
                     <Link to={`/u/${r.username}`} style={{ color: 'var(--text)', textDecoration: 'none', fontWeight: 600 }}>
-                      <span aria-hidden="true">{r.avatar}</span> {r.display_name}
+                      <Avatar avatar={r.avatar} name={r.display_name} size={22} /> {r.display_name}
                     </Link>
                     <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{r.tournaments} {r.tournaments === 1 ? 'tournament' : 'tournaments'}</div>
                   </td>

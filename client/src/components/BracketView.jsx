@@ -43,8 +43,8 @@ export default function BracketView({ rounds, predictions, onSelectMatch }) {
                     >
                       <div style={{
                         background: 'var(--card)',
-                        border: `1px solid ${pred ? 'rgba(0,232,123,0.25)' : isCompleted ? 'var(--blue-glow)' : 'var(--border)'}`,
-                        borderRadius: 8, overflow: 'hidden',
+                        border: `1px solid ${pred ? 'color-mix(in srgb, var(--accent) 25%, transparent)' : isCompleted ? 'var(--blue-glow)' : 'var(--border)'}`,
+                        borderRadius: 'var(--radius-md)', overflow: 'hidden',
                         color: isTBD ? 'var(--text-dim)' : undefined,
                         height: matchHeight - 8,
                         display: 'flex', flexDirection: 'column', justifyContent: 'center',

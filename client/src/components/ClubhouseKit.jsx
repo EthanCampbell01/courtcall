@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '../utils/api';
 
 const btn = {
-  minHeight: 44, padding: '0 12px', borderRadius: 10, border: '1px solid var(--border)', background: 'transparent',
+  minHeight: 44, padding: '0 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'transparent',
   color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'inline-flex',
   alignItems: 'center', justifyContent: 'center', textDecoration: 'none', flex: 1,
 };
@@ -34,7 +34,7 @@ export default function ClubhouseKit({ league, onTokenChange }) {
   const copyLink = () => run(() => navigator.clipboard.writeText(tvUrl), 'TV link copied');
 
   return (
-    <section aria-labelledby="kit-h" style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16 }}>
+    <section aria-labelledby="kit-h" style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 14, marginBottom: 16 }}>
       <h3 id="kit-h" style={{ fontSize: 12, color: 'var(--text-muted)', margin: '0 0 10px', fontWeight: 600 }}>
         Get the whole club in
       </h3>

@@ -169,7 +169,7 @@ function Row({ label, options, value, onPick, lost, columns = 4 }) {
             <button key={o.join('-')} type="button" role="radio" aria-checked={on} onClick={() => onPick(o)}
               className={on ? 'chip-pop' : undefined}
               style={{
-                minHeight: 44, borderRadius: 10, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 16, fontWeight: 700,
+                minHeight: 44, borderRadius: 'var(--radius-md)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 16, fontWeight: 700,
                 background: on ? (lost ? 'var(--orange-glow)' : 'var(--accent-glow)') : 'var(--card)',
                 color: on ? (lost ? 'var(--orange)' : 'var(--accent)') : 'var(--text)',
                 border: `2px solid ${on ? (lost ? 'var(--orange)' : 'var(--accent)') : 'var(--border)'}`,
@@ -193,12 +193,12 @@ function Segmented({ label, options, value, onChange, small }) {
   return (
     <div style={{ marginBottom: 14 }}>
       <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 6 }}>{label}</div>
-      <div role="radiogroup" aria-label={label} style={{ display: 'flex', gap: 6, background: 'var(--bg-raised)', padding: 4, borderRadius: 12, border: '1px solid var(--border)' }}>
+      <div role="radiogroup" aria-label={label} style={{ display: 'flex', gap: 6, background: 'var(--bg-raised)', padding: 4, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)' }}>
         {options.map(o => {
           const on = value === o.id;
           return (
             <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.id)} style={{
-              flex: 1, minHeight: small ? 38 : 42, borderRadius: 9, border: 'none', cursor: 'pointer',
+              flex: 1, minHeight: small ? 38 : 42, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
               background: on ? 'var(--card)' : 'transparent', color: on ? 'var(--text)' : 'var(--text-muted)',
               boxShadow: on ? '0 1px 6px rgba(0,0,0,0.35)' : 'none', fontSize: 14, fontWeight: on ? 700 : 500,
               transition: 'background 0.15s, color 0.15s',

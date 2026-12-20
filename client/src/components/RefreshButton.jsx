@@ -24,7 +24,7 @@ export default function RefreshButton({ onRefresh }) {
 
   return (
     <button onClick={handleClick} disabled={refreshing} aria-label="Refresh" style={{
-      background: 'none', border: '1px solid var(--border)', borderRadius: 8,
+      background: 'none', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)',
       width: 44, height: 44, cursor: 'pointer', display: 'flex',
       alignItems: 'center', justifyContent: 'center', fontSize: 14,
       color: 'var(--text-muted)', transition: 'all 0.2s',

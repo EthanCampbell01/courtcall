@@ -48,8 +48,8 @@ export function ResultsRecap() {
 
   return (
     <section aria-label="Results since your last visit" className="rise-in" style={{
-      position: 'relative', marginBottom: 14, borderRadius: 18, padding: '16px 16px 12px',
-      background: 'var(--card)', border: '1px solid rgba(0,232,123,0.3)',
+      position: 'relative', marginBottom: 14, borderRadius: 'var(--radius-xl)', padding: '16px 16px 12px',
+      background: 'var(--card)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)',
     }}>
       <button type="button" onClick={dismiss} aria-label="Dismiss results" style={{
         position: 'absolute', top: 4, right: 4, width: 44, height: 44, background: 'none', border: 'none', color: 'var(--text-dim)', fontSize: 20, cursor: 'pointer',
@@ -68,7 +68,7 @@ export function ResultsRecap() {
       {recap.new_badges?.length > 0 && (
         <button type="button" onClick={() => { markSeen(); navigate(user ? `/u/${user.username}` : '/predictions'); }} style={{
           display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 44, margin: '0 0 10px', padding: '8px 12px',
-          borderRadius: 12, border: '1px solid var(--gold)', background: 'rgba(255,200,60,0.08)', color: 'var(--text)', cursor: 'pointer', textAlign: 'left',
+          borderRadius: 'var(--radius-lg)', border: '1px solid var(--gold)', background: 'color-mix(in srgb, var(--gold) 8%, transparent)', color: 'var(--text)', cursor: 'pointer', textAlign: 'left',
         }}>
           <span style={{ flex: 1, fontSize: 13 }}>
             <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--gold)' }}>
@@ -80,7 +80,7 @@ export function ResultsRecap() {
       )}
       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {recap.results.slice(0, 3).map(r => (
-          <li key={r.match_id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, padding: '5px 0', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+          <li key={r.match_id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, padding: '5px 0', borderTop: '1px solid color-mix(in srgb, var(--text) 5%, transparent)' }}>
             <span aria-label={r.correct ? 'Right' : 'Wrong'} style={{ width: 18, color: r.correct ? 'var(--accent)' : 'var(--red)', fontWeight: 700 }}>{r.correct ? '✓' : '✗'}</span>
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>
               {r.draw ? `${r.player1_name} drew with ${r.player2_name}` : `${r.winner_name} won`}
@@ -101,7 +101,7 @@ export function ResultsRecap() {
 
 Chip.propTypes = { children: PropTypes.node };
 function Chip({ children }) {
-  return <span style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 100, background: 'rgba(8,11,16,0.45)', color: 'var(--text)' }}>{children}</span>;
+  return <span style={{ fontSize: 12, fontWeight: 600, padding: '4px 10px', borderRadius: 'var(--radius-xl)', background: 'color-mix(in srgb, var(--bg) 45%, transparent)', color: 'var(--text)' }}>{children}</span>;
 }
 
 /** "7 picks to make": one tap starts picking through them. */
@@ -114,7 +114,7 @@ export function PicksToMake() {
   const start = (t) => { clearSkipped(t.id); navigate(`/predict/${t.id}/${t.first_match_id}`); };
 
   return (
-    <section aria-label="Picks to make" style={{ marginBottom: 14, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 18, padding: 16 }}>
+    <section aria-label="Picks to make" style={{ marginBottom: 14, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)', padding: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 700 }}>{plural(data.total, 'pick')} to make</div>
@@ -124,14 +124,14 @@ export function PicksToMake() {
         </div>
       </div>
       <button type="button" onClick={() => start(first)} style={{
-        width: '100%', marginTop: 12, minHeight: 48, borderRadius: 12, border: 'none', cursor: 'pointer',
+        width: '100%', marginTop: 12, minHeight: 48, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
         background: 'var(--accent)', color: 'var(--bg)', fontSize: 15, fontWeight: 700,
       }}>
         Start picking
       </button>
       {rest.slice(0, 3).map(t => (
         <button key={t.id} type="button" onClick={() => start(t)} style={{
-          width: '100%', marginTop: 8, minHeight: 44, borderRadius: 12, border: '1px solid var(--border)', background: 'transparent',
+          width: '100%', marginTop: 8, minHeight: 44, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: 'transparent',
           color: 'var(--text-muted)', fontSize: 13, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 14px',
         }}>
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.name}</span>

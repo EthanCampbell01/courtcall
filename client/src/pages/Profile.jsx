@@ -4,6 +4,7 @@ import { api, peek } from '../utils/api';
 import Skeleton from '../components/Skeleton';
 import { plural } from '../utils/plural';
 import BackButton from '../components/BackButton';
+import Avatar from '../components/Avatar';
 
 const clean = (n) => String(n || '').replace(/\s*\[\d+\]/g, '');
 
@@ -20,7 +21,7 @@ export default function Profile() {
 
   const pct = p.totals.picks ? Math.round((p.totals.winners / p.totals.picks) * 100) : 0;
   const Pick = ({ x }) => (
-    <Link to={`/tournament/${x.tournament_id}`} style={{ display: 'block', textDecoration: 'none', color: 'var(--text)', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: 12 }}>
+    <Link to={`/tournament/${x.tournament_id}`} style={{ display: 'block', textDecoration: 'none', color: 'var(--text)', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
         <div style={{ fontSize: 13 }}>
           <span style={{ color: x.predicted_winner === x.winner_name ? 'var(--accent)' : 'var(--red)', fontWeight: 600 }}>{clean(x.predicted_winner)}</span>
@@ -38,7 +39,7 @@ export default function Profile() {
     <div>
       <BackButton label="Back" />
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
-        <span aria-hidden="true" style={{ fontSize: 40 }}>{p.avatar}</span>
+        <Avatar avatar={p.avatar} name={p.display_name} size={56} />
         <div>
           <h2 style={{ fontSize: 20, fontWeight: 700 }}>{p.display_name}{!!p.is_me && <span style={{ fontSize: 12, color: 'var(--accent)', marginLeft: 6 }}>(you)</span>}</h2>
           <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>@{p.username}</div>
@@ -47,11 +48,11 @@ export default function Profile() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 14 }}>
         {[
           [p.totals.points, 'Points', 'var(--accent)'],
-          [p.totals.picks ? `${pct}%` : '–', 'Right', 'var(--blue)'],
-          [p.best_streak || '–', 'Best run', 'var(--orange)'],
-          [p.upsets_called ?? 0, 'Upsets', 'var(--gold)'],
+          [p.totals.picks ? `${pct}%` : '–', 'Right', 'var(--text)'],
+          [p.best_streak || '–', 'Best run', 'var(--text)'],
+          [p.upsets_called ?? 0, 'Upsets', 'var(--text)'],
         ].map(([v, l, color]) => (
-          <div key={l} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 4px', textAlign: 'center' }}>
+          <div key={l} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 4px', textAlign: 'center' }}>
             <div style={{ fontSize: 19, fontWeight: 700, fontFamily: 'var(--mono)', color }}>{v}</div>
             <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{l}</div>
           </div>
@@ -59,7 +60,7 @@ export default function Profile() {
       </div>
 
       {p.rivalry?.shared > 0 && (
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 14px', marginBottom: 14 }}>
           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>You v {p.display_name} · {plural(p.rivalry.shared, 'match', 'matches')} you both picked</div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 4 }}>
             <span style={{ fontSize: 24, fontWeight: 700, fontFamily: 'var(--mono)' }}>
@@ -79,7 +80,7 @@ export default function Profile() {
       )}
 
       {p.form?.length > 0 && (
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 14 }}>
+        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 14px', marginBottom: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Form</span>
             {/* Oldest to newest, so the latest is on the right like a form guide */}
@@ -108,7 +109,7 @@ export default function Profile() {
               const has = p.badges.some(x => x.id === b.id);
               return (
                 <li key={b.id} title={has ? b.label : `Not yet: ${b.label}`} style={{
-                  display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 999,
+                  display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 'var(--radius-xl)',
                   background: has ? 'var(--card)' : 'transparent', border: `1px ${has ? 'solid' : 'dashed'} var(--border)`,
                   fontSize: 12, color: has ? 'var(--text)' : 'var(--text-muted)',
                 }}>

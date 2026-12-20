@@ -23,10 +23,10 @@ export default function Leagues() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
         <h2 style={{ fontSize: 17, fontWeight: 600 }}>Your leagues</h2>
         <div style={{ display: 'flex', gap: 6 }}>
-          <button onClick={() => navigate('/leagues/join')} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10, padding: '0 14px', minHeight: 44, color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+          <button onClick={() => navigate('/leagues/join')} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '0 14px', minHeight: 44, color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
             Join
           </button>
-          <button onClick={() => navigate('/leagues/create')} style={{ background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.2)', borderRadius: 10, padding: '0 14px', minHeight: 44, color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={() => navigate('/leagues/create')} style={{ background: 'var(--accent-glow)', border: '1px solid color-mix(in srgb, var(--accent) 20%, transparent)', borderRadius: 'var(--radius-md)', padding: '0 14px', minHeight: 44, color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             + Create
           </button>
         </div>
@@ -41,11 +41,11 @@ export default function Leagues() {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 24 }}>
             <button onClick={() => navigate('/leagues/create')} style={{
-              minHeight: 50, borderRadius: 14, border: 'none', cursor: 'pointer', fontSize: 15, fontWeight: 700,
+              minHeight: 50, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer', fontSize: 15, fontWeight: 700,
               background: 'var(--accent)', color: 'var(--bg)',
             }}>Start a league</button>
             <button onClick={() => navigate('/leagues/join')} style={{
-              minHeight: 48, borderRadius: 14, border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer',
+              minHeight: 48, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: 'transparent', cursor: 'pointer',
               color: 'var(--text-muted)', fontSize: 14, fontWeight: 500,
             }}>I have an invite code</button>
           </div>
@@ -54,7 +54,7 @@ export default function Leagues() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {leagues.map((lg, i) => (
             <button key={lg.id} onClick={() => navigate(`/leagues/${lg.id}`)} style={{
-              width: '100%', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 16,
+              width: '100%', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)', padding: 16,
               cursor: 'pointer', textAlign: 'left', color: 'var(--text)', animation: `fadeIn 0.3s ease ${i * 0.04}s both`,
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>

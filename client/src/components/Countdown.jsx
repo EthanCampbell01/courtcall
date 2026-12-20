@@ -23,8 +23,8 @@ export default function Countdown({ deadline, label = 'Predictions lock in' }) {
     return (
       <div style={{
         display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px',
-        background: 'var(--red-glow)', border: '1px solid rgba(255,71,87,0.2)',
-        borderRadius: 14, marginBottom: 14,
+        background: 'var(--red-glow)', border: '1px solid color-mix(in srgb, var(--red) 20%, transparent)',
+        borderRadius: 'var(--radius-lg)', marginBottom: 14,
       }}>
         <span style={{ fontSize: 13, color: 'var(--red)', fontWeight: 600 }}>Picks are locked</span>
       </div>
@@ -35,7 +35,7 @@ export default function Countdown({ deadline, label = 'Predictions lock in' }) {
   if (diff > 1000 * 60 * 60 * 24 * 14) {
     const when = new Date(target).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.15)', borderRadius: 14, marginBottom: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', background: 'var(--accent-glow)', border: '1px solid color-mix(in srgb, var(--accent) 15%, transparent)', borderRadius: 'var(--radius-lg)', marginBottom: 14 }}>
         <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>Picks open until <strong style={{ color: 'var(--text)' }}>{when}</strong></span>
       </div>
     );
@@ -50,7 +50,7 @@ export default function Countdown({ deadline, label = 'Predictions lock in' }) {
   const warning = diff < 1000 * 60 * 60 * 24; // < 24 hours
   const color = urgent ? 'var(--red)' : warning ? 'var(--orange)' : 'var(--accent)';
   const bgColor = urgent ? 'var(--red-glow)' : warning ? 'var(--orange-glow)' : 'var(--accent-glow)';
-  const borderColor = urgent ? 'rgba(255,71,87,0.2)' : warning ? 'rgba(255,159,28,0.2)' : 'rgba(0,232,123,0.15)';
+  const borderColor = urgent ? 'color-mix(in srgb, var(--red) 20%, transparent)' : warning ? 'color-mix(in srgb, var(--orange) 20%, transparent)' : 'color-mix(in srgb, var(--accent) 15%, transparent)';
 
   const segments = [];
   if (days > 0) segments.push({ value: days, unit: 'd' });
@@ -62,7 +62,7 @@ export default function Countdown({ deadline, label = 'Predictions lock in' }) {
     <div style={{
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       padding: '12px 16px', background: bgColor, border: `1px solid ${borderColor}`,
-      borderRadius: 14, marginBottom: 14,
+      borderRadius: 'var(--radius-lg)', marginBottom: 14,
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: color, flexShrink: 0 }} />
@@ -71,7 +71,7 @@ export default function Countdown({ deadline, label = 'Predictions lock in' }) {
       <div style={{ display: 'flex', gap: 4 }}>
         {segments.map((seg, i) => (
           <div key={i} style={{
-            background: 'var(--bg)', borderRadius: 6, padding: '4px 6px',
+            background: 'var(--bg)', borderRadius: 'var(--radius-sm)', padding: '4px 6px',
             display: 'flex', alignItems: 'baseline', gap: 1,
             border: '1px solid var(--border)',
           }}>

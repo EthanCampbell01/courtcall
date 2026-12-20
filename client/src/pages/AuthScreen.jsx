@@ -51,7 +51,7 @@ export default function AuthScreen() {
   };
 
   const inputStyle = {
-    width: '100%', padding: '14px 16px', borderRadius: 12,
+    width: '100%', padding: '14px 16px', borderRadius: 'var(--radius-lg)',
     border: '1px solid var(--border)', background: 'var(--bg)',
     color: 'var(--text)', fontSize: 15, outline: 'none',
     transition: 'border-color 0.2s, box-shadow 0.2s',
@@ -72,7 +72,7 @@ export default function AuthScreen() {
 
         {!!invite && (
           <div role="status" style={{
-            background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.35)', borderRadius: 16,
+            background: 'var(--accent-glow)', border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', borderRadius: 'var(--radius-xl)',
             padding: '14px 16px', marginBottom: 16, textAlign: 'center',
           }}>
             <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>You&apos;re invited to join</div>
@@ -85,14 +85,14 @@ export default function AuthScreen() {
 
         {/* Card */}
         <form onSubmit={handleSubmit} noValidate style={{
-          background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 20, padding: 24,
-          boxShadow: '0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.03)',
+          background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)', padding: 24,
+          boxShadow: '0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 color-mix(in srgb, var(--text) 3%, transparent)',
         }}>
           {/* Toggle */}
-          <div role="tablist" aria-label="Sign in or create an account" style={{ display: 'flex', background: 'var(--bg)', borderRadius: 12, padding: 3, marginBottom: 24 }}>
+          <div role="tablist" aria-label="Sign in or create an account" style={{ display: 'flex', background: 'var(--bg)', borderRadius: 'var(--radius-lg)', padding: 3, marginBottom: 24 }}>
             {['login', 'register'].map(m => (
               <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setError(''); }} style={{
-                flex: 1, padding: '0', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
+                flex: 1, padding: '0', minHeight: 44, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
                 background: mode === m ? 'var(--border)' : 'transparent',
                 color: mode === m ? 'var(--text)' : 'var(--text-dim)',
                 fontSize: 14, fontWeight: 600, transition: 'all 0.2s',
@@ -124,7 +124,7 @@ export default function AuthScreen() {
                 <div role="radiogroup" aria-labelledby="auth-avatar-label" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
                   {AVATARS.map(e => (
                     <button key={e} onClick={() => setAvatar(e)} type="button" role="radio" aria-checked={avatar === e} style={{
-                      width: '100%', height: 44, borderRadius: 12,
+                      width: '100%', height: 44, borderRadius: 'var(--radius-lg)',
                       border: `2px solid ${avatar === e ? 'var(--accent)' : 'var(--border)'}`,
                       background: avatar === e ? 'var(--accent-glow)' : 'var(--bg)',
                       fontSize: 20, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -145,13 +145,13 @@ export default function AuthScreen() {
           </div>
 
           {!!error && (
-            <div role="alert" style={{ marginTop: 16, padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>
+            <div role="alert" style={{ marginTop: 16, padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>
               {error}
             </div>
           )}
 
           <button type="submit" disabled={!canSubmit} style={{
-            width: '100%', padding: 16, borderRadius: 14, border: 'none', marginTop: 20, cursor: 'pointer',
+            width: '100%', padding: 16, borderRadius: 'var(--radius-lg)', border: 'none', marginTop: 20, cursor: 'pointer',
             background: 'var(--accent)',
             color: 'var(--bg)', fontSize: 15, fontWeight: 700,
             opacity: canSubmit ? 1 : 0.5,
@@ -171,7 +171,7 @@ export default function AuthScreen() {
             </button>
             {!!showForgot && (
               <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55, margin: '4px 8px 0', textAlign: 'left',
-                background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' }}>
+                background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 14px' }}>
                 There's no email to reset it with, so ask whoever runs your CourtCall (your league organiser or club).
                 They can give you a one-time PIN from the Admin Panel, and you'll choose a new one as soon as you sign in.
                 Your picks and leagues stay as they are.

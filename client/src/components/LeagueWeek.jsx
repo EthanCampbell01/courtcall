@@ -20,12 +20,12 @@ Row.propTypes = { label: PropTypes.string.isRequired, children: PropTypes.node, 
 /** The league's last seven days: player of the week, call of the week, biggest climber. Hidden in a quiet week. */
 export default function LeagueWeek({ week }) {
   if (!week || !week.results) return null;
-  const name = (p) => <strong>{p.avatar ? `${p.avatar} ` : ''}{p.display_name}</strong>;
+  const name = (p) => <strong>{p.display_name}</strong>;
 
   return (
     <section aria-labelledby="week-h" className="rise-in" style={{
       background: 'var(--card)', border: '1px solid var(--border)',
-      borderRadius: 16, padding: '14px 16px 4px', marginBottom: 16,
+      borderRadius: 'var(--radius-xl)', padding: '14px 16px 4px', marginBottom: 16,
     }}>
       <h3 id="week-h" style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>This week</h3>
       <div style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 8px' }}>

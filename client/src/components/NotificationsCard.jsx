@@ -17,7 +17,7 @@ export default function NotificationsCard() {
   const dismiss = () => { try { window.localStorage.setItem(DISMISS_KEY, '1'); } catch { /* private mode */ } setDismissed(true); };
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16, display: 'flex', gap: 12, alignItems: 'center' }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 14, marginBottom: 16, display: 'flex', gap: 12, alignItems: 'center' }}>
       
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 13, fontWeight: 600 }}>Know when your picks win</div>
@@ -29,7 +29,7 @@ export default function NotificationsCard() {
       </div>
       {state === 'off' && (
         <button onClick={async () => setState(await enablePush().catch(() => 'off'))} style={{
-          padding: '0 14px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontSize: 13, fontWeight: 700, flexShrink: 0,
+          padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontSize: 13, fontWeight: 700, flexShrink: 0,
         }}>Turn on</button>
       )}
       <button onClick={dismiss} aria-label="Dismiss" style={{ background: 'none', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', fontSize: 20, width: 44, height: 44, margin: '-8px -10px -8px -4px', flexShrink: 0 }}>×</button>

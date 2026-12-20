@@ -49,7 +49,7 @@ export default function AdminPanel({ showToast }) {
   }, [selectedTournament]);
 
   const tabStyle = (active) => ({
-    padding: '0 16px', minHeight: 44, borderRadius: 10, border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`, whiteSpace: 'nowrap',
+    padding: '0 16px', minHeight: 44, borderRadius: 'var(--radius-md)', border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`, whiteSpace: 'nowrap',
     background: active ? 'var(--accent-glow)' : 'transparent', color: active ? 'var(--accent)' : 'var(--text-muted)',
     fontSize: 12, fontWeight: 600, cursor: 'pointer',
   });
@@ -60,7 +60,7 @@ export default function AdminPanel({ showToast }) {
       <h2 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>Admin panel</h2>
 
       {isAdmin === false && (
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 20, textAlign: 'center', marginBottom: 20 }}>
+        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 20, textAlign: 'center', marginBottom: 20 }}>
           
           <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>Admin access required</div>
           <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
@@ -74,7 +74,7 @@ export default function AdminPanel({ showToast }) {
           {adminCheckError ? (
             <>
               <div style={{ marginBottom: 12 }}>Failed to check admin access — network error</div>
-              <button onClick={checkAdmin} style={{ padding: '8px 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13, cursor: 'pointer' }}>
+              <button onClick={checkAdmin} style={{ padding: '8px 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13, cursor: 'pointer' }}>
                 Retry
               </button>
             </>
@@ -132,7 +132,7 @@ function LaunchPanel() {
       <div style={{
         background: todo ? 'var(--red-glow)' : warn ? 'var(--orange-glow)' : 'var(--accent-glow)',
         border: `1px solid ${todo ? 'var(--red)' : warn ? 'var(--orange)' : 'var(--accent)'}`,
-        borderRadius: 14, padding: 14, marginBottom: 14,
+        borderRadius: 'var(--radius-lg)', padding: 14, marginBottom: 14,
       }}>
         <div style={{ fontSize: 16, fontWeight: 700 }}>
           {todo ? `${todo} thing${todo === 1 ? '' : 's'} to fix before players sign up` : warn ? 'Ready, with a few things worth doing' : 'Ready to launch'}
@@ -141,7 +141,7 @@ function LaunchPanel() {
       </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {checks.map(c => (
-          <li key={c.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px' }}>
+          <li key={c.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '10px 12px' }}>
             <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
               <span aria-hidden="true" style={{ fontSize: 12, fontWeight: 700, color: LAUNCH_COLOR[c.state], minWidth: 42 }}>{LAUNCH_ICON[c.state]}</span>
               <span style={{ fontSize: 14, fontWeight: 600 }}>{c.label}<span className="sr-only"> ({c.state === 'todo' ? 'must fix' : c.state === 'warn' ? 'should fix' : c.state === 'ok' ? 'done' : 'note'})</span></span>
@@ -210,10 +210,10 @@ function AddTournament({ showToast, onAdded }) {
     setSaving(false);
   };
 
-  const inputStyle = { width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 6 };
+  const inputStyle = { width: '100%', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 6 };
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 20 }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)', padding: 20 }}>
       <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 16 }}>Add Tournament</h3>
       {[
         { label: 'Name', value: name, set: setName, placeholder: 'Ballycastle Open 2026' },
@@ -232,7 +232,7 @@ function AddTournament({ showToast, onAdded }) {
         </select>
       </div>
       <button onClick={handleAdd} disabled={!name || !club || !dates || saving} style={{
-        width: '100%', padding: 14, borderRadius: 12, border: 'none', cursor: 'pointer',
+        width: '100%', padding: 14, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
         background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 14, opacity: saving ? 0.6 : 1,
       }}>
         Add Tournament
@@ -297,10 +297,10 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
     setSaving(false);
   };
 
-  const selectStyle = { width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 6, appearance: 'auto' };
+  const selectStyle = { width: '100%', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 6, appearance: 'auto' };
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 20 }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)', padding: 20 }}>
       <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 16 }}>Add Matches to Draw</h3>
 
       <div style={{ marginBottom: 14 }}>
@@ -320,7 +320,7 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
           </select>
           {!showAddRound ? (
             <button onClick={() => setShowAddRound(true)} style={{
-              marginTop: 6, padding: '6px 10px', borderRadius: 8, border: '1px dashed var(--border)',
+              marginTop: 6, padding: '6px 10px', borderRadius: 'var(--radius-md)', border: '1px dashed var(--border)',
               background: 'transparent', color: 'var(--text-dim)', fontSize: 11, cursor: 'pointer',
             }}>
               + Add another round
@@ -338,7 +338,7 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
                   setNewRoundName(''); setShowAddRound(false); onAdded();
                 } catch (err) { showToast('Error: ' + err.message); }
               }} style={{
-                padding: '10px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                padding: '10px 14px', borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
                 background: 'var(--accent)', color: 'var(--bg)', fontSize: 12, fontWeight: 600,
               }}>Add</button>
             </div>
@@ -353,7 +353,7 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
               value={matchText} onChange={e => setMatchText(e.target.value)}
               placeholder={"C. McAllister [1] vs D. O'Brien\nR. Stewart vs F. Gallagher [4]\nP. Murray [3] vs J. Quinn"}
               rows={6}
-              style={{ width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, fontFamily: 'var(--mono)', outline: 'none', marginTop: 6, resize: 'vertical' }}
+              style={{ width: '100%', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, fontFamily: 'var(--mono)', outline: 'none', marginTop: 6, resize: 'vertical' }}
             />
             <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4 }}>
               Format: Player Name [seed] vs Player Name [seed] — seeds are optional
@@ -361,7 +361,7 @@ function AddMatches({ tournaments, showToast, selectedTournament, setSelectedTou
           </div>
 
           <button onClick={handleAdd} disabled={!matchText.trim() || saving} style={{
-            width: '100%', padding: 14, borderRadius: 12, border: 'none', cursor: 'pointer',
+            width: '100%', padding: 14, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
             background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 14, opacity: saving ? 0.6 : 1,
           }}>
             Add Matches
@@ -410,7 +410,7 @@ function MatchTimePicker({ roundId, tournamentDetail, showToast }) {
           const existing = m.scheduled_time ? m.scheduled_time.slice(0, 16) : '';
           const val = times[m.id] !== undefined ? times[m.id] : existing;
           return (
-            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg)', borderRadius: 10, padding: '8px 10px', border: '1px solid var(--border)' }}>
+            <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--bg)', borderRadius: 'var(--radius-md)', padding: '8px 10px', border: '1px solid var(--border)' }}>
               <div style={{ flex: 1, fontSize: 12, color: 'var(--text)' }}>
                 {m.player1_name} <span style={{ color: 'var(--text-dim)' }}>vs</span> {m.player2_name}
               </div>
@@ -418,12 +418,12 @@ function MatchTimePicker({ roundId, tournamentDetail, showToast }) {
                 type="datetime-local"
                 value={val}
                 onChange={e => setTimes(t => ({ ...t, [m.id]: e.target.value }))}
-                style={{ padding: '4px 8px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 11 }}
+                style={{ padding: '4px 8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 11 }}
               />
               <button
                 onClick={() => handleSave(m.id)}
                 disabled={saving[m.id]}
-                style={{ padding: '4px 10px', borderRadius: 6, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontSize: 11, fontWeight: 600, opacity: saving[m.id] ? 0.6 : 1 }}
+                style={{ padding: '4px 10px', borderRadius: 'var(--radius-sm)', border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontSize: 11, fontWeight: 600, opacity: saving[m.id] ? 0.6 : 1 }}
               >
                 Save
               </button>
@@ -473,16 +473,16 @@ function QuickSetup({ tournamentId, showToast, onCreated }) {
     setSaving(false);
   };
 
-  const inputStyle = { width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, outline: 'none', marginTop: 4 };
+  const inputStyle = { width: '100%', padding: '10px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, outline: 'none', marginTop: 4 };
 
   return (
-    <div style={{ background: 'var(--bg)', borderRadius: 12, padding: 16, marginTop: 8 }}>
+    <div style={{ background: 'var(--bg)', borderRadius: 'var(--radius-lg)', padding: 16, marginTop: 8 }}>
       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>Quick setup: create an event and round</div>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
         {presets.map(p => (
           <button key={p.code} onClick={() => { setEventCode(p.code); setEventName(p.name); }} style={{
-            padding: '6px 10px', borderRadius: 8, border: 'none', cursor: 'pointer',
+            padding: '6px 10px', borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
             background: eventCode === p.code ? 'var(--accent-glow)' : 'var(--card)',
             color: eventCode === p.code ? 'var(--accent)' : 'var(--text-dim)',
             fontSize: 11, fontWeight: 600,
@@ -512,7 +512,7 @@ function QuickSetup({ tournamentId, showToast, onCreated }) {
       </div>
 
       <button onClick={handleCreate} disabled={!eventCode || !roundName || saving} style={{
-        width: '100%', padding: 12, borderRadius: 10, border: 'none', cursor: 'pointer',
+        width: '100%', padding: 12, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
         background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 13, opacity: saving ? 0.6 : 1,
       }}>
         Create Event & Round
@@ -600,11 +600,11 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
     setSaving(false);
   };
 
-  const selectStyle = { width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 6, appearance: 'auto' };
-  const inputStyle = { width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 6 };
+  const selectStyle = { width: '100%', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 6, appearance: 'auto' };
+  const inputStyle = { width: '100%', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 6 };
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: 20 }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)', padding: 20 }}>
       <h3 style={{ fontSize: 15, fontWeight: 600, marginBottom: 16 }}>Enter Match Result</h3>
 
       <div style={{ marginBottom: 14 }}>
@@ -654,7 +654,7 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
                 { id: 'bye', label: 'Bye' },
               ].map(rt => (
                 <button key={rt.id} onClick={() => setResultType(rt.id)} style={{
-                  flex: 1, padding: '8px 4px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                  flex: 1, padding: '8px 4px', borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
                   background: resultType === rt.id ? 'var(--accent-glow)' : 'var(--bg)',
                   color: resultType === rt.id ? 'var(--accent)' : 'var(--text-dim)',
                   fontSize: 11, fontWeight: 600,
@@ -683,20 +683,20 @@ function EnterResults({ tournaments, showToast, selectedTournament, setSelectedT
           )}
 
           {(resultType === 'walkover' || resultType === 'bye') && (
-            <div style={{ padding: 12, background: 'var(--bg)', borderRadius: 10, marginBottom: 14, fontSize: 12, color: 'var(--text-muted)' }}>
+            <div style={{ padding: 12, background: 'var(--bg)', borderRadius: 'var(--radius-md)', marginBottom: 14, fontSize: 12, color: 'var(--text-muted)' }}>
               {resultType === 'walkover' ? 'Walkover: the opponent withdrew before match started. Only winner points awarded.' : 'Bye: the player advances automatically. Only winner points awarded.'}
             </div>
           )}
 
           <button onClick={handleSubmit} disabled={!winnerName || saving} style={{
-            width: '100%', padding: 14, borderRadius: 12, border: 'none', cursor: 'pointer',
+            width: '100%', padding: 14, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
             background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 14, opacity: saving ? 0.6 : 1,
           }}>
             {isCorrection ? 'Update Result & Rescore' : 'Save Result & Score Predictions'}
           </button>
           {!!isCorrection && (
             <button onClick={handleUndo} disabled={saving} style={{
-              width: '100%', padding: 12, borderRadius: 12, marginTop: 8, cursor: 'pointer',
+              width: '100%', padding: 12, borderRadius: 'var(--radius-lg)', marginTop: 8, cursor: 'pointer',
               background: 'transparent', border: '1px solid var(--red)', color: 'var(--red)', fontWeight: 600, fontSize: 13,
             }}>
               Clear this result
@@ -755,7 +755,7 @@ function RoundDeadlines({ tournamentDetail, showToast, onSaved }) {
         <div key={ev.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <label htmlFor={`format-${ev.id}`} style={{ fontSize: 12, flex: 1, color: 'var(--text-muted)' }}>{ev.name}</label>
           <select id={`format-${ev.id}`} defaultValue={ev.format || 'best_of_3'} onChange={e => saveFormat(ev.id, e.target.value)}
-            style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13 }}>
+            style={{ padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13 }}>
             <option value="best_of_3">Best of three</option>
             <option value="one_set">One set</option>
           </select>
@@ -771,9 +771,9 @@ function RoundDeadlines({ tournamentDetail, showToast, onSaved }) {
           <label htmlFor={`deadline-${r.id}`} style={{ fontSize: 12, width: 110, color: 'var(--text-muted)' }}>{r.eventCode} {r.name}</label>
           <input id={`deadline-${r.id}`} type="datetime-local" value={values[r.id] || ''}
             onChange={e => setValues(v => ({ ...v, [r.id]: e.target.value }))}
-            style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, colorScheme: 'dark' }} />
+            style={{ flex: 1, padding: '8px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, colorScheme: 'dark' }} />
           <button onClick={() => save(r.id)} disabled={savingId === r.id} style={{
-            padding: '8px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
+            padding: '8px 12px', borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
             background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
           }}>Save</button>
         </div>
@@ -815,7 +815,7 @@ function HistoryImport({ showToast }) {
   const toggle = (y) => setSeasons(s => (s.includes(y) ? s.filter(x => x !== y) : [...s, y].sort()));
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16, marginBottom: 20 }}>
       <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Import past seasons</div>
       <p style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 12 }}>
         Pulls finished Ulster senior tournaments from tournamentsoftware so ratings, underdog points and the form guide have history.
@@ -824,14 +824,14 @@ function HistoryImport({ showToast }) {
       <div style={{ display: 'flex', gap: 6, marginBottom: 12 }} role="group" aria-label="Seasons">
         {[year - 3, year - 2, year - 1, year].map(y => (
           <button key={y} type="button" aria-pressed={seasons.includes(y)} onClick={() => toggle(y)} style={{
-            flex: 1, padding: '8px 0', borderRadius: 8, cursor: 'pointer', fontSize: 12, fontWeight: 600,
+            flex: 1, padding: '8px 0', borderRadius: 'var(--radius-md)', cursor: 'pointer', fontSize: 12, fontWeight: 600,
             border: `1px solid ${seasons.includes(y) ? 'var(--accent)' : 'var(--border)'}`,
             background: seasons.includes(y) ? 'var(--accent-glow)' : 'transparent', color: seasons.includes(y) ? 'var(--accent)' : 'var(--text-muted)',
           }}>{y}</button>
         ))}
       </div>
       <button onClick={start} disabled={job?.status === 'running' || !seasons.length} style={{
-        width: '100%', padding: 12, borderRadius: 10, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 13,
+        width: '100%', padding: 12, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 700, fontSize: 13,
         opacity: job?.status === 'running' || !seasons.length ? 0.6 : 1,
       }}>{job?.status === 'running' ? 'Importing…' : 'Import selected seasons'}</button>
       {!!job && job.status !== 'idle' && (
@@ -946,7 +946,7 @@ function ScraperPanel({ tournaments, showToast }) {
   return (
     <div>
       <HistoryImport showToast={showToast} />
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
+      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16, marginBottom: 20 }}>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>How it works</div>
         <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
           1. Find the tournament on ti.tournamentsoftware.com<br />
@@ -984,7 +984,7 @@ function ScraperPanel({ tournaments, showToast }) {
       )}
       <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
         <button onClick={handleLink} disabled={!selectedTournament || !tiUrl.trim() || linking} style={{
-          flex: 1, padding: 12, borderRadius: 12, border: 'none',
+          flex: 1, padding: 12, borderRadius: 'var(--radius-lg)', border: 'none',
           cursor: (!selectedTournament || !tiUrl.trim() || linking) ? 'not-allowed' : 'pointer',
           background: 'var(--blue-glow)', color: 'var(--blue)', fontSize: 13, fontWeight: 600,
           opacity: (!selectedTournament || !tiUrl.trim() || linking) ? 0.4 : 1,
@@ -992,7 +992,7 @@ function ScraperPanel({ tournaments, showToast }) {
           {linking ? 'Linking...' : 'Link'}
         </button>
         <button onClick={handleScrape} disabled={!selectedTournament || scraping} style={{
-          flex: 2, padding: 12, borderRadius: 12, border: 'none',
+          flex: 2, padding: 12, borderRadius: 'var(--radius-lg)', border: 'none',
           cursor: (!selectedTournament || scraping) ? 'not-allowed' : 'pointer',
           background: scraping ? 'var(--border)' : 'var(--accent)',
           color: scraping ? 'var(--text-dim)' : 'var(--bg)', fontSize: 13, fontWeight: 700,
@@ -1007,7 +1007,7 @@ function ScraperPanel({ tournaments, showToast }) {
         <>
           <h3 style={{ fontSize: 13, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 10 }}>Linked Tournaments</h3>
           {status.linked_tournaments.map(t => (
-            <div key={t.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: 12, marginBottom: 8 }}>
+            <div key={t.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 12, marginBottom: 8 }}>
               <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{t.name}</div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', wordBreak: 'break-all', marginBottom: 6 }}>{t.ti_url}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12 }}>
@@ -1028,7 +1028,7 @@ function ScraperPanel({ tournaments, showToast }) {
                       showToast('Scrape failed: ' + (res.error || 'Unknown error'));
                     }
                   }}
-                  style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 8, border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontSize: 11, fontWeight: 600 }}
+                  style={{ marginLeft: 'auto', padding: '4px 10px', borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)', fontSize: 11, fontWeight: 600 }}
                 >
                   Scrape
                 </button>
@@ -1042,10 +1042,10 @@ function ScraperPanel({ tournaments, showToast }) {
       <div style={{ marginTop: 28 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
           <h3 style={{ fontSize: 13, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', margin: 0 }}>
-            Auto-Discovery {discovered.length > 0 && <span style={{ background: 'var(--orange)', color: '#000', borderRadius: 8, padding: '1px 6px', fontSize: 10, marginLeft: 6 }}>{discovered.length}</span>}
+            Auto-Discovery {discovered.length > 0 && <span style={{ background: 'var(--orange)', color: '#000', borderRadius: 'var(--radius-md)', padding: '1px 6px', fontSize: 10, marginLeft: 6 }}>{discovered.length}</span>}
           </h3>
           <button onClick={handleDiscover} disabled={discovering} style={{
-            padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border)',
+            padding: '6px 12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)',
             background: 'var(--card)', color: discovering ? 'var(--text-dim)' : 'var(--text)',
             fontSize: 12, fontWeight: 600, cursor: discovering ? 'default' : 'pointer',
           }}>
@@ -1185,7 +1185,7 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
   };
 
   return (
-    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: 12, marginBottom: 8 }}>
+    <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 12, marginBottom: 8 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{disc.name}</div>
@@ -1194,13 +1194,13 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
         </div>
         <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           <button onClick={() => setExpanded(e => !e)} style={{
-            padding: '5px 10px', borderRadius: 8, border: '1px solid var(--accent)',
+            padding: '5px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--accent)',
             background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 11, fontWeight: 600, cursor: 'pointer',
           }}>
             {expanded ? 'Cancel' : 'Approve'}
           </button>
           <button onClick={() => onDismiss(disc)} style={{
-            padding: '5px 10px', borderRadius: 8, border: '1px solid var(--border)',
+            padding: '5px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)',
             background: 'transparent', color: 'var(--text-dim)', fontSize: 11, cursor: 'pointer',
           }}>
             ✕
@@ -1232,7 +1232,7 @@ function DiscoveryItem({ disc, circuits, onApprove, onDismiss }) {
             </div>
           </div>
           <button onClick={doApprove} disabled={saving} style={{
-            width: '100%', padding: '10px', borderRadius: 10, border: 'none', cursor: saving ? 'default' : 'pointer',
+            width: '100%', padding: '10px', borderRadius: 'var(--radius-md)', border: 'none', cursor: saving ? 'default' : 'pointer',
             background: 'var(--accent)',
             color: 'var(--bg)', fontWeight: 700, fontSize: 13, opacity: saving ? 0.6 : 1,
           }}>
@@ -1293,7 +1293,7 @@ function UsersPanel({ showToast }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {!!issued && (
-        <div role="status" style={{ background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.3)', borderRadius: 14, padding: 16, marginBottom: 8 }}>
+        <div role="status" style={{ background: 'var(--accent-glow)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 'var(--radius-lg)', padding: 16, marginBottom: 8 }}>
           <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>One-time PIN for <strong style={{ color: 'var(--text)' }}>@{issued.username}</strong></div>
           <div style={{ fontSize: 32, fontWeight: 700, fontFamily: 'var(--mono)', letterSpacing: 6, color: 'var(--accent)', margin: '6px 0' }}>{issued.temp_pin}</div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
@@ -1309,7 +1309,7 @@ function UsersPanel({ showToast }) {
       <input id="player-search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or username" style={{ ...inputStyle2, marginTop: 0, marginBottom: 4 }} autoCapitalize="off" autoCorrect="off" />
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>{shown.length} of {users.length} players</p>
       {shown.map(user => (
-        <div key={user.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <div key={user.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 22 }}>{user.avatar}</span>
             <div>
@@ -1325,13 +1325,13 @@ function UsersPanel({ showToast }) {
             }}>
               {confirmReset === user.id ? 'Tap again to reset' : 'Reset PIN'}
             </button>
-            {!!user.is_admin && <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600, background: 'var(--accent-glow)', padding: '2px 8px', borderRadius: 6 }}>Admin</span>}
+            {!!user.is_admin && <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600, background: 'var(--accent-glow)', padding: '2px 8px', borderRadius: 'var(--radius-sm)' }}>Admin</span>}
             <button
               onClick={() => toggleAdmin(user)}
               disabled={user.is_env_admin}
               title={user.is_env_admin ? 'Set via environment variable' : ''}
               style={{
-                padding: '0 12px', minHeight: 44, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: user.is_env_admin ? 'not-allowed' : 'pointer',
+                padding: '0 12px', minHeight: 44, borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 600, cursor: user.is_env_admin ? 'not-allowed' : 'pointer',
                 border: `1px solid ${user.is_admin ? 'var(--red)' : 'var(--accent)'}`,
                 background: user.is_admin ? 'var(--red-glow)' : 'var(--accent-glow)',
                 color: user.is_admin ? 'var(--red)' : 'var(--accent)',
@@ -1347,7 +1347,7 @@ function UsersPanel({ showToast }) {
   );
 }
 
-const smallBtn = { padding: '0 12px', minHeight: 44, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'var(--accent)', color: 'var(--bg)' };
+const smallBtn = { padding: '0 12px', minHeight: 44, borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 600, cursor: 'pointer', border: 'none', background: 'var(--accent)', color: 'var(--bg)' };
 
 BucsPanel.propTypes = {
   showToast: PropTypes.func.isRequired,
@@ -1377,7 +1377,7 @@ function BucsPanel({ showToast }) {
   const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never');
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
+      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16 }}>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>BUCS university tennis</div>
         <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
           Team leagues from BUCS Play, one tournament per region. Updated every 6 hours while the season runs.<br />
@@ -1398,7 +1398,7 @@ function BucsPanel({ showToast }) {
           {data.tournaments.map(t => <div key={t.id}>{t.name} <span style={{ color: 'var(--text-dim)' }}>· {t.status}</span></div>)}
         </div>
       )}
-      <form onSubmit={start} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
+      <form onSubmit={start} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16 }}>
         <label htmlFor="bucs-season" style={{ ...labelStyle, display: 'block' }}>New season</label>
         <div style={{ fontSize: 12, color: 'var(--text-dim)', margin: '4px 0 0', lineHeight: 1.5 }}>
           Each September BUCS starts a new season page. Paste the address of any BUCS tennis page from it (a league table is fine), then import.
@@ -1433,7 +1433,7 @@ function BackupsPanel({ showToast }) {
   const when = (iso) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never');
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16 }}>
+      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16 }}>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Automatic backups</div>
         <div style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
           Daily, and before every deploy. The newest 14 are kept.<br />
@@ -1454,7 +1454,7 @@ function BackupsPanel({ showToast }) {
         </button>
       </div>
       {data.backups.map(b => (
-        <div key={b.name} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <div key={b.name} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 13, fontWeight: 600 }}>{when(b.created_at)} <span style={{ color: 'var(--text-dim)', fontWeight: 400 }}>· {b.name.match(/-([a-z]+)\.db/)?.[1]}</span></div>
             <div style={{ fontSize: 11, color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{Math.round(b.bytes / 1024)} KB</div>
@@ -1471,5 +1471,5 @@ function BackupsPanel({ showToast }) {
 }
 
 const labelStyle = { fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' };
-const inputStyle2 = { width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, outline: 'none', marginTop: 8 };
-const selectStyle = { width: '100%', padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 8, appearance: 'auto' };
+const inputStyle2 = { width: '100%', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 13, outline: 'none', marginTop: 8 };
+const selectStyle = { width: '100%', padding: '12px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 14, outline: 'none', marginTop: 8, appearance: 'auto' };

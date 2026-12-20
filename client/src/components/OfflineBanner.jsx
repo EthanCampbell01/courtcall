@@ -12,7 +12,7 @@ export default function OfflineBanner() {
   if (!offline) return null;
   return (
     <div role="status" style={{
-      position: 'sticky', top: 0, zIndex: 50, margin: '0 0 10px', padding: '8px 14px', borderRadius: 12,
+      position: 'sticky', top: 0, zIndex: 50, margin: '0 0 10px', padding: '8px 14px', borderRadius: 'var(--radius-lg)',
       background: 'var(--card)', border: '1px solid var(--orange)', color: 'var(--text)', fontSize: 13, textAlign: 'center',
     }}>
       No signal. You can look around, but picks won&apos;t save until you&apos;re back online.

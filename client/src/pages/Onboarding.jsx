@@ -103,7 +103,7 @@ export default function Onboarding({ onComplete }) {
 
   if (loading) return (
     <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--card)' }} className="pulse" />
+      <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-lg)', background: 'var(--card)' }} className="pulse" />
     </div>
   );
 
@@ -121,7 +121,7 @@ export default function Onboarding({ onComplete }) {
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <span style={{ fontSize: 13, color: 'var(--text-dim)', fontWeight: 500 }}>{user.avatar} {user.display_name}</span>
         <button onClick={logout} style={{
-          background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10,
+          background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)',
           color: 'var(--text-dim)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
           padding: '0 12px', minHeight: 44, transition: 'all 0.2s',
         }}>
@@ -135,7 +135,7 @@ export default function Onboarding({ onComplete }) {
           {steps.map((s, i) => (
             <div key={s.num} style={{ display: 'flex', alignItems: 'center', gap: 8, flex: i < steps.length - 1 ? 1 : 0 }}>
               <div style={{
-                width: 28, height: 28, borderRadius: 8, fontSize: 12, fontWeight: 700,
+                width: 28, height: 28, borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 700,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: step >= s.num ? 'var(--accent)' : 'var(--card)',
                 color: step >= s.num ? 'var(--bg)' : 'var(--text-dim)',
@@ -154,7 +154,7 @@ export default function Onboarding({ onComplete }) {
         {/* Step 0: invited, one tap to join */}
         {step === 0 && !invite && (
           <div aria-busy="true" style={{ paddingTop: 80, display: 'flex', justifyContent: 'center' }}>
-            <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--card)' }} className="pulse" />
+            <div style={{ width: 48, height: 48, borderRadius: 'var(--radius-lg)', background: 'var(--card)' }} className="pulse" />
           </div>
         )}
         {step === 0 && !!invite && (() => {
@@ -178,19 +178,19 @@ export default function Onboarding({ onComplete }) {
                     <button key={c.id} type="button" onClick={() => toggle(c.id)} aria-pressed={on} style={{
                       display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', minHeight: 56,
                       background: on ? 'var(--accent-glow)' : 'var(--card)',
-                      border: `1px solid ${on ? 'rgba(0,232,123,0.3)' : 'var(--border)'}`,
-                      borderRadius: 16, cursor: 'pointer', width: '100%', textAlign: 'left', color: 'var(--text)',
+                      border: `1px solid ${on ? 'color-mix(in srgb, var(--accent) 30%, transparent)' : 'var(--border)'}`,
+                      borderRadius: 'var(--radius-xl)', cursor: 'pointer', width: '100%', textAlign: 'left', color: 'var(--text)',
                     }}>
                       
                       <span style={{ flex: 1, fontSize: 14, fontWeight: 600 }}>{c.name}</span>
-                      <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 8, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, background: on ? 'var(--accent)' : 'transparent', border: on ? 'none' : '1px solid var(--border)', color: 'var(--bg)' }}>{on ? '✓' : ''}</span>
+                      <span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 'var(--radius-md)', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, background: on ? 'var(--accent)' : 'transparent', border: on ? 'none' : '1px solid var(--border)', color: 'var(--bg)' }}>{on ? '✓' : ''}</span>
                     </button>
                   );
                 })}
               </div>
               {!!leagueError && <div role="alert" style={{ fontSize: 13, color: 'var(--red)', marginBottom: 12, textAlign: 'center' }}>{leagueError}</div>}
               <button type="button" onClick={joinInvited} disabled={!picked.length || busy} style={{
-                width: '100%', padding: 18, borderRadius: 16, border: 'none', cursor: picked.length ? 'pointer' : 'default',
+                width: '100%', padding: 18, borderRadius: 'var(--radius-xl)', border: 'none', cursor: picked.length ? 'pointer' : 'default',
                 background: picked.length ? 'var(--accent)' : 'var(--border)',
                 color: picked.length ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700,
                 boxShadow: picked.length ? '0 4px 24px var(--accent-glow)' : 'none', overflowWrap: 'anywhere',
@@ -218,13 +218,13 @@ export default function Onboarding({ onComplete }) {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 28 }}>
               {!!fetchError && (
-                <div style={{ padding: '14px 16px', borderRadius: 12, background: 'var(--red-glow)', border: '1px solid rgba(255,71,87,0.2)', textAlign: 'center' }}>
+                <div style={{ padding: '14px 16px', borderRadius: 'var(--radius-lg)', background: 'var(--red-glow)', border: '1px solid color-mix(in srgb, var(--red) 20%, transparent)', textAlign: 'center' }}>
                   <div role="alert" style={{ fontSize: 13, color: 'var(--red)', fontWeight: 500 }}>Couldn't load the circuits. Check your connection.</div>
-                  <button onClick={loadCircuits} style={{ marginTop: 10, minHeight: 44, padding: '0 16px', borderRadius: 10, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+                  <button onClick={loadCircuits} style={{ marginTop: 10, minHeight: 44, padding: '0 16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Try again</button>
                 </div>
               )}
               {!!joinError && (
-                <div style={{ padding: '14px 16px', borderRadius: 12, background: 'var(--red-glow)', border: '1px solid rgba(255,71,87,0.2)', textAlign: 'center' }}>
+                <div style={{ padding: '14px 16px', borderRadius: 'var(--radius-lg)', background: 'var(--red-glow)', border: '1px solid color-mix(in srgb, var(--red) 20%, transparent)', textAlign: 'center' }}>
                   <div style={{ fontSize: 13, color: 'var(--red)', fontWeight: 500 }}>{joinError}</div>
                 </div>
               )}
@@ -237,8 +237,8 @@ export default function Onboarding({ onComplete }) {
                   <button key={c.id} onClick={() => handleJoinCircuit(c.id)} aria-pressed={isJoined} className="fade-in" style={{
                     display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
                     background: isJoined ? 'var(--accent-glow)' : 'var(--card)',
-                    border: `1px solid ${isJoined ? 'rgba(0,232,123,0.3)' : 'var(--border)'}`,
-                    borderRadius: 16, cursor: 'pointer', width: '100%', textAlign: 'left',
+                    border: `1px solid ${isJoined ? 'color-mix(in srgb, var(--accent) 30%, transparent)' : 'var(--border)'}`,
+                    borderRadius: 'var(--radius-xl)', cursor: 'pointer', width: '100%', textAlign: 'left',
                     color: 'var(--text)', transition: 'all 0.2s',
                     animationDelay: `${i * 0.06}s`,
                   }}>
@@ -249,14 +249,14 @@ export default function Onboarding({ onComplete }) {
                         {plural(c.member_count, 'member')} · {plural(c.tournament_count, 'tournament')}
                       </div>
                     </div>
-                    {!!isJoined && <div style={{ width: 28, height: 28, borderRadius: 8, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>✓</div>}
+                    {!!isJoined && <div style={{ width: 28, height: 28, borderRadius: 'var(--radius-md)', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontSize: 14, fontWeight: 700, flexShrink: 0 }}>✓</div>}
                   </button>
                 );
               })}
             </div>
 
             <button onClick={() => setStep(2)} disabled={joined.length === 0} style={{
-              width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: 'pointer',
+              width: '100%', padding: 16, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
               background: joined.length > 0 ? 'var(--accent)' : 'var(--border)',
               color: joined.length > 0 ? 'var(--bg)' : 'var(--text-dim)',
               fontSize: 15, fontWeight: 700, transition: 'all 0.2s',
@@ -287,7 +287,7 @@ export default function Onboarding({ onComplete }) {
                 placeholder="INVITE CODE"
                 maxLength={8}
                 style={{
-                  width: '100%', padding: 20, borderRadius: 16,
+                  width: '100%', padding: 20, borderRadius: 'var(--radius-xl)',
                   border: '1px solid var(--border)', background: 'var(--card)',
                   color: 'var(--accent)', fontSize: 28, fontWeight: 700,
                   fontFamily: 'var(--mono)', textAlign: 'center', letterSpacing: 6,
@@ -297,13 +297,13 @@ export default function Onboarding({ onComplete }) {
             </div>
 
             {!!leagueError && (
-              <div style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, marginBottom: 14, fontWeight: 500 }}>
+              <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, marginBottom: 14, fontWeight: 500 }}>
                 {leagueError}
               </div>
             )}
 
             <button type="submit" disabled={leagueCode.length < 4} style={{
-              width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: 'pointer',
+              width: '100%', padding: 16, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
               background: leagueCode.length >= 4 ? 'var(--accent)' : 'var(--border)',
               color: leagueCode.length >= 4 ? 'var(--bg)' : 'var(--text-dim)',
               fontSize: 15, fontWeight: 700, marginBottom: 10, transition: 'all 0.2s',
@@ -314,7 +314,7 @@ export default function Onboarding({ onComplete }) {
             </form>
 
             <button onClick={() => setStep(3)} style={{
-              width: '100%', padding: 14, minHeight: 48, borderRadius: 14,
+              width: '100%', padding: 14, minHeight: 48, borderRadius: 'var(--radius-lg)',
               border: '1px solid var(--border)', background: 'transparent',
               color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer', transition: 'all 0.2s',
             }}>
@@ -334,7 +334,7 @@ export default function Onboarding({ onComplete }) {
             </p>
 
             <button onClick={() => finish(joinedLeague ? '/' : undefined)} style={{
-              width: '100%', padding: 18, borderRadius: 16, border: 'none', cursor: 'pointer',
+              width: '100%', padding: 18, borderRadius: 'var(--radius-xl)', border: 'none', cursor: 'pointer',
               background: 'var(--accent)',
               color: 'var(--bg)', fontSize: 16, fontWeight: 700,
               boxShadow: '0 4px 24px var(--accent-glow)',

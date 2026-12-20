@@ -46,7 +46,7 @@ export default function CircuitBrowser() {
       </p>
 
       {!!error && (
-        <div style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, marginBottom: 14 }}>
+        <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, marginBottom: 14 }}>
           {error}
         </div>
       )}
@@ -56,8 +56,8 @@ export default function CircuitBrowser() {
           const isMember = myCircuits.includes(c.id);
           return (
             <div key={c.id} className="fade-in" style={{
-              background: 'var(--card)', border: `1px solid ${isMember ? 'rgba(0,232,123,0.2)' : 'var(--border)'}`,
-              borderRadius: 16, padding: 16, animationDelay: `${i * 0.05}s`,
+              background: 'var(--card)', border: `1px solid ${isMember ? 'color-mix(in srgb, var(--accent) 20%, transparent)' : 'var(--border)'}`,
+              borderRadius: 'var(--radius-xl)', padding: 16, animationDelay: `${i * 0.05}s`,
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div style={{ flex: 1 }}>
@@ -84,13 +84,13 @@ export default function CircuitBrowser() {
                   {isMember ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       <button onClick={() => navigate('/')} style={{
-                        padding: '0 14px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
+                        padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
                         background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 12, fontWeight: 600,
                       }}>
                         View
                       </button>
                       <button onClick={() => navigate(`/circuits/${c.slug}/standings`)} style={{
-                        padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)', cursor: 'pointer',
+                        padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', cursor: 'pointer',
                         background: 'transparent', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600,
                       }}>
                         Standings
@@ -98,7 +98,7 @@ export default function CircuitBrowser() {
                     </div>
                   ) : (
                     <button onClick={() => handleJoin(c.id)} disabled={joining === c.id} style={{
-                      padding: '0 14px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
+                      padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
                       background: 'var(--accent)',
                       color: 'var(--bg)', fontSize: 12, fontWeight: 700,
                       opacity: joining === c.id ? 0.6 : 1,
