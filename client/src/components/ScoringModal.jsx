@@ -24,7 +24,7 @@ export default function ScoringModal({ onClose }) {
       <div onClick={(e) => e.stopPropagation()} className="slide-up" style={{
         width: '100%', maxWidth: 480, background: 'var(--card)', borderRadius: '24px 24px 0 0',
         padding: '20px 24px calc(24px + var(--safe-bottom))', maxHeight: 'calc(100dvh - var(--safe-top) - 24px)', overflowY: 'auto',
-        boxShadow: '0 -8px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04)',
+        boxShadow: '0 -8px 40px rgba(0,0,0,0.5), inset 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent)',
       }}>
         <div style={{ width: 36, height: 4, borderRadius: 2, background: 'var(--border-light)', margin: '0 auto 20px' }} />
 
@@ -39,7 +39,7 @@ export default function ScoringModal({ onClose }) {
           {SCORING.map((s, i) => (
             <div key={s.label} className="fade-in" style={{
               display: 'flex', alignItems: 'center', gap: 14,
-              padding: '14px 16px', borderRadius: 14,
+              padding: '14px 16px', borderRadius: 'var(--radius-lg)',
               background: 'var(--bg)', border: '1px solid var(--border)',
               animationDelay: `${i * 0.05}s`,
             }}>
@@ -49,7 +49,7 @@ export default function ScoringModal({ onClose }) {
               </div>
               <div style={{
                 fontFamily: 'var(--mono)', fontSize: 16, fontWeight: 700, color: s.color,
-                background: 'var(--card)', padding: '6px 10px', borderRadius: 8,
+                background: 'var(--card)', padding: '6px 10px', borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--border)', flexShrink: 0,
               }}>
                 +{s.pts}
@@ -63,7 +63,7 @@ export default function ScoringModal({ onClose }) {
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
           {EXAMPLES.map(([label, chance, pts]) => (
-            <div key={label} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 4px', textAlign: 'center' }}>
+            <div key={label} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '10px 4px', textAlign: 'center' }}>
               <div style={{ fontFamily: 'var(--mono)', fontSize: 17, fontWeight: 700, color: pts >= 20 ? 'var(--orange)' : 'var(--accent)' }}>+{pts}</div>
               <div style={{ fontSize: 11, color: 'var(--text)', marginTop: 2 }}>{label}</div>
               <div style={{ fontSize: 10, color: 'var(--text-dim)' }}>{chance} chance</div>
@@ -75,8 +75,8 @@ export default function ScoringModal({ onClose }) {
         </p>
 
         <div style={{
-          marginTop: 16, padding: '16px 20px', borderRadius: 14, textAlign: 'center',
-          background: 'var(--accent-glow)', border: '1px solid rgba(0,232,123,0.15)',
+          marginTop: 16, padding: '16px 20px', borderRadius: 'var(--radius-lg)', textAlign: 'center',
+          background: 'var(--accent-glow)', border: '1px solid color-mix(in srgb, var(--accent) 15%, transparent)',
         }}>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
             Maximum per match
@@ -94,7 +94,7 @@ export default function ScoringModal({ onClose }) {
         </p>
 
         <button onClick={onClose} style={{
-          width: '100%', padding: 14, minHeight: 48, borderRadius: 14, border: '1px solid var(--border)',
+          width: '100%', padding: 14, minHeight: 48, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)',
           background: 'var(--bg)', color: 'var(--text)', fontSize: 14, fontWeight: 600,
           cursor: 'pointer', marginTop: 16, transition: 'all 0.2s',
         }}>

@@ -45,7 +45,7 @@ export default function ChangePin({ forced = false, showToast }) {
   };
 
   const input = {
-    width: '100%', padding: '14px 16px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg)',
+    width: '100%', padding: '14px 16px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: 'var(--bg)',
     color: 'var(--text)', fontSize: 22, letterSpacing: 8, textAlign: 'center', fontFamily: 'var(--mono)', marginTop: 6,
   };
   const label = { fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, display: 'block' };
@@ -73,9 +73,9 @@ export default function ChangePin({ forced = false, showToast }) {
           aria-invalid={mismatch} aria-describedby={mismatch ? 'pin-mismatch' : undefined} />
         {!!mismatch && <div id="pin-mismatch" style={{ fontSize: 12, color: 'var(--orange)', marginTop: 6 }}>The two PINs don't match yet</div>}
       </div>
-      {!!error && <div role="alert" style={{ padding: '10px 14px', borderRadius: 10, background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>{error}</div>}
+      {!!error && <div role="alert" style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--red-glow)', color: 'var(--red)', fontSize: 13, fontWeight: 500 }}>{error}</div>}
       <button type="submit" disabled={!canSave} style={{
-        width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
+        width: '100%', padding: 16, borderRadius: 'var(--radius-lg)', border: 'none', cursor: canSave ? 'pointer' : 'default',
         background: canSave ? 'var(--accent)' : 'var(--border)',
         color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700,
       }}>

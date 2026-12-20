@@ -200,7 +200,7 @@ export default function TvBoard() {
             {board.leaderboard.slice(0, 10).map((r) => (
               <li key={`${r.rank}-${r.display_name}`} className={r.rank === 1 && leader.total_points > 0 ? 'tv-row tv-row-top' : 'tv-row'}>
                 <span className="tv-rank">{r.rank}</span>
-                <span className="tv-name">{r.avatar ? `${r.avatar} ` : ''}{r.display_name}</span>
+                <span className="tv-name">{r.display_name}</span>
                 {r.streak >= 3 ? <span className="tv-streak" aria-label={`${r.streak} right in a row`}>{r.streak} in a row</span> : null}
                 <span className="tv-pts">{r.total_points}</span>
               </li>

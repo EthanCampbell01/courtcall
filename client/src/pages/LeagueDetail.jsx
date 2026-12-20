@@ -10,6 +10,7 @@ import { leagueCard, shareImage } from '../utils/shareCard';
 import ClubhouseKit from '../components/ClubhouseKit';
 import LeagueWeek, { useLeagueWeek } from '../components/LeagueWeek';
 import NudgeCard from '../components/NudgeCard';
+import Avatar from '../components/Avatar';
 
 export default function LeagueDetail() {
   const { id } = useParams();
@@ -111,7 +112,7 @@ export default function LeagueDetail() {
   const joinUrl = `${window.location.origin}/leagues/join?code=${league.invite_code}`;
 
   const tabStyle = (active) => ({
-    padding: '0 12px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
+    padding: '0 12px', minHeight: 44, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
     background: active ? 'var(--accent-glow)' : 'transparent',
     color: active ? 'var(--accent)' : 'var(--text-dim)',
     fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap',
@@ -123,7 +124,7 @@ export default function LeagueDetail() {
   const growBlock = (
     <>
       {/* Invite code + share */}
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16 }}>
+      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 14, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Invite code</div>
@@ -135,7 +136,7 @@ export default function LeagueDetail() {
             onClick={() => copy(league.invite_code, 'code')}
             aria-label={copied === 'code' ? 'Invite code copied' : 'Copy invite code'}
             style={{
-              background: 'var(--accent-glow)', border: 'none', borderRadius: 10, padding: '0 14px', minHeight: 44,
+              background: 'var(--accent-glow)', border: 'none', borderRadius: 'var(--radius-md)', padding: '0 14px', minHeight: 44,
               cursor: 'pointer', color: 'var(--accent)', fontSize: 13, fontWeight: 600,
             }}
           >
@@ -149,7 +150,7 @@ export default function LeagueDetail() {
               window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
             }}
             style={{
-              flex: 1, padding: '0 4px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer',
+              flex: 1, padding: '0 4px', minHeight: 44, borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
               background: '#25D366', color: '#05230F', fontSize: 13, fontWeight: 600,
             }}
           >
@@ -165,7 +166,7 @@ export default function LeagueDetail() {
               }
             }}
             style={{
-              flex: 1, padding: '0 4px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)',
+              flex: 1, padding: '0 4px', minHeight: 44, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)',
               background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600,
             }}
           >
@@ -200,7 +201,7 @@ export default function LeagueDetail() {
 
       {/* Prize pot */}
       {pot > 0 && (
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, marginBottom: 16 }}>
+        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 14, marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Prize Pot</div>
@@ -237,7 +238,7 @@ export default function LeagueDetail() {
           const blob = await leagueCard({ name: league.name, rows: league.members, inviteCode: league.invite_code });
           await shareImage(blob, 'courtcall-league.png', `${league.name} on CourtCall`);
         }} style={{
-          width: '100%', marginBottom: 10, padding: '0', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)',
+          width: '100%', marginBottom: 10, padding: '0', minHeight: 44, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)',
           background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
         }}>
           Share the table
@@ -250,8 +251,8 @@ export default function LeagueDetail() {
             return (
               <div key={m.id} className="fade-in" style={{
                 background: isYou ? 'var(--accent-glow)' : 'var(--card)',
-                borderRadius: 14, padding: '12px 16px',
-                border: `1px solid ${i === 0 && m.total_points > 0 ? 'rgba(0,232,123,0.25)' : isYou ? 'rgba(0,232,123,0.15)' : 'var(--border)'}`,
+                borderRadius: 'var(--radius-lg)', padding: '12px 16px',
+                border: `1px solid ${i === 0 && m.total_points > 0 ? 'color-mix(in srgb, var(--accent) 25%, transparent)' : isYou ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : 'var(--border)'}`,
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 animationDelay: `${i * 0.05}s`,
               }}>
@@ -259,7 +260,7 @@ export default function LeagueDetail() {
                   <span style={{ fontSize: 20, width: 30, textAlign: 'center' }}>
                     <span style={{ fontSize: 15, fontWeight: 700, color: (m.rank ?? i + 1) === 1 && m.total_points > 0 ? 'var(--accent)' : 'var(--text-muted)' }}>{m.rank ?? i + 1}</span>
                   </span>
-                  <span style={{ fontSize: 22 }}>{m.avatar}</span>
+                  <Avatar avatar={m.avatar} name={m.display_name} size={34} />
                   <div>
                     <div style={{ fontSize: 14, fontWeight: 600 }}>
                       {m.username ? <Link to={`/u/${m.username}`} style={{ color: 'inherit', textDecoration: 'none' }}>{m.display_name}</Link> : m.display_name} {!!isYou && <span style={{ fontSize: 10, color: 'var(--accent)' }}>(you)</span>}
@@ -300,12 +301,12 @@ export default function LeagueDetail() {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {(league.members || []).filter(m => m.id !== user.id).map(m => (
                 <button key={m.id} onClick={() => setH2hTarget(m.id)} style={{
-                  padding: '0 14px', minHeight: 44, borderRadius: 10, cursor: 'pointer', border: 'none',
+                  padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-md)', cursor: 'pointer', border: 'none',
                   background: h2hTarget === m.id ? 'var(--accent-glow)' : 'var(--card)',
                   color: h2hTarget === m.id ? 'var(--accent)' : 'var(--text-muted)',
                   fontSize: 13, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6,
                 }}>
-                  <span>{m.avatar}</span> {m.display_name}
+                  <Avatar avatar={m.avatar} name={m.display_name} size={20} /> {m.display_name}
                 </button>
               ))}
             </div>
@@ -315,12 +316,12 @@ export default function LeagueDetail() {
             <div>
               {/* Score summary */}
               <div style={{
-                background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16,
+                background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)',
                 padding: 20, marginBottom: 16, textAlign: 'center',
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
                   <div>
-                    <div style={{ fontSize: 16 }}>{h2h.user1.avatar}</div>
+                    <Avatar avatar={h2h.user1.avatar} name={h2h.user1.display_name} size={32} />
                     <div style={{ fontSize: 13, fontWeight: 600, marginTop: 4 }}>You</div>
                     <div style={{ fontSize: 28, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--accent)', marginTop: 4 }}>
                       {h2h.user1.totalPoints}
@@ -331,7 +332,7 @@ export default function LeagueDetail() {
                   <div style={{ fontSize: 20, color: 'var(--text-dim)', fontWeight: 700 }}>VS</div>
 
                   <div>
-                    <div style={{ fontSize: 16 }}>{h2h.user2.avatar}</div>
+                    <Avatar avatar={h2h.user2.avatar} name={h2h.user2.display_name} size={32} />
                     <div style={{ fontSize: 13, fontWeight: 600, marginTop: 4 }}>{h2h.user2.display_name}</div>
                     <div style={{ fontSize: 28, fontWeight: 700, fontFamily: 'var(--mono)', color: 'var(--blue)', marginTop: 4 }}>
                       {h2h.user2.totalPoints}
@@ -353,7 +354,7 @@ export default function LeagueDetail() {
                     const u2Won = (m.user2_points || 0) > (m.user1_points || 0);
                     return (
                       <div key={m.match_id} className="fade-in" style={{
-                        background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10,
+                        background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)',
                         padding: 10, marginBottom: 4, fontSize: 12, animationDelay: `${i * 0.03}s`,
                       }}>
                         <div style={{ color: 'var(--text-dim)', fontSize: 10, marginBottom: 4 }}>

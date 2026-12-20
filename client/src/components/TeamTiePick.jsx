@@ -99,7 +99,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
           return (
             <button key={o.id} type="button" role="radio" aria-checked={on} onClick={() => choose(o.id)} className={on ? 'chip-pop' : undefined} style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, textAlign: 'left',
-              padding: '12px 16px', minHeight: 58, borderRadius: 14, cursor: 'pointer',
+              padding: '12px 16px', minHeight: 58, borderRadius: 'var(--radius-lg)', cursor: 'pointer',
               background: on ? 'var(--accent-glow)' : 'var(--card)',
               border: `2px solid ${on ? 'var(--accent)' : 'var(--border)'}`, color: 'var(--text)',
             }}>
@@ -130,7 +130,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
               return (
                 <button key={value} type="button" role="radio" aria-checked={on} aria-label={`${pick} ${w}–${l}`} onClick={() => { tap(); setScore(value); }}
                   className={on ? 'chip-pop' : undefined} style={{
-                  minHeight: 52, borderRadius: 12, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 20, fontWeight: 700,
+                  minHeight: 52, borderRadius: 'var(--radius-lg)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 20, fontWeight: 700,
                   background: on ? 'var(--accent-glow)' : 'var(--card)', color: on ? 'var(--accent)' : 'var(--text)',
                   border: `2px solid ${on ? 'var(--accent)' : 'var(--border)'}`,
                 }}>
@@ -141,7 +141,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
           </div>
         </>}
 
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 20 }}>
+      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 14px', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 20 }}>
         {cup ? (
           <>Back the team that goes through: <strong style={{ color: 'var(--text)' }}>+{resultPoints}</strong>. Underdogs pay more.</>
         ) : (
@@ -158,7 +158,7 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
 
       <div style={{
         position: 'sticky', bottom: 0, zIndex: 5, margin: '0 -20px', padding: '10px 20px calc(10px + var(--safe-bottom))',
-        background: 'linear-gradient(to top, var(--bg) 75%, rgba(8,11,16,0))',
+        background: 'linear-gradient(to top, var(--bg) 75%, color-mix(in srgb, var(--bg) 0%, transparent))',
       }}>
         {!!pick && (
           <div aria-live="polite" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, marginBottom: 8, fontSize: 13 }}>
@@ -171,12 +171,12 @@ export default function TeamTiePick({ match, tournamentId, odds, initialPick, in
         <div style={{ display: 'flex', gap: 8 }}>
           {!!showRun && (
             <button type="button" onClick={() => { tap(); run.advance({ skip: true }); }} style={{
-              minHeight: 52, padding: '0 16px', borderRadius: 14, border: '1px solid var(--border)', background: 'var(--card)',
+              minHeight: 52, padding: '0 16px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: 'var(--card)',
               color: 'var(--text-muted)', fontSize: 14, fontWeight: 600, cursor: 'pointer',
             }}>Skip</button>
           )}
           <button type="button" onClick={save} disabled={!canSave} style={{
-            flex: 1, minHeight: 52, borderRadius: 14, border: 'none', cursor: canSave ? 'pointer' : 'default',
+            flex: 1, minHeight: 52, borderRadius: 'var(--radius-lg)', border: 'none', cursor: canSave ? 'pointer' : 'default',
             background: canSave ? 'var(--accent)' : 'var(--border)',
             color: canSave ? 'var(--bg)' : 'var(--text-dim)', fontSize: 16, fontWeight: 700, opacity: saving ? 0.7 : 1,
           }}>

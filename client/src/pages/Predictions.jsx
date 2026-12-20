@@ -69,7 +69,7 @@ export default function Predictions() {
           
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>No picks yet</div>
           <div style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 6 }}>Your calls and their results show up here.</div>
-          <button onClick={() => navigate('/')} style={{ marginTop: 18, minHeight: 44, padding: '0 20px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={() => navigate('/')} style={{ marginTop: 18, minHeight: 44, padding: '0 20px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: 'var(--card)', color: 'var(--text)', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
             See the draws
           </button>
         </div>
@@ -90,11 +90,11 @@ export default function Predictions() {
       <h2 style={{ fontSize: 17, fontWeight: 600, marginBottom: 14 }}>Your picks</h2>
       <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
         {[
-          { label: 'Total pts', value: totalPoints, color: 'var(--accent)' },
-          { label: 'Hit rate', value: hitRate == null ? '–' : `${hitRate}%`, color: 'var(--blue)' },
-          { label: streak >= 2 ? 'In a row' : 'Waiting', value: streak >= 2 ? streak : pending.length, color: 'var(--orange)' },
+          { label: 'Points', value: totalPoints, color: 'var(--accent)' },
+          { label: 'Right', value: hitRate == null ? '–' : `${hitRate}%`, color: 'var(--text)' },
+          { label: streak >= 2 ? 'In a row' : 'Waiting', value: streak >= 2 ? streak : pending.length, color: 'var(--text)' },
         ].map(s => (
-          <div key={s.label} style={{ flex: 1, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>
+          <div key={s.label} style={{ flex: 1, background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '10px 12px', textAlign: 'center' }}>
             <div style={{ fontSize: 20, fontWeight: 700, color: s.color, fontFamily: 'var(--mono)' }}>{s.value}</div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{s.label}</div>
           </div>
@@ -102,11 +102,11 @@ export default function Predictions() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {ordered.map((p, i) => (
-          <div key={p.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 14, animation: `fadeIn 0.3s ease ${i * 0.04}s both` }}>
+          <div key={p.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 14, animation: `fadeIn 0.3s ease ${i * 0.04}s both` }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{p.tournament_name || 'Unknown'} · {p.round_name}</span>
               {p.is_scored ? (
-                <span style={{ padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700, fontFamily: 'var(--mono)', background: p.points_earned > 0 ? 'var(--accent-glow)' : 'var(--red-glow)', color: p.points_earned > 0 ? 'var(--accent)' : 'var(--red)' }}>
+                <span style={{ padding: '3px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11, fontWeight: 700, fontFamily: 'var(--mono)', background: p.points_earned > 0 ? 'var(--accent-glow)' : 'var(--red-glow)', color: p.points_earned > 0 ? 'var(--accent)' : 'var(--red)' }}>
                   {p.points_earned > 0 ? `+${p.points_earned}` : '0'} pts
                 </span>
               ) : (
@@ -116,12 +116,12 @@ export default function Predictions() {
               )}
             </div>
             <div style={{ fontSize: 14, fontWeight: 600 }}>
-              <span style={{ color: p.predicted_winner === p.player1_name ? 'var(--accent)' : 'var(--text)' }}>{p.player1_name}</span>
+              <span>{p.player1_name}</span>
               <span style={{ color: 'var(--text-dim)', margin: '0 6px', fontSize: 11 }}>vs</span>
-              <span style={{ color: p.predicted_winner === p.player2_name ? 'var(--accent)' : 'var(--text)' }}>{p.player2_name}</span>
+              <span>{p.player2_name}</span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-              Called: <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{p.predicted_winner === 'Draw' ? 'a draw' : p.predicted_winner}</span>
+              Your pick: <span className="cc-pick" style={{ fontSize: 'calc(13px * var(--hand-scale))' }}>{p.predicted_winner === 'Draw' ? 'a draw' : p.predicted_winner}</span>
               {p.predicted_score ? ` · ${called(p)}` : p.predicted_sets > 1 && p.format !== 'one_set' ? ` in ${p.predicted_sets} sets` : ''}
             </div>
             {!!p.is_scored && !!p.winner_name && (
@@ -132,12 +132,12 @@ export default function Predictions() {
             <div style={{ display: 'flex', gap: 8 }}>
             {!p.is_scored && p.is_locked === false && (
               <button onClick={() => navigate(`/predict/${p.tournament_id}/${p.match_id}`)} aria-label={`Change pick: ${p.player1_name} v ${p.player2_name}`} style={{
-                marginTop: 10, padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--accent)', background: 'var(--accent-glow)',
+                marginTop: 10, padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-md)', border: '1px solid var(--accent)', background: 'var(--accent-glow)',
                 color: 'var(--accent)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
               }}>Change pick</button>
             )}
             <button onClick={() => sharePick(p)} disabled={sharing === p.id} aria-label={`${p.is_scored ? 'Share result' : 'Share pick'}: ${p.player1_name} v ${p.player2_name}`} style={{
-              marginTop: 10, padding: '0 14px', minHeight: 44, borderRadius: 10, border: '1px solid var(--border)', background: 'transparent',
+              marginTop: 10, padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)', background: 'transparent',
               color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
             }}>
               {sharing === p.id ? 'Making image…' : p.is_scored ? 'Share result' : 'Share pick'}
@@ -148,7 +148,7 @@ export default function Predictions() {
       </div>
       {!!(older ? older.length > olderShown : summary.older > 0) && (
           <button type="button" onClick={older ? () => setOlderShown(n => n + 100) : showOlder} disabled={loadingOlder} style={{
-          display: 'block', width: '100%', marginTop: 12, minHeight: 44, borderRadius: 12, border: '1px solid var(--border)',
+          display: 'block', width: '100%', marginTop: 12, minHeight: 44, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)',
           background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
         }}>{loadingOlder ? 'Loading…'
           : older ? `Show ${Math.min(100, older.length - olderShown)} more (${older.length - olderShown} left)`

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import ReactionBar from './ReactionBar';
 import { plural } from '../utils/plural';
 import { resultCard, shareImage, winnerFirst } from '../utils/shareCard';
+import Avatar from './Avatar';
 
 // "Today", "Yesterday", or "Sat 14 Dec", in the viewer's time zone.
 function dayLabel(iso, now) {
@@ -22,7 +23,7 @@ function timeLabel(iso, now) {
   return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
-const card = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px' };
+const card = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 14px' };
 const meta = { fontSize: 11, color: 'var(--text-dim)', marginTop: 3 };
 const nameLink = { color: 'inherit', textDecoration: 'none', fontWeight: 600 };
 
@@ -48,10 +49,9 @@ function Faces({ players }) {
   return (
     <span aria-hidden="true" style={{ display: 'flex', flexShrink: 0 }}>
       {players.slice(0, 3).map((p, i) => (
-        <span key={p.user_id} style={{
-          width: 26, height: 26, borderRadius: '50%', background: 'var(--bg-raised)', border: '2px solid var(--card)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginLeft: i ? -9 : 0,
-        }}>{p.avatar || '🎾'}</span>
+        <span key={p.user_id} style={{ marginLeft: i ? -8 : 0, display: 'flex' }}>
+          <Avatar avatar={p.avatar} name={p.display_name} size={28} ring="var(--card)" />
+        </span>
       ))}
     </span>
   );
@@ -109,11 +109,11 @@ function Picks({ item, meId, now }) {
 function Chip({ p, meId, tone, faded }) {
   return (
     <span style={{
-      display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 9px 3px 5px', borderRadius: 999,
+      display: 'inline-flex', alignItems: 'center', gap: 5, padding: '3px 9px 3px 5px', borderRadius: 'var(--radius-xl)',
       background: faded ? 'transparent' : 'var(--bg-raised)', border: '1px solid var(--border)', fontSize: 12,
       color: faded ? 'var(--text-dim)' : 'var(--text)',
     }}>
-      <span aria-hidden="true">{p.avatar || '🎾'}</span>
+      <Avatar avatar={p.avatar} name={p.display_name} size={20} />
       <Name p={p} meId={meId} />
       {p.points > 0 && <span style={{ fontFamily: 'var(--mono)', fontWeight: 700, color: tone }}>+{p.points}</span>}
     </span>
@@ -136,7 +136,7 @@ function ShareCall({ item, mine }) {
   };
   return (
     <button type="button" onClick={share} disabled={busy} style={{
-      minHeight: 44, padding: '0 14px', borderRadius: 999, border: `1px solid ${mine.upset ? 'var(--gold)' : 'var(--border)'}`,
+      minHeight: 44, padding: '0 14px', borderRadius: 'var(--radius-xl)', border: `1px solid ${mine.upset ? 'var(--gold)' : 'var(--border)'}`,
       background: 'transparent', color: mine.upset ? 'var(--gold)' : 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
     }}>{busy ? 'Making card…' : mine.upset ? 'Share your upset call' : 'Share'}</button>
   );
@@ -153,7 +153,7 @@ function Result({ item, meId, now, reactions, onReact, onRemove }) {
             ? <>{item.player1_name} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>drew with</span> {item.player2_name}</>
             : <>{item.winner_name} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>beat</span> {item.loser_name}</>}
         </div>
-        {!!item.upset && <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8, color: 'var(--ink, #000)', background: 'var(--gold)', borderRadius: 999, padding: '3px 8px', flexShrink: 0 }}>Upset</span>}
+        {!!item.upset && <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 0.8, color: 'var(--ink, #000)', background: 'var(--gold)', borderRadius: 'var(--radius-xl)', padding: '3px 8px', flexShrink: 0 }}>Upset</span>}
       </div>
       <div style={meta}>{[item.score, where(item), timeLabel(item.at, now)].filter(Boolean).join(' · ')}</div>
 

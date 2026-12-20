@@ -59,7 +59,7 @@ export default function PullToRefresh({ onRefresh, enabled = true }) {
     <div role="status" aria-label={busy ? 'Refreshing' : 'Pull to refresh'} style={{
       position: 'fixed', left: '50%', zIndex: 40,
       top: `calc(var(--safe-top) + ${busy ? 64 : 16 + pull * 0.6}px)`,
-      transform: 'translateX(-50%)', width: 36, height: 36, borderRadius: 18,
+      transform: 'translateX(-50%)', width: 36, height: 36, borderRadius: 'var(--radius-xl)',
       background: 'var(--card)', border: '1px solid var(--border-light)',
       boxShadow: '0 6px 20px rgba(0,0,0,0.45)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',

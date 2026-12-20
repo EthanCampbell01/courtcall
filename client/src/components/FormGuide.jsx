@@ -47,7 +47,7 @@ export default function FormGuide({ matchId, player1, player2 }) {
               {p.recent.map((r, j) => (
                 <span key={j} style={{
                   width: 18, height: 18, borderRadius: 5, fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  background: r.result === 'W' ? 'var(--accent-glow)' : r.result === 'D' ? 'var(--orange-glow)' : 'rgba(255,71,87,0.12)',
+                  background: r.result === 'W' ? 'var(--accent-glow)' : r.result === 'D' ? 'var(--orange-glow)' : 'color-mix(in srgb, var(--red) 12%, transparent)',
                   color: r.result === 'W' ? 'var(--accent)' : r.result === 'D' ? 'var(--orange)' : 'var(--red)',
                 }}>{r.result}</span>
               ))}
@@ -75,5 +75,5 @@ export default function FormGuide({ matchId, player1, player2 }) {
 }
 
 const surname = (n) => String(n).replace(/\s*\[\d+\]/g, '').split(' / ')[0].trim().split(' ').pop();
-const box = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: '12px 14px', marginBottom: 24 };
+const box = { background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 14px', marginBottom: 24 };
 const heading = { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 };

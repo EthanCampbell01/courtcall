@@ -42,11 +42,11 @@ export default function JoinLeague({ showToast }) {
         <label htmlFor="join-code" style={{ fontSize: 12, color: 'var(--text-muted)' }}>Invite code</label>
         <input id="join-code" value={code} onChange={e => setCode(clean(e.target.value))} placeholder="ABC123" maxLength={8}
           autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} enterKeyHint="go"
-          style={{ width: '100%', padding: 16, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--accent)', fontSize: 24, fontWeight: 700, fontFamily: 'var(--mono)', textAlign: 'center', letterSpacing: 4, outline: 'none', marginTop: 8 }}
+          style={{ width: '100%', padding: 16, borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--accent)', fontSize: 24, fontWeight: 700, fontFamily: 'var(--mono)', textAlign: 'center', letterSpacing: 4, outline: 'none', marginTop: 8 }}
         />
       </div>
       <button type="submit" disabled={code.length < 4 || saving} style={{
-        width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: code.length >= 4 ? 'pointer' : 'default',
+        width: '100%', padding: 16, borderRadius: 'var(--radius-lg)', border: 'none', cursor: code.length >= 4 ? 'pointer' : 'default',
         background: code.length >= 4 ? 'var(--accent)' : 'var(--border)',
         color: code.length >= 4 ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700, opacity: saving ? 0.6 : 1,
       }}>

@@ -134,7 +134,7 @@ export default function TournamentDetail() {
         const right = scored.filter(p => p.points_earned > 0).length;
         const pts = scored.reduce((sum, p) => sum + (p.points_earned || 0), 0);
         return (
-          <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 14px', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
               Final results{made.length ? ` · you called ${right} of ${made.length}` : ' · you made no picks here'}
             </span>
@@ -143,7 +143,7 @@ export default function TournamentDetail() {
         );
       })()}
       {tournament.status !== 'completed' && predictableMatches.length > 0 && (
-        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, padding: '12px 14px', marginBottom: 16 }}>
+        <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: '12px 14px', marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
               {/* This draw's count; the button below counts open matches across the tournament */}
@@ -164,7 +164,7 @@ export default function TournamentDetail() {
           </div>
           {toPick?.open > 0 && (
             <button type="button" onClick={() => { clearSkipped(id); navigate(`/predict/${id}/${toPick.first_match_id}`); }} style={{
-              width: '100%', marginTop: 12, minHeight: 46, borderRadius: 12, border: 'none', cursor: 'pointer',
+              width: '100%', marginTop: 12, minHeight: 46, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
               background: 'var(--accent)', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
             }}>
               {toPick.open === 1 ? 'Pick the last open match' : `Pick all ${toPick.open} open matches`}
@@ -172,7 +172,7 @@ export default function TournamentDetail() {
           )}
           {predictedCount === predictableMatches.length && slate.length >= 2 && (
             <button type="button" onClick={shareSlate} disabled={sharingSlate} style={{
-              width: '100%', marginTop: 12, minHeight: 46, borderRadius: 12, border: '1px solid var(--accent)', cursor: 'pointer',
+              width: '100%', marginTop: 12, minHeight: 46, borderRadius: 'var(--radius-lg)', border: '1px solid var(--accent)', cursor: 'pointer',
               background: 'var(--accent-glow)', color: 'var(--accent)', fontSize: 14, fontWeight: 700,
             }}>
               {sharingSlate ? 'Making image…' : `Share my ${slate.length} picks`}
@@ -189,7 +189,7 @@ export default function TournamentDetail() {
             aria-haspopup="dialog"
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              width: '100%', padding: '0 14px', minHeight: 46, borderRadius: 12, marginBottom: 12,
+              width: '100%', padding: '0 14px', minHeight: 46, borderRadius: 'var(--radius-lg)', marginBottom: 12,
               border: '1px solid var(--accent)', background: 'var(--accent-glow)',
               color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: 'pointer',
               textAlign: 'left',
@@ -197,16 +197,16 @@ export default function TournamentDetail() {
           >
             <span>{currentEvent?.name || currentEvent?.code || 'Choose a draw'}
               {currentEvent?.format === 'one_set' && (
-                <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· one set</span>
+                <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>one set</span>
               )}
               {currentEvent?.format === 'team_tie' && (
-                <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· team ties</span>
+                <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>team ties</span>
               )}
               {currentEvent?.format === 'team_ko' && (
-                <span style={{ marginLeft: 8, fontSize: 11, color: 'var(--text-dim)', fontWeight: 500 }}>· cup</span>
+                <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--text-muted)', fontWeight: 500 }}>cup</span>
               )}
             </span>
-            <span style={{ fontSize: 10, opacity: 0.7 }}>{activeEvent + 1} / {events.length} ▾</span>
+            <span style={{ fontSize: 12, color: 'var(--text)' }}>{activeEvent + 1} of {events.length} ▾</span>
           </button>
 
           {/* Full-screen draw picker sheet */}
@@ -264,7 +264,7 @@ export default function TournamentDetail() {
           <div role="tablist" aria-label="Rounds" ref={roundTabs} style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '0 -20px 12px', padding: '0 20px', scrollPaddingInline: 20 }}>
             {rounds.map((r, i) => (
               <button key={r.id} role="tab" aria-selected={activeRound === i} onClick={() => selectRound(i)} style={{
-                padding: '0 14px', minHeight: 44, borderRadius: 10, flexShrink: 0,
+                padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-md)', flexShrink: 0,
                 border: `1px solid ${activeRound === i ? 'var(--accent)' : 'var(--border)'}`,
                 background: activeRound === i ? 'var(--accent-glow)' : 'transparent',
                 color: activeRound === i ? 'var(--accent)' : 'var(--text-muted)',
@@ -292,10 +292,10 @@ export default function TournamentDetail() {
 
           {/* View toggle */}
           {rounds.length > 1 && (
-            <div style={{ display: 'flex', gap: 4, marginBottom: 14, background: 'var(--card)', borderRadius: 8, padding: 3, width: 'fit-content' }}>
+            <div style={{ display: 'flex', gap: 4, marginBottom: 14, background: 'var(--card)', borderRadius: 'var(--radius-md)', padding: 3, width: 'fit-content' }}>
               {[{ id: 'list', label: 'List' }, { id: 'bracket', label: 'Bracket' }].map(v => (
                 <button key={v.id} onClick={() => setViewMode(v.id)} aria-pressed={viewMode === v.id} style={{
-                  padding: '0 14px', minHeight: 44, borderRadius: 6, border: 'none', cursor: 'pointer',
+                  padding: '0 14px', minHeight: 44, borderRadius: 'var(--radius-sm)', border: 'none', cursor: 'pointer',
                   background: viewMode === v.id ? 'var(--accent-glow)' : 'transparent',
                   color: viewMode === v.id ? 'var(--accent)' : 'var(--text-dim)',
                   fontSize: 12, fontWeight: 600,
@@ -331,11 +331,11 @@ export default function TournamentDetail() {
 
               // Border: result outcome > prediction state > open/locked
               const borderColor = isCompleted
-                ? predCorrect ? 'rgba(0,232,123,0.45)'
-                  : predWrong ? 'rgba(255,71,87,0.35)'
+                ? predCorrect ? 'color-mix(in srgb, var(--accent) 45%, transparent)'
+                  : predWrong ? 'color-mix(in srgb, var(--red) 35%, transparent)'
                   : 'var(--border)'
-                : pred ? 'rgba(0,232,123,0.2)'
-                : !isLocked ? 'rgba(255,159,28,0.2)'
+                : pred ? 'color-mix(in srgb, var(--accent) 20%, transparent)'
+                : !isLocked ? 'color-mix(in srgb, var(--orange) 20%, transparent)'
                 : 'var(--border)';
 
               // Top accent stripe color
@@ -359,7 +359,7 @@ export default function TournamentDetail() {
                   disabled={!!isLocked && !isCompleted}
                   style={{
                     background: isLocked && !isCompleted && !pred ? 'var(--bg-raised)' : 'var(--card)', border: `1px solid ${borderColor}`,
-                    borderRadius: 14, padding: 14, cursor: isLocked ? 'default' : 'pointer',
+                    borderRadius: 'var(--radius-lg)', padding: 14, cursor: isLocked ? 'default' : 'pointer',
                     width: '100%', textAlign: 'left', color: 'var(--text)',
                     transition: 'border-color 0.2s', animation: `fadeIn 0.3s ease ${i * 0.04}s both`,
                     position: 'relative', overflow: 'hidden',
@@ -374,7 +374,7 @@ export default function TournamentDetail() {
                         VS
                         {/* BUCS team ties can be drawn: show a drawn result, a draw pick and what a draw pays */}
                         {!!isCompleted && match.winner_name === 'Draw' && <span style={{ marginLeft: 8, color: 'var(--text-muted)', fontWeight: 700 }}>DRAW</span>}
-                        {pred?.predicted_winner === 'Draw' && <span style={{ marginLeft: 8, color: 'var(--accent)', fontWeight: 700 }}>· YOUR PICK: DRAW</span>}
+                        {pred?.predicted_winner === 'Draw' && <span className="cc-pick" style={{ marginLeft: 8 }}>Your pick: draw</span>}
                         {!pred && match.odds?.draw != null && <span style={{ marginLeft: 8, fontFamily: 'var(--mono)', letterSpacing: 0 }}>draw +{match.odds.draw}</span>}
                       </div>
                       <PlayerLine name={match.player2_name} seed={match.player2_seed} isWinner={p2Won} isLoser={!!isCompleted && !p2Won} isPick={pred?.predicted_winner === match.player2_name} pays={match.odds?.player2} />
@@ -394,7 +394,7 @@ export default function TournamentDetail() {
                           {!!match.score && <div style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--text-muted)', textAlign: 'right' }}>{match.score}</div>}
                           {pred ? (
                             <div style={{
-                              padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 700, fontFamily: 'var(--mono)',
+                              padding: '3px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11, fontWeight: 700, fontFamily: 'var(--mono)',
                               background: predCorrect ? 'var(--accent-glow)' : 'var(--red-glow)',
                               color: predCorrect ? 'var(--accent)' : 'var(--red)',
                             }}>
@@ -405,11 +405,11 @@ export default function TournamentDetail() {
                           )}
                         </>
                       ) : pred ? (
-                        <div style={{ background: 'var(--accent-glow)', borderRadius: 8, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}>
-                          <span style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600 }}>✓ Called</span>
+                        <div style={{ background: 'var(--accent-glow)', borderRadius: 'var(--radius-md)', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>Picked</span>
                         </div>
                       ) : !isLocked ? (
-                        <div style={{ background: 'var(--orange-glow)', borderRadius: 8, padding: '4px 10px' }}>
+                        <div style={{ background: 'var(--orange-glow)', borderRadius: 'var(--radius-md)', padding: '4px 10px' }}>
                           <span style={{ fontSize: 11, color: 'var(--orange)', fontWeight: 600 }}>Pick</span>
                         </div>
                       ) : match.is_predictable === false ? (
@@ -456,14 +456,15 @@ PlayerLine.propTypes = {
 };
 
 function PlayerLine({ name, seed, isWinner, isLoser, isPick, pays }) {
-  const color = isWinner ? 'var(--accent)' : isLoser ? 'var(--text-dim)' : isPick ? 'var(--blue)' : 'var(--text)';
+  const color = isWinner ? 'var(--right)' : isLoser ? 'var(--text-dim)' : isPick ? 'var(--pick)' : 'var(--text)';
+  const pencilled = isPick && !isWinner && !isLoser;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: isLoser ? 'var(--text-dim)' : undefined }}>
       {!!isWinner && <span style={{ fontSize: 12, color: 'var(--accent)' }}>✓</span>}
-      {!isWinner && !!isPick && <span aria-label="Your pick" style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--blue)', flexShrink: 0 }} />}
-      <span style={{ fontSize: 14, fontWeight: isWinner ? 700 : 500, color }}>
+      <span className={pencilled ? 'cc-pick' : undefined} style={{ fontSize: pencilled ? 'calc(15px * var(--hand-scale))' : 15, fontWeight: isWinner || pencilled ? 700 : 500, color }}>
         {name}
       </span>
+      {!!pencilled && <span className="sr-only"> (your pick)</span>}
       {!!seed && <span style={{ fontSize: 10, fontWeight: 700, color: isLoser ? 'var(--text-dim)' : 'var(--orange)', fontFamily: 'var(--mono)' }}>[{seed}]</span>}
       {pays != null && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: pays > 10 ? 'var(--orange)' : 'var(--text-dim)' }}>+{pays}</span>}
     </div>

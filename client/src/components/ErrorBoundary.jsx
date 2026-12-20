@@ -24,26 +24,26 @@ export default class ErrorBoundary extends React.Component {
       return (
         <div style={{
           minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-          padding: 24, background: '#080B10', color: '#ECF0F6', fontFamily: "'DM Sans', -apple-system, sans-serif",
+          padding: 24, background: 'var(--bg)', color: 'var(--text)', fontFamily: "'DM Sans', -apple-system, sans-serif",
         }}>
           <div style={{ maxWidth: 380, textAlign: 'center' }}>
             <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 8 }}>Something went wrong</h1>
-            <p style={{ fontSize: 14, color: '#8494A7', lineHeight: 1.6, marginBottom: 28 }}>
+            <p style={{ fontSize: 14, color: 'var(--text-dim)', lineHeight: 1.6, marginBottom: 28 }}>
               CourtCall hit an error it didn't expect. Refresh the page; your picks are saved.
             </p>
             <button
               onClick={() => { this.setState({ hasError: false, error: null }); window.location.href = '/'; }}
               style={{
-                padding: '14px 28px', borderRadius: 14, border: 'none', cursor: 'pointer',
-                background: '#00E87B',
-                color: '#080B10', fontSize: 15, fontWeight: 700,
-                boxShadow: '0 4px 20px rgba(0,232,123,0.2)',
+                padding: '14px 28px', borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
+                background: 'var(--accent)',
+                color: 'var(--bg)', fontSize: 15, fontWeight: 700,
+                boxShadow: '0 4px 20px color-mix(in srgb, var(--accent) 20%, transparent)',
               }}
             >
               Back to Home
             </button>
             {!!import.meta.env?.DEV && !!this.state.error && (
-              <pre style={{ marginTop: 20, padding: 12, background: '#1a1a24', borderRadius: 8, fontSize: 11, textAlign: 'left', overflow: 'auto', color: '#ef4444' }}>
+              <pre style={{ marginTop: 20, padding: 12, background: 'var(--bg-raised)', borderRadius: 'var(--radius-md)', fontSize: 11, textAlign: 'left', overflow: 'auto', color: 'var(--red)' }}>
                 {this.state.error.toString()}
               </pre>
             )}

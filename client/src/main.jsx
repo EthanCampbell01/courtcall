@@ -5,10 +5,18 @@ import { AuthProvider } from './hooks/useAuth';
 import ErrorBoundary from './components/ErrorBoundary';
 import App from './App';
 // Fonts ship with the app: no request to Google, no render-blocking @import.
-import '@fontsource-variable/dm-sans/wght.css';
-import '@fontsource/jetbrains-mono/latin-500.css';
-import '@fontsource/jetbrains-mono/latin-700.css';
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow-condensed/latin-500.css';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import './fonts.css';
+import '@fontsource/kalam/latin-700.css';
 import './styles.css';
+import { applyTheme } from './utils/theme';
+
+applyTheme();
 
 // Pages of their own, without the app's header and tab bar: the clubhouse TV board
 // (no sign-in) and the printable league poster (prints only the sheet).

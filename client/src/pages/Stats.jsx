@@ -74,7 +74,7 @@ export default function Stats() {
           </div>
 
           {/* Accuracy breakdown */}
-          <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14, padding: 16, marginBottom: 20 }}>
+          <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 16, marginBottom: 20 }}>
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12 }}>How often you were right</div>
             <AccuracyBar label="Winner" correct={correct.length} total={scored.length} color="var(--accent)" />
             <AccuracyBar
@@ -99,7 +99,7 @@ export default function Stats() {
               </div>
               {bestPredictions.map((p, i) => (
                 <div key={p.id} className="fade-in" style={{
-                  background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
+                  background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)',
                   padding: 12, marginBottom: 6, display: 'flex', justifyContent: 'space-between',
                   alignItems: 'center', animationDelay: `${i * 0.1}s`,
                 }}>
@@ -129,7 +129,7 @@ export default function Stats() {
                 const won = p.points_earned > 0;
                 return (
                   <div key={p.id} title={`${p.player1_name} vs ${p.player2_name}: ${won ? 'Correct' : 'Wrong'}`} style={{
-                    width: 28, height: 28, borderRadius: 6,
+                    width: 28, height: 28, borderRadius: 'var(--radius-sm)',
                     background: won ? 'var(--accent-glow)' : 'var(--red-glow)',
                     border: `1px solid ${won ? 'var(--accent)' : 'var(--red)'}`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -150,7 +150,7 @@ export default function Stats() {
 function StatCard({ label, value, color }) {
   return (
     <div style={{
-      background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14,
+      background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)',
       padding: '14px 16px', textAlign: 'center',
     }}>
       <div style={{ fontSize: 22, fontWeight: 700, fontFamily: 'var(--mono)', color }}>{value}</div>
@@ -180,7 +180,7 @@ function LoadingPlaceholder() {
   return (
     <div style={{ padding: '40px 0' }}>
       {[1, 2, 3, 4].map(i => (
-        <div key={i} style={{ background: 'var(--card)', borderRadius: 14, height: 70, marginBottom: 10, opacity: 0.3 }} />
+        <div key={i} style={{ background: 'var(--card)', borderRadius: 'var(--radius-lg)', height: 70, marginBottom: 10, opacity: 0.3 }} />
       ))}
     </div>
   );

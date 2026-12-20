@@ -6,7 +6,7 @@ import qrcode from 'qrcode-generator';
  * A QR code drawn as one SVG path, so it stays sharp at any size: a TV, a phone, a printed A4 poster.
  * Dark modules on a light square with a quiet zone, which every phone camera reads.
  */
-export default function QrCode({ value, size = 200, label, dark = '#080B10', light = '#FFFFFF' }) {
+export default function QrCode({ value, size = 200, label, dark = 'var(--bg)', light = '#FFFFFF' }) {
   const { path, n } = useMemo(() => {
     const qr = qrcode(0, 'M');
     qr.addData(value);
@@ -29,7 +29,7 @@ export default function QrCode({ value, size = 200, label, dark = '#080B10', lig
       role="img"
       aria-label={label}
       shapeRendering="crispEdges"
-      style={{ display: 'block', borderRadius: 8 }}
+      style={{ display: 'block', borderRadius: 'var(--radius-md)' }}
     >
       <rect width={n} height={n} fill={light} />
       <path d={path} fill={dark} />

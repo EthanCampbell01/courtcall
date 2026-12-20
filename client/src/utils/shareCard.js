@@ -3,8 +3,8 @@
 
 const W = 1080, H = 1350;
 const C = {
-  bg: '#080B10', card: '#131920', border: '#1E2733', text: '#ECF0F6',
-  muted: '#9DABBC', dim: '#7A8AA0', accent: '#00E87B', red: '#FF4757', gold: '#FFC83C',
+  bg: 'var(--bg)', card: '#131920', border: '#1E2733', text: 'var(--text)',
+  muted: 'var(--text-muted)', dim: 'var(--text-dim)', accent: 'var(--accent)', red: 'var(--red)', gold: 'var(--gold)',
 };
 const SANS = '"DM Sans Variable", "DM Sans", system-ui, sans-serif';
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
@@ -22,9 +22,9 @@ async function canvas() {
   // Background with a faint court outline
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
   const glow = ctx.createRadialGradient(W * 0.85, 120, 0, W * 0.85, 120, 700);
-  glow.addColorStop(0, 'rgba(0,232,123,0.16)'); glow.addColorStop(1, 'rgba(0,232,123,0)');
+  glow.addColorStop(0, 'color-mix(in srgb, var(--accent) 16%, transparent)'); glow.addColorStop(1, 'color-mix(in srgb, var(--accent) 0%, transparent)');
   ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 4;
+  ctx.strokeStyle = 'color-mix(in srgb, var(--text) 5%, transparent)'; ctx.lineWidth = 4;
   ctx.strokeRect(90, 330, W - 180, 860);
   ctx.beginPath(); ctx.moveTo(90, 760); ctx.lineTo(W - 90, 760); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(W / 2, 330); ctx.lineTo(W / 2, 1190); ctx.stroke();
@@ -113,7 +113,7 @@ export async function leagueCard({ name, rows, inviteCode }) {
   ctx.fillStyle = C.text; fit(ctx, name, 700, 64, SANS, W - 180); ctx.fillText(name, 90, 290);
   rows.slice(0, 6).forEach((r, i) => {
     const y = 400 + i * 120;
-    ctx.fillStyle = i === 0 ? 'rgba(0,232,123,0.12)' : C.card; roundRect(ctx, 90, y, W - 180, 100, 22); ctx.fill();
+    ctx.fillStyle = i === 0 ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : C.card; roundRect(ctx, 90, y, W - 180, 100, 22); ctx.fill();
     ctx.fillStyle = i === 0 ? C.accent : C.muted; ctx.font = `700 44px ${MONO}`; ctx.fillText(String(r.rank ?? i + 1), 130, y + 66);
     ctx.fillStyle = C.text; fit(ctx, r.display_name, 600, 44, SANS, 560); ctx.fillText(r.display_name, 220, y + 64);
     ctx.fillStyle = C.accent; ctx.font = `700 46px ${MONO}`; ctx.textAlign = 'right'; ctx.fillText(String(r.total_points), W - 130, y + 66); ctx.textAlign = 'left';

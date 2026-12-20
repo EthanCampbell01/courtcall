@@ -12,6 +12,7 @@ import JoinLeague from './pages/JoinLeague';
 import ScoringModal from './components/ScoringModal';
 import Toast from './components/Toast';
 import OfflineBanner from './components/OfflineBanner';
+import { THEMES, currentTheme, setTheme } from './utils/theme';
 import Skeleton from './components/Skeleton';
 import ScrollManager from './components/ScrollManager';
 import PullToRefresh from './components/PullToRefresh';
@@ -19,6 +20,7 @@ import { useSheet } from './hooks/useSheet';
 import { useState, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import { api, peek } from './utils/api';
 import { pushState, enablePush, disablePush } from './utils/push';
+import Avatar from './components/Avatar';
 
 // Loaded on demand: most players never open these, so they stay out of the first download.
 const AdminPanel = lazy(() => import('./pages/AdminPanel'));
@@ -41,6 +43,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [showScoring, setShowScoring] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [look, setLook] = useState(currentTheme);
   const closeMenu = useCallback(() => setShowUserMenu(false), []);
   useSheet(showUserMenu, closeMenu);
   // Bumped to redraw the current screen with fresh data (pull to refresh, or
@@ -132,14 +135,14 @@ export default function App() {
       {/* Installed on an iPhone, the page runs under the status bar; keep scrolled text from showing behind the clock. */}
       <div aria-hidden="true" style={{
         position: 'fixed', top: 0, left: 0, right: 0, height: 'var(--safe-top)', zIndex: 30,
-        background: 'rgba(8,11,16,0.92)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
+        background: 'color-mix(in srgb, var(--bg) 92%, transparent)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
       }} />
 
       <header style={{ padding: 'calc(10px + var(--safe-top)) calc(20px + var(--safe-right)) 10px calc(20px + var(--safe-left))', position: 'relative', zIndex: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <button type="button" title="Go to draws" onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', background: 'none', border: 'none', padding: '4px 0', textAlign: 'left' }}>
             <div>
-              <h1 style={{ color: 'var(--accent)', fontSize: 20, fontWeight: 700, letterSpacing: '-0.5px', lineHeight: 1 }}>
+              <h1 style={{ color: 'var(--text)', fontSize: 26, fontWeight: 700, lineHeight: 1 }}>
                 CourtCall
               </h1>
             </div>
@@ -150,45 +153,51 @@ export default function App() {
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
               <span aria-hidden="true" style={{
-                width: 32, height: 32, borderRadius: 16, border: '1px solid var(--border-light)', background: 'var(--bg-raised)',
+                width: 32, height: 32, borderRadius: 'var(--radius-xl)', border: '1px solid var(--border-light)', background: 'var(--bg-raised)',
                 color: 'var(--text-muted)', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>?</span>
             </button>
             <div style={{ position: 'relative' }}>
               <button onClick={() => setShowUserMenu(!showUserMenu)} aria-label={`${user.display_name}, account menu`} aria-haspopup="menu" aria-expanded={showUserMenu} style={{
-                background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
+                background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)',
                 cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px 0 12px', minHeight: 44, maxWidth: 160,
                 transition: 'all 0.2s',
               }}>
                 <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user.display_name}</span>
-                <span style={{ fontSize: 18, lineHeight: 1 }}>{user.avatar || '🎾'}</span>
+                <Avatar avatar={user.avatar} name={user.display_name} size={26} />
               </button>
               {!!showUserMenu && <>
                   <div onClick={() => setShowUserMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 20 }} />
                   <div className="fade-in-scale" role="menu" style={{
                     position: 'absolute', top: '100%', right: 0, marginTop: 6,
-                    background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 14,
+                    background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)',
                     padding: 6, minWidth: 220, zIndex: 21,
-                    boxShadow: '0 12px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03)',
+                    boxShadow: '0 12px 40px rgba(0,0,0,0.5), inset 0 1px 0 color-mix(in srgb, var(--text) 3%, transparent)',
                   }}>
                     <button role="menuitem" onClick={() => { setShowUserMenu(false); navigate(`/u/${user.username}`); }} style={{
                       width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
-                      color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 10,
+                      color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 'var(--radius-md)',
                     }}>
                       My profile
                     </button>
                     <button role="menuitem" onClick={() => { setShowUserMenu(false); navigate('/account/pin'); }} style={{
                       width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
-                      color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 10,
+                      color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 'var(--radius-md)',
                     }}>
                       Change PIN
+                    </button>
+                    <button role="menuitem" onClick={() => setLook(setTheme(look === 'scoreboard' ? 'drawsheet' : 'scoreboard'))} style={{
+                      width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
+                      color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer', textAlign: 'left', borderRadius: 'var(--radius-md)',
+                    }}>
+                      Look: {THEMES[look].label}
                     </button>
                     <div style={{ height: 1, background: 'var(--border)', margin: '2px 8px' }} />
                     {!!user.is_admin && (<>
                     <button role="menuitem" onClick={() => { setShowUserMenu(false); navigate('/admin'); }} style={{
                       width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
                       color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
-                      textAlign: 'left', borderRadius: 10, transition: 'background 0.15s',
+                      textAlign: 'left', borderRadius: 'var(--radius-md)', transition: 'background 0.15s',
                     }}>
                       Admin panel
                     </button>
@@ -198,7 +207,7 @@ export default function App() {
                         <button role="menuitem" onClick={push === 'needs-install' ? undefined : togglePush} disabled={push === 'needs-install'} style={{
                           width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
                           color: 'var(--text-muted)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
-                          textAlign: 'left', borderRadius: 10,
+                          textAlign: 'left', borderRadius: 'var(--radius-md)',
                         }}>
                           Notifications: {push === 'on' ? 'On' : push === 'blocked' ? 'Blocked' : push === 'needs-install' ? 'Add to Home Screen first' : 'Off'}
                         </button>
@@ -207,9 +216,9 @@ export default function App() {
                     <button role="menuitem" onClick={() => { setShowUserMenu(false); logout(); }} style={{
                       width: '100%', padding: '10px 12px', minHeight: 44, background: 'none', border: 'none',
                       color: 'var(--red)', fontSize: 13, fontWeight: 500, cursor: 'pointer',
-                      textAlign: 'left', borderRadius: 10, transition: 'background 0.15s',
+                      textAlign: 'left', borderRadius: 'var(--radius-md)', transition: 'background 0.15s',
                     }}>
-                      Sign Out
+                      Sign out
                     </button>
                   </div>
                 </>}
@@ -245,9 +254,8 @@ export default function App() {
         <nav style={{
           position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)',
           width: '100%', maxWidth: 480,
-          background: 'rgba(8,11,16,0.88)', backdropFilter: 'blur(24px) saturate(180%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-          borderTop: '1px solid rgba(28,37,53,0.6)', display: 'flex', zIndex: 10,
+          background: 'var(--bg-raised)',
+          borderTop: '1px solid var(--tab-rule)', display: 'flex', zIndex: 10,
           padding: '4px calc(4px + var(--safe-right)) max(6px, var(--safe-bottom)) calc(4px + var(--safe-left))',
         }} aria-label="Main">
           {[
@@ -260,11 +268,11 @@ export default function App() {
             const active = tab === t.id;
             return (
               <button key={t.id} onClick={() => navigate(t.path)} aria-current={active ? 'page' : undefined} style={{
-                flex: 1, minHeight: 50, background: active ? 'var(--accent-glow)' : 'none',
-                border: 'none', borderRadius: 12,
+                flex: 1, minHeight: 50, background: 'none',
+                border: 'none', borderRadius: 0, boxShadow: active ? 'var(--tab-mark)' : 'none',
                 padding: '8px 0 5px', cursor: 'pointer',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                color: active ? 'var(--accent)' : 'var(--text-dim)', transition: 'all 0.2s',
+                color: active ? 'var(--text)' : 'var(--text-dim)', transition: 'all 0.2s',
               }}>
                 <span style={{ fontSize: 14, fontWeight: active ? 700 : 500 }}>{t.label}</span>
               </button>
@@ -286,7 +294,7 @@ function NotFound() {
             <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 6 }}>Out of bounds</h2>
       <p style={{ fontSize: 14, color: 'var(--text-muted)', marginBottom: 24 }}>That page doesn't exist, or the link is out of date.</p>
       <button onClick={() => navigate('/', { replace: true })} style={{
-        padding: '12px 24px', minHeight: 44, borderRadius: 12, border: 'none', cursor: 'pointer',
+        padding: '12px 24px', minHeight: 44, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
         background: 'var(--accent)', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
       }}>Go to draws</button>
     </div>

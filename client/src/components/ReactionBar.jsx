@@ -51,7 +51,7 @@ export default function ReactionBar({ predictionId, reactions = [], currentUserI
         return (
           <button key={emoji} onClick={() => handlePick(emoji)} style={{
             display: 'flex', alignItems: 'center', gap: 3,
-            padding: '3px 8px', borderRadius: 100,
+            padding: '3px 8px', borderRadius: 'var(--radius-xl)',
             border: `1px solid ${isMine ? 'var(--accent)' : 'var(--border)'}`,
             background: isMine ? 'var(--accent-glow)' : 'var(--card)',
             cursor: 'pointer', fontSize: 12,
@@ -65,7 +65,7 @@ export default function ReactionBar({ predictionId, reactions = [], currentUserI
       })}
 
       <button onClick={() => setShowPicker(!showPicker)} style={{
-        width: 28, height: 28, borderRadius: 100,
+        width: 28, height: 28, borderRadius: 'var(--radius-xl)',
         border: '1px solid var(--border)', background: 'transparent',
         cursor: 'pointer', fontSize: 12, color: 'var(--text-dim)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -77,13 +77,13 @@ export default function ReactionBar({ predictionId, reactions = [], currentUserI
           <div onClick={() => setShowPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 40 }} />
           <div style={{
             position: 'absolute', bottom: '100%', left: 0, marginBottom: 4,
-            background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12,
+            background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)',
             padding: 6, display: 'flex', gap: 2, zIndex: 41,
             boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
           }}>
             {EMOJI_OPTIONS.map(e => (
               <button key={e} onClick={() => handlePick(e)} style={{
-                width: 36, height: 36, borderRadius: 8, border: 'none',
+                width: 36, height: 36, borderRadius: 'var(--radius-md)', border: 'none',
                 background: e === myReaction ? 'var(--accent-glow)' : 'transparent',
                 cursor: 'pointer', fontSize: 20,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',

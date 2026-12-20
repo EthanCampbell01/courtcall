@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { useNavigate } from 'react-router-dom';
 import { api, peek } from '../utils/api';
 import { plural } from '../utils/plural';
+import Avatar from './Avatar';
 
 const when = (iso) => {
   const ms = new Date(iso) - Date.now();
@@ -38,7 +39,7 @@ export default function NudgeCard({ leagueId }) {
   };
 
   return (
-    <section aria-label="Picks still to make" style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 16, padding: '14px 16px', marginBottom: 16 }}>
+    <section aria-label="Picks still to make" style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 'var(--radius-xl)', padding: '14px 16px', marginBottom: 16 }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--orange)' }}>
         Picks lock {when(data.lock)}
       </div>
@@ -46,7 +47,7 @@ export default function NudgeCard({ leagueId }) {
 
       {!!me && (
         <button type="button" onClick={() => navigate(`/tournament/${data.tournament_id}`)} style={{
-          width: '100%', marginTop: 10, minHeight: 44, borderRadius: 12, border: 'none', cursor: 'pointer',
+          width: '100%', marginTop: 10, minHeight: 44, borderRadius: 'var(--radius-lg)', border: 'none', cursor: 'pointer',
           background: 'var(--accent)', color: 'var(--bg)', fontSize: 14, fontWeight: 700,
         }}>Make your {plural(me.missing, 'pick')}</button>
       )}
@@ -57,13 +58,13 @@ export default function NudgeCard({ leagueId }) {
             const state = done[m.user_id] || (m.can_nudge ? null : 'sent');
             return (
               <li key={m.user_id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 0', borderTop: '1px solid var(--border)' }}>
-                <span aria-hidden="true" style={{ fontSize: 18 }}>{m.avatar || '🎾'}</span>
+                <Avatar avatar={m.avatar} name={m.display_name} size={28} />
                 <span style={{ flex: 1, minWidth: 0, fontSize: 14 }}>
                   {m.display_name}
                   <span style={{ color: 'var(--text-dim)', fontSize: 12 }}> · {m.missing} to pick</span>
                 </span>
                 <button type="button" onClick={() => send(m)} disabled={!!state} aria-label={`Nudge ${m.display_name}`} style={{
-                  minHeight: 44, minWidth: 92, padding: '0 12px', borderRadius: 999, cursor: state ? 'default' : 'pointer',
+                  minHeight: 44, minWidth: 92, padding: '0 12px', borderRadius: 'var(--radius-xl)', cursor: state ? 'default' : 'pointer',
                   border: `1px solid ${state ? 'var(--border)' : 'var(--orange)'}`, background: 'transparent',
                   color: state ? 'var(--text-muted)' : 'var(--orange)', fontSize: 13, fontWeight: 600,
                 }}>

@@ -29,7 +29,7 @@ export default function CreateLeague({ showToast }) {
 
   const nameOk = name.trim().length >= 3 && name.trim().length <= 40;
 
-  const inputStyle = { width: '100%', padding: '14px 16px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 15, outline: 'none', marginTop: 8 };
+  const inputStyle = { width: '100%', padding: '14px 16px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 15, outline: 'none', marginTop: 8 };
 
   return (
     <form onSubmit={handleCreate}>
@@ -52,7 +52,7 @@ export default function CreateLeague({ showToast }) {
       </div>
 
       <button type="submit" disabled={!nameOk || saving} style={{
-        width: '100%', padding: 16, borderRadius: 14, border: 'none', cursor: nameOk ? 'pointer' : 'default',
+        width: '100%', padding: 16, borderRadius: 'var(--radius-lg)', border: 'none', cursor: nameOk ? 'pointer' : 'default',
         background: nameOk ? 'var(--accent)' : 'var(--border)',
         color: nameOk ? 'var(--bg)' : 'var(--text-dim)', fontSize: 15, fontWeight: 700, opacity: saving ? 0.6 : 1,
       }}>

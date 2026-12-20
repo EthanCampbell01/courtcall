@@ -1,51 +1,103 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   CourtCall — Design System
-   Aesthetic: Dark luxury sports app with emerald accents.
-   Think premium sports betting UI meets fantasy football, 
-   designed for 20-something tennis players in Ireland/UK.
+   CourtCall: two looks, both taken from the club itself.
+   Scoreboard (default): the painted green board at the club. Chalk-white
+     names on slats, ball yellow for your picks.
+   Draw sheet: the draw pinned to the clubhouse noticeboard. Navy ink on
+     white, ruled lines, your picks pencilled on in green.
+   Every colour, font and radius in the app comes from these variables.
    ═══════════════════════════════════════════════════════════════════════ */
 
+:root, :root[data-theme="scoreboard"] {
+  --bg:          #133D2C;  /* board green */
+  --bg-raised:   #0F3224;
+  --card:        #1B4D39;  /* a slat */
+  --card-hover:  #215843;
+  --border:      #2C5C47;
+  --border-light:#3E6B57;
+
+  --text:        #EEF2EC;  /* chalk */
+  --text-muted:  #C3D3CA;
+  --text-dim:    #B2C6BB;
+
+  --accent:      #E8E54A;  /* ball yellow: your picks, the main button */
+  --accent-dim:  #CFCB3A;
+  --on-accent:   #133D2C;
+  --pick:        #E8E54A;
+  --right:       #E8E54A;
+
+  --orange:      #F7CB8A;
+  --red:         #F9AFA3;
+  --blue:        #A8CFF2;
+  --purple:      #CDBDF3;
+  --gold:        #E8E54A;
+
+  --font:        'Barlow', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --display:     'Barlow Condensed', 'Barlow', sans-serif;
+  --display-stretch: normal;
+  --mono:        'Barlow Condensed', 'Barlow', sans-serif;  /* scoreboard numerals */
+  --hand:        'Barlow Condensed', sans-serif;
+  --hand-scale:  1;
+
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   8px;
+  --radius-xl:   10px;
+  --tab-mark:    inset 0 3px 0 #E8E54A;
+  --tab-rule:    #2C5C47;
+  color-scheme: dark;
+}
+
+:root[data-theme="drawsheet"] {
+  --bg:          #FFFFFF;  /* paper */
+  --bg-raised:   #F3F5F8;
+  --card:        #FFFFFF;
+  --card-hover:  #F6F8FA;
+  --border:      #C9CFD8;  /* the ruled lines */
+  --border-light:#DDE2E8;
+
+  --text:        #17233A;  /* navy ink */
+  --text-muted:  #3E4A5E;
+  --text-dim:    #566175;
+
+  --accent:      #1E6B47;  /* court green: your picks, the main button */
+  --accent-dim:  #175A3B;
+  --on-accent:   #FFFFFF;
+  --pick:        #1E6B47;
+  --right:       #1E6B47;
+
+  --orange:      #94560A;
+  --red:         #B3261E;  /* umpire's pen */
+  --blue:        #1F5FAD;
+  --purple:      #6B3FA0;
+  --gold:        #7A6000;
+
+  --font:        'Archivo Variable', 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+  --display:     'Archivo Variable', 'Archivo', sans-serif;
+  --display-stretch: 72%;
+  --mono:        'Archivo Variable', 'Archivo', sans-serif;
+  --hand:        'Kalam', 'Bradley Hand', cursive;  /* picks pencilled onto the sheet */
+  --hand-scale:  1.18;
+
+  --radius-sm:   3px;
+  --radius-md:   4px;
+  --radius-lg:   4px;
+  --radius-xl:   6px;
+  --tab-mark:    inset 0 -2px 0 #17233A;
+  --tab-rule:    #17233A;
+  color-scheme: light;
+}
 
 :root {
-  /* ── Core palette ────────────────────────────────── */
-  --bg:          #080B10;
-  --bg-raised:   #0E1218;
-  --card:        #131920;
-  --card-hover:  #181F28;
-  --border:      #1C2535;
-  --border-light:#263040;
-
-  /* ── Text ────────────────────────────────────────── */
-  --text:        #ECF0F6;
-  --text-muted:  #9DABBC;
-  --text-dim:    #7A8AA0; /* 5:1 on cards, WCAG AA */
-
-  /* ── Accent (court green) ────────────────────────── */
-  --accent:      #00E87B;
-  --accent-dim:  #00C566;
-  --accent-glow: rgba(0,232,123,0.12);
-  --accent-glow2:rgba(0,232,123,0.06);
-
-  /* ── Semantic colours ────────────────────────────── */
-  --orange:      #FF9F1C;
-  --orange-glow: rgba(255,159,28,0.12);
-  --red:         #FF4757;
-  --red-glow:    rgba(255,71,87,0.12);
-  --blue:        #4DA3FF;
-  --blue-glow:   rgba(77,163,255,0.12);
-  --purple:      #B07FFF;
-  --purple-glow: rgba(176,127,255,0.10);
-  --gold:        #FFD700;
-
-  /* ── Typography ──────────────────────────────────── */
-  --font:        'DM Sans Variable', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --mono:        'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  /* Tints are mixed from the theme's own colours, so they suit both looks. */
+  --accent-glow: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-glow2:color-mix(in srgb, var(--accent) 7%, transparent);
+  --orange-glow: color-mix(in srgb, var(--orange) 14%, transparent);
+  --red-glow:    color-mix(in srgb, var(--red) 14%, transparent);
+  --blue-glow:   color-mix(in srgb, var(--blue) 14%, transparent);
+  --purple-glow: color-mix(in srgb, var(--purple) 12%, transparent);
+  --scrim:       color-mix(in srgb, #000 55%, transparent);
 
   /* ── Spacing ─────────────────────────────────────── */
-  --radius-sm:   8px;
-  --radius-md:   12px;
-  --radius-lg:   16px;
-  --radius-xl:   20px;
   --radius-pill: 100px;
 
   /* ── Phone safe areas (notch, status bar, home indicator) ── */
@@ -113,16 +165,15 @@ button:focus-visible, a:focus-visible, [role=button]:focus-visible, [role=tab]:f
 
 a { color: var(--accent); text-decoration: none; }
 
-/* ── Subtle noise texture on body ───────────────────── */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  opacity: 0.015;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  pointer-events: none;
-  z-index: 0;
-}
+/* Headings and big numbers use the look's display face. */
+h1, h2, h3 { font-family: var(--display); font-stretch: var(--display-stretch); letter-spacing: 0; }
+:root[data-theme="scoreboard"] h1, :root[data-theme="scoreboard"] h2 { font-weight: 600; }
+.num, [style*="var(--mono)"] { font-variant-numeric: tabular-nums; }
+
+/* "Your pick": ball yellow on the board, pencilled green on the draw sheet. */
+/* Initials are drawn, not written, so screen readers hear the name beside them only. */
+.cc-initials::after { content: attr(data-initials); }
+.cc-pick { color: var(--pick); font-family: var(--hand); font-weight: 700; }
 
 /* ── Focus styles ───────────────────────────────────── */
 input:focus, select:focus, textarea:focus {
@@ -137,7 +188,7 @@ button:active {
 /* ── Selection ──────────────────────────────────────── */
 ::selection {
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
 }
 
 /* ── Animations ─────────────────────────────────────── */
@@ -296,7 +347,7 @@ button:active {
   min-height: 100vh;
   height: 100vh;
   overflow: hidden;
-  background: radial-gradient(ellipse at top left, rgba(0,232,123,0.07), transparent 55%), var(--bg);
+  background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--accent) 7%, transparent), transparent 55%), var(--bg);
   color: var(--text);
   font-size: calc(var(--u) * 1.6);
   display: grid;
@@ -332,13 +383,13 @@ button:active {
 .tv-rows, .tv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 0.6); }
 .tv-rows { gap: calc(var(--u) * 0.4); }
 .tv-row { display: flex; align-items: center; gap: calc(var(--u) * 1); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: calc(var(--u) * 0.35) calc(var(--u) * 1.1); font-size: calc(var(--u) * 1.6); }
-.tv-row-top { border-color: rgba(255,215,0,0.45); background: linear-gradient(90deg, rgba(255,215,0,0.10), var(--card) 70%); }
+.tv-row-top { border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 10%, transparent), var(--card) 70%); }
 .tv-rank { width: calc(var(--u) * 2.4); text-align: center; font-family: var(--mono); font-weight: 700; color: var(--text-muted); }
 .tv-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tv-streak { font-size: calc(var(--u) * 1.4); color: var(--orange); font-weight: 700; }
 .tv-pts { font-family: var(--mono); font-weight: 700; color: var(--accent); min-width: calc(var(--u) * 4); text-align: right; }
 .tv-match, .tv-result, .tv-call { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: calc(var(--u) * 0.9) calc(var(--u) * 1.2); }
-.tv-live { border-color: rgba(0,232,123,0.5); box-shadow: 0 0 0 1px rgba(0,232,123,0.25), 0 0 calc(var(--u) * 2) rgba(0,232,123,0.12); }
+.tv-live { border-color: color-mix(in srgb, var(--accent) 50%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 calc(var(--u) * 2) color-mix(in srgb, var(--accent) 12%, transparent); }
 .tv-match-meta { display: flex; align-items: center; gap: calc(var(--u) * 0.8); color: var(--text-dim); font-size: calc(var(--u) * 1.2); margin-bottom: calc(var(--u) * 0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tv-pill { display: inline-block; font-family: var(--mono); font-weight: 700; color: var(--text); background: var(--border); border-radius: var(--radius-pill); padding: 0 calc(var(--u) * 0.7); font-size: calc(var(--u) * 1.15); white-space: nowrap; }
 .tv-pill-live { background: var(--accent-glow); color: var(--accent); animation: tv-blink 2s infinite; }
